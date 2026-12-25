@@ -11,17 +11,23 @@ export const GAME = {
 };
 
 /* In the order they stand on the select screen. A stand-in is a mannequin until the real drawings are in; its look is in world/standins.json.
-   The powers are only there to make them different for now */
+   card: 1 is somebody already drawn (art/<id>-card.webp), who fights as the mannequin until the moves are in */
 export const FIGHTERS = [
-  standin({ id: 'pun', name: 'PUN', code: 'LLHLH', power: { name: 'HARD HITTER', secs: 7, dmg: 1.4, colour: '#ff6a5e' } }),
-  standin({ id: 'gus', name: 'GUS', code: 'LHLLH', power: { name: 'IRON', secs: 7, armour: 1, soft: .8, dmg: 1.1, colour: '#45d69a' } }),
-  standin({ id: 'yas', name: 'YAS', code: 'HLLHL', power: { name: 'QUICKENED', secs: 7, speed: 1.32, dmg: 1.05, colour: '#a97dff' } }),
+  standin({ id: 'pun', card: 1, name: 'PUN', role: 'THE UNIT', stats: [2, 5, 3], weight: 1.12, mass: 1.35, code: 'LLHLH', power: { name: 'SEEING GREEN', secs: 8, armour: 1, soft: .75, dmg: 1.3, colour: '#5fe05a' },
+    special: { name: 'PUN SMASH', by: [['lunge', { dmg: 7, end: 'stun' }], ['hook', { dmg: 5, rate: .9 }], ['upper', { dmg: 12, end: 'floor' }]] } }),
+  standin({ id: 'gus', card: 1, name: 'GUS', role: 'THE BANKER', stats: [4, 3, 4], code: 'LHLLH', power: { name: 'COMPOUND INTEREST', secs: 7, twice: 1, kick: 1.3, colour: '#45d69a' },
+    special: { name: 'TOP BINS', by: [['low', { dmg: 3 }], ['sweep', { dmg: 5 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 12, end: 'floor' }]] } }),
+  standin({ id: 'yas', card: 1, name: 'YAS', role: 'THE MANIAC', stats: [5, 3, 2], weight: .9, mass: .82, code: 'HLLHL', power: { name: 'UNHINGED', secs: 7, speed: 1.35, dmg: 1.08, colour: '#a97dff' },
+    special: { name: 'NO OFF SWITCH', by: [['jab', { dmg: 2, rate: 1.3 }], ['hook', { dmg: 2, rate: 1.4 }], ['low', { dmg: 2, rate: 1.4 }], ['cross', { dmg: 2, rate: 1.5 }], ['hook', { dmg: 2, rate: 1.5 }], ['jab', { dmg: 2, rate: 1.6 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] } }),
   standin({ id: 'mo', name: 'MO', code: 'LGHLL', power: { name: 'GUARD BREAKER', secs: 7, through: 1, dmg: 1.12, colour: '#ffc04a' } }),
-  standin({ id: 'aram', name: 'ARAM', code: 'HLHLL', power: { name: 'SECOND WIND', secs: 7, soft: .6, heal: 1.6, colour: '#46c4ff' } }),
+  standin({ id: 'aram', card: 1, name: 'ARAM', role: 'THE MANAGER', stats: [3, 3, 3], code: 'HLHLL', power: { name: 'SHISHA BREAK', secs: 7, soft: .6, heal: 1.6, colour: '#46c4ff' },
+    special: { name: 'LOST DEPOSIT', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4 }], ['lunge', { dmg: 13, end: 'floor' }]] } }),
   ro,
   standin({ id: 'bk', name: 'BK', code: 'LLGLH', power: { name: 'DOUBLE TAP', secs: 7, speed: 1.12, twice: 1, colour: '#b9c4e6' } }),
-  standin({ id: 'hass', name: 'HASS', code: 'HHLHL', power: { name: 'HEAVY LEGS', secs: 7, speed: 1.1, kick: 1.5, colour: '#ff9a5c' } }),
-  standin({ id: 'ahmz', name: 'AHMZ', code: 'LHHLL', power: { name: 'EIGHT LIMBS', secs: 7, kick: 1.45, dmg: 1.08, colour: '#ff7ad1' } }),
+  standin({ id: 'hass', card: 1, name: 'HASS', role: 'THE GOONER', stats: [3, 4, 4], mass: 1.1, code: 'HHLHL', power: { name: 'NORTH LONDON', secs: 7, speed: 1.12, dmg: 1.2, colour: '#ff4b4b' },
+    special: { name: 'STOPPAGE TIME', by: [['lunge', { dmg: 5 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4, hold: 12 }], ['kick', { dmg: 11, end: 'floor' }]] } }),
+  standin({ id: 'ahmz', card: 1, name: 'AHMZ', role: 'THE NAK MUAY', stats: [4, 4, 3], code: 'LHHLL', power: { name: 'EIGHT LIMBS', secs: 7, kick: 1.45, dmg: 1.08, colour: '#ff9a3c' },
+    special: { name: 'BANGKOK RULES', by: [['low', { dmg: 3 }], ['sweep', { dmg: 5 }], ['kick', { dmg: 6, rate: 1.1 }], ['kick', { dmg: 10, end: 'floor' }]] } }),
 ];
 /* the select screen's rows: [heading, ids]. Somebody who is only a name so far goes in as [id, 'NAME'] and is shown locked */
 export const ROWS = [['', FIGHTERS.map(f => f.id)]];

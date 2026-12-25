@@ -8,13 +8,15 @@ const MEN = Object.fromEntries(FIGHTERS.map(f => [f.id, f])), TALLEST = Math.max
 const SHADOW = '<svg viewBox="0 0 92 104" aria-hidden="true"><path d="M46 18c12 0 18 9 18 21 0 8-3 15-8 19v7c14 4 27 8 30 39H6c3-31 16-35 30-39v-7c-5-4-8-11-8-19 0-12 6-21 18-21z" fill="#050406"/><g fill="none" stroke="#f1ebdf" stroke-width="5"><path d="M38 66v-7a8 8 0 0 1 16 0v7"/></g><rect x="33" y="65" width="26" height="20" rx="2" fill="#f1ebdf"/><rect x="44" y="71" width="4" height="8" fill="#050406"/></svg>';
 const bars = m => ['Speed', 'Power', 'Reach'].map((n, i) => `<i>${n}</i><u aria-label="${m.stats[i]} out of 5">${'<s></s>'.repeat(m.stats[i])}${'<s class="n"></s>'.repeat(5 - m.stats[i])}</u>`).join('');
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;      // two players need a keyboard
+/* somebody drawn but not animated yet shows the drawing here (card: 1, art/<id>-card.webp) and fights as a mannequin */
+const whole = id => art(id + (MEN[id].card ? '-card' : '-big'));
 const art = f => new URL(`../art/${f}.webp`, import.meta.url).href;
 
 export class Lobby {
   /* on: { sound, wake, save, travel, begin }. sides(): who stands left and who right */
   constructor(opt, sides, on) {
     Object.assign(this, { opt, sides, on, at: 'title', turn: 0, tile: {}, pads: {} }); const line = $('#line');
-    for (const id of CAST) { const i = el('img', ''); i.src = art(id + '-big'); i.alt = ''; i.style.height = high(id); line.append(i); }
+    for (const id of CAST) { const i = el('img', ''); i.src = whole(id); i.alt = ''; i.style.height = high(id); line.append(i); }
     for (const [title, list] of ROWS) {
       const row = el('div', 'band', title && `<h3>${title}</h3>`), box = el('div', 'men'); row.append(box); $('#tiles').append(row); row.setAttribute('role', 'group'); row.setAttribute('aria-label', title || 'Fighters');
       for (const who of list) {
@@ -38,7 +40,7 @@ export class Lobby {
     document.querySelectorAll('.corner').forEach((e, i) => {
       const id = S[i], role = id === o.who ? 0 : 1, m = MEN[id], sel = role === this.turn, no = this.soon && sel; e.classList.toggle('sel', sel); e.classList.toggle('soon', !!no);
       e.innerHTML = no ? `<em>LOCKED</em><b${this.soon.length > 7 ? ' class="long"' : ''}>${this.soon}</b><span>COMING SOON</span>` : `<em>${tags[role]}</em><b${NAMES[id].length > 6 ? ' class="mid"' : ''}>${NAMES[id]}</b><span>${m.role}</span><div class="st">${bars(m)}</div><p>Power: ${POWERS[id].name}</p>`;
-      const p = $('#man' + i); if (p.dataset.id !== id) { p.dataset.id = id; p.src = art(id + '-big'); p.style.height = high(id); p.style.setProperty('--f', i ? -1 : 1); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } p.style.opacity = no ? .15 : 1;
+      const p = $('#man' + i); if (p.dataset.id !== id) { p.dataset.id = id; p.src = whole(id); p.style.height = high(id); p.style.setProperty('--f', i ? -1 : 1); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } p.style.opacity = no ? .15 : 1;
     });
     for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
