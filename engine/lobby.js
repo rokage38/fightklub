@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s), el = (tag, cls, html = '') => { const 
 export const CAST = ROWS.flatMap(([, l]) => l.filter(id => typeof id === 'string'));
 const MEN = Object.fromEntries(FIGHTERS.map(f => [f.id, f])), TALLEST = Math.max(...FIGHTERS.map(f => f.tall)), high = id => MEN[id].tall / TALLEST * 100 + '%';
 /* nobody in particular: a head and shoulders, and a padlock */
-const SHADOW = '<svg viewBox="0 0 92 104" aria-hidden="true"><path d="M46 18c12 0 18 9 18 21 0 8-3 15-8 19v7c14 4 27 8 30 39H6c3-31 16-35 30-39v-7c-5-4-8-11-8-19 0-12 6-21 18-21z" fill="#050406"/><g fill="none" stroke="#f1ebdf" stroke-width="5"><path d="M38 66v-7a8 8 0 0 1 16 0v7"/></g><rect x="33" y="65" width="26" height="20" rx="2" fill="#f1ebdf"/><rect x="44" y="71" width="4" height="8" fill="#050406"/></svg>';
+export const SHADOW = '<svg viewBox="0 0 92 104" aria-hidden="true"><path d="M46 18c12 0 18 9 18 21 0 8-3 15-8 19v7c14 4 27 8 30 39H6c3-31 16-35 30-39v-7c-5-4-8-11-8-19 0-12 6-21 18-21z" fill="#050406"/><g fill="none" stroke="#f1ebdf" stroke-width="5"><path d="M38 66v-7a8 8 0 0 1 16 0v7"/></g><rect x="33" y="65" width="26" height="20" rx="2" fill="#f1ebdf"/><rect x="44" y="71" width="4" height="8" fill="#050406"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 26 32" aria-hidden="true"><path d="M6 14V9a7 7 0 0 1 14 0v5" fill="none" stroke="#f1ebdf" stroke-width="4"/><rect x="1" y="13" width="24" height="18" rx="2" fill="#f1ebdf"/><rect x="11" y="18" width="4" height="8" fill="#050406"/></svg>';
 const bars = m => ['Speed', 'Power', 'Reach'].map((n, i) => `<i>${n}</i><u aria-label="${m.stats[i]} out of 5">${'<s></s>'.repeat(m.stats[i])}${'<s class="n"></s>'.repeat(5 - m.stats[i])}</u>`).join('');
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;      // two players need a keyboard
@@ -40,7 +40,7 @@ export class Lobby {
     const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe'; if (o[him] === id) o[him] = o[me] === id ? CAST.find(k => k !== id) : o[me]; o[me] = id; this.soon = null; this.on.sound('scratch'); this.turn = 1; this.on.save(); this.fill();
   }
   shut(name, b) { this.on.sound('lock'); this.soon = name; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); this.fill(); clearTimeout(this.st); this.st = setTimeout(() => { this.soon = null; this.fill(); }, 1900); }
-  set(key, v) { if (this.net && !this.net.host) return; const was = this.opt.place; this.opt[key] = v; this.on.sound('ui'); this.on.save(); if (this.opt.place !== was) this.on.travel(); this.fill(); }
+  set(key, v) { if (this.net && key !== 'place') return; const was = this.opt.place; this.opt[key] = v; this.on.sound('ui'); this.on.save(); if (this.opt.place !== was) { this.on.travel(); this.net?.place(); } this.fill(); }
   fill() {
     const o = this.opt, tags = { cpu: ['YOU', 'AGAINST'], two: ['PLAYER 1', 'PLAYER 2'], watch: ['FIRST', 'SECOND'], net: ['YOU', 'THEM'] }[o.mode], S = this.sides();
     document.querySelectorAll('.corner').forEach((e, i) => {
@@ -50,8 +50,8 @@ export class Lobby {
     });
     for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
-    document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' || o.mode === 'net' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
-    const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his && !N.host ? 'THEY PICK THE ARENA' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER';
+    document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); if (this.net) row('#lvl', 'place', PLACES.map(p => [p.id, p.name])); else row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
+    const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his ? 'HERE WE GO' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER';
   }
   /* keys and controllers. Left and right move along the tiles, confirm picks, back goes back */
   key(k) {
