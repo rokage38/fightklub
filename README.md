@@ -27,12 +27,14 @@ What you can change without a drawing:
 | `code` | the five buttons that set off their finisher: `L` punch, `H` kick, `G` throw |
 | `combos` | the presses they are known for, and what each is called |
 | `special`, `toss`, `ending` | the full meter special, the throw and the finisher |
+| `special.tone`, and `leap` and `smash` on one of its blows | he turns his power's colour for it; he jumps for that blow, this high; the ground cracks under it, 1 is the most. See `pun.js` |
 | `power.skin`, `power.grow`, `power.pose` | the colour their skin turns while the power is on, how much bigger they get, and the move they do as it comes on. See `pun.js` |
 | `throws` | for somebody who throws things: `things` (the kinds are in `engine/thrown.js`) and `hand`, where the hand is in each picture of the throwing move. That move needs `throws=1` and `out` in `tools/draw/moves.py`. See `ahmz.js` |
 | `ending.week` | the frames of the finisher in which the loser flies through days and nights (`engine/week.js`), with a `day` event for each one. See `ahmz.js` |
 | `ending.vault` | the frames of the finisher played in the bank (`engine/vault.js`, 40 up): `from`, `to`, `shut` when the loser is gone, and `open`, `spin` and `bolts` for the door by frame. See `gus.js` |
 | `ending.cell` | the frames of the finisher played in the padded cell (`engine/cell.js`, 40 up): `from`, `to`, and `lamp` (how bright) and `sway` (how far it swings) by frame. See `yas.js` |
 | `ending.props` | things in the finisher (`engine/props.js`): `ball` (`keys` are `[frame, metres ahead, height]`, gone at `to`) and `smoke` (a cigarette from `from`, lit for `flame` frames, `at` says where the mouth is in each picture). See `gus.js` |
+| `ending.cannon` | the van with the cannon in it (`engine/cannon.js`): where the van is, how far its door is open, where the cannon is, and when it is lit and fired, all by frame. See `bk.js` |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
