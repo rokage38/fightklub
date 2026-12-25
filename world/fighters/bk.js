@@ -16,6 +16,7 @@ export default {
     grip: .1,
     pics: [10, 12, 20, 28, ...Array.from({ length: 21 }, (_, i) => 30 + i * 2)]
   },
+  bent: ['jolt', 1],
   kneel: 20,
   /* tells him to hold on a second, runs off, and comes back in a van. The side door slides, and there is a cannon in it. He lights it with what he is smoking and puts his fingers in his ears. art/bk-fin: wait and light. The van and the cannon are engine/cannon.js */
   ending: {

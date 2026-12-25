@@ -14,7 +14,7 @@ const step = (ks, t) => { let v = ks[0][1]; for (const [a, b] of ks) if (t >= a)
 export class Film {
   /* w, v: winner and loser from sim.js. kit: { art, cards, both, still(id), fx, snd, say, Z, flash, lights, glow, tape, ruin, snap } */
   constructor(w, v, kit) {
-    this.k = kit; this.w = w; this.v = v; this.F = FIN[w.id + '>' + v.id] || FIN[w.id]; this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
+    this.k = kit; this.w = w; this.v = v; this.F = FIN[w.id + '>' + v.id] || FIN[w.id]; this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
     this.d = w.d; const back = this.F.back || 0; this.x = cl(w.x, this.d > 0 ? -EDGE + back : -EDGE + 3.4, this.d > 0 ? EDGE - 3.4 : EDGE - back);      // room in front of him for the other man to land, and behind him for whatever is on its way
     this.big = [kit.still(w.id), kit.still(v.id)]; this.green = kit.cards[w.i].mat.userData.skin.value.w; kit.cards.forEach(c => c.tone(0));      // whoever went in with his power on keeps its colour
   }
@@ -54,6 +54,7 @@ export class Film {
     else if (e === 'fuse') { snd.play('draw', .6, x); snd.play('scratch', 1.6, x, .1); }
     else if (e === 'bang') { flash(); snd.play('boom', .6, x); snd.play('boom', .9, x, .03); snd.play('slam', .7, x); snd.play('clang', .7, x); fx.gust(x, y, z, dir, 90); fx.burst('heavy', x, y, z, 3, dir); fx.floor(x, Z, 3.4); this.shake = .3; this.hold = 4; }
     /* the wheel of a bike that is not being paid for, and what it does when it is dropped */
+    else if (e === 'step') snd.play('step', y * 2.2, x);
     else if (e === 'tick') snd.play('tick', q, this.at(y));
     else if (e === 'alarm') snd.play('alarm', y, x);
     else if (e === 'quiet') snd.duck(0);

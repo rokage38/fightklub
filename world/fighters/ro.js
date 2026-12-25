@@ -13,6 +13,7 @@ export default {
   },
   toss: { start: 6, end: 60, pace: [[6, 0.8], [22, 0.5], [36, 0.6], [44, 1]], ev: [[12, 'grab'], [37, 'swing'], [44, 'slam']], soft: 1, keys: [[11, 0.734, 1.392, 'hang', 'hand', 0], [20, 0.734, 1.392, 'hang', 'hand', -3], [22, 0.667, 1.299, 'hang', 'hand', 8], [24, 0.418, 1.367, 'curl', 'hand', 14], [26, 0.395, 1.503, 'curl', 'hand', 28], [27, 0.384, 1.616, 'curl', 'hand', 44], [29, 0.486, 1.668, 'curl', 'hand', 62], [36, 0.486, 1.668, 'curl', 'hand', 78], [37, 0.994, 1.83, 'curl', 'waist', 130], [40, 1.175, 1.672, 'curl', 'waist', 185], [42, 1.265, 0.859, 'flat', 'waist', -28], [44, 1.356, 0.147, 'flat', 'waist', 0], [73, 1.356, 0.147, 'flat', 'waist', 0]], over: [[11, 21, [[0.52, 1.367, 0.734, 1.392, 0.086]]], [22, 23, [[0.475, 1.356, 0.678, 1.293, 0.086]]]], grip: 0.099, pics: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 27, 29, 31, 33, 35, 37, 39, 40, 42, 43, 44, 46, 48, 52, 56, 60, 64, 68] },
   /* which picture of 'down' has him on one knee */
+  bent: ['down', 0],
   kneel: 28,
   /* the other one throws a last punch and never finishes it: time stops, the arena turns into its own blueprint and comes apart, and one light touch sends them down through three floors.
      A hand closes, everything is back where it was, and he bows. ruin: what engine/demolish.js does when. art/ro-fin: touch, fist and bow */
