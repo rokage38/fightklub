@@ -37,15 +37,15 @@ class Server {
 
 /* ---- the room, on all of them ---- */
 export class Meet {
-  /* host: which of the two this is. on: { up(), say(message, server), bytes(buffer, server) } */
-  constructor(code, host, on) {
-    this.on = on; this.shut = false; this.servers = []; this.seen = new Set(); this.ready = this.start(code, host);
+  /* host: which of the two this is. hall: a room for any number, where everybody hears everybody. on: { up(), say(message, server), bytes(buffer, server) } */
+  constructor(code, host, on, hall) {
+    this.hall = hall; this.on = on; this.shut = false; this.servers = []; this.seen = new Set(); this.ready = this.start(code, host);
     this.pulse = setInterval(() => { for (const s of this.servers) if (s.ws) s.poke(9000); }, PULSE); this.back = () => { if (!document.hidden) for (const s of this.servers) s.poke(2500); }; globalThis.document?.addEventListener('visibilitychange', this.back); globalThis.addEventListener?.('online', this.back);
   }
   async start(code, host) {
     const S = crypto.subtle, topic = 'fk/' + Array.from(new Uint8Array(await S.digest('SHA-256', enc.encode('topic ' + code))).subarray(0, 14), b => b.toString(16).padStart(2, '0')).join('');
     this.key = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(topic), iterations: 60000 }, await S.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    if (this.shut) return; const [mine, his] = host ? ['a', 'b'] : ['b', 'a']; this.to = text(`${topic}/${mine}`);
+    if (this.shut) return; const [mine, his] = this.hall ? ['h', 'h'] : host ? ['a', 'b'] : ['b', 'a']; this.to = text(`${topic}/${mine}`);
     this.servers = (globalThis.MEET || SERVERS).map(at => new Server(at, `${topic}/${his}`, { up: s => this.on.up(s), got: (b, s) => this.got(b, s) }));
   }
   get up() { return this.servers.filter(s => s.up); }
