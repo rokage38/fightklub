@@ -13,9 +13,11 @@ const LOOP = { idle: 1, daze: 1, run: 1 };
 /* what one of them looks like at frame t: { mv, p, x, up }. moves: his own */
 /* down on one knee: which picture of 'down', getting up */
 const KNEEL = of('kneel');
+/* standing about until the next bell: forwards and back through a move that ends where it starts, now a bit quicker and now a bit slower, so that nobody sees it come round again */
+const calm = (t, n) => ((12 * Math.sin(t / 90) + 7 * Math.sin(t / 57)) % n + n) % n;
 export function pose(F, role, t, moves, who) {
   const L = F[role]; let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; const [t0, mv, p0 = 0, rate = 1] = L[i], [, x, up] = mid(F[role + 'x'], t); if (mv === 'big') return { mv, x, up, p: 0 };
-  const m = moves(mv), n = m.f.length; let p = p0 === 'lie' ? m.lie : p0 === 'kneel' ? KNEEL[who] : p0 === 'land' ? m.land + (t - t0) * m.fps / 60 * rate : p0 === 'hit' ? m.hit[0] : p0 + (t - t0) * m.fps / 60 * rate; p = LOOP[mv] || F.round === mv || F.crew?.[role] && m.loop ? (p < n ? p : (m.start || 0) + (p - n) % (n - (m.start || 0))) : F.stay && mv !== 'down' && p >= n ? n - F.stay + (p - n) % F.stay : Math.min(mv === 'down' && p0 !== 'kneel' ? m.lie : n - 1, p); return { mv, p: p | 0, x, up, m };
+  const m = moves(mv), n = m.f.length; let p = p0 === 'lie' ? m.lie : p0 === 'kneel' ? KNEEL[who] : p0 === 'land' ? m.land + (t - t0) * m.fps / 60 * rate : p0 === 'hit' ? m.hit[0] : p0 + (t - t0) * m.fps / 60 * rate; p = LOOP[mv] || F.crew?.[role] && m.loop ? (p < n ? p : (m.start || 0) + (p - n) % (n - (m.start || 0))) : F.stay && mv !== 'down' && p >= n ? n - F.stay + (p - n) % F.stay : Math.min(mv === 'down' && p0 !== 'kneel' ? m.lie : n - 1, p); if (F.calm && role === 'a' && i === L.length - 1) p = calm(t - t0, n); return { mv, p: p | 0, x, up, m };
 }
 /* which picture of the two of them together, or -1 */
 export function together(F, t) { const P = F.pair; return P && t >= P.from && t < P.to ? Math.round(mid(P.keys, t)[1]) : -1; }
