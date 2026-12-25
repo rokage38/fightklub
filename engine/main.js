@@ -26,6 +26,7 @@ import { FIN } from './fin.js';
 import { Demolish } from './demolish.js';
 import { Online } from './online.js';
 import { pace } from './net.js';
+import './steady.js';
 
 const $ = s => document.querySelector(s), body = document.body, tick = () => new Promise(r => setTimeout(r)), cl = (v, a, b) => v < a ? a : v > b ? b : v;
 /* who: the one you play, or player one. foe: the other. The drawings face right, so whoever stands on the right is turned round, and turned round the lettering on their clothes reads backwards.
@@ -36,7 +37,7 @@ const coarse = matchMedia('(pointer:coarse)').matches, gl = new THREE.WebGLRende
 GPU.gl = gl; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; body.prepend(gl.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 60); let tall = 1;
 /* the drawings have about 1000 lines to a man, so past this many points a bigger picture only costs time */
-const MOST = 6.5e6; function size() { gl.setPixelRatio(Math.min(dpr, Math.sqrt(MOST / (innerWidth * innerHeight)))); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; tall = cl(1.5 / cam.aspect, 1, 2.6); cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
+const MOST = 6.5e6; function size() { const w = gl.domElement.clientWidth || innerWidth, h = gl.domElement.clientHeight || innerHeight; gl.setPixelRatio(Math.min(dpr, Math.sqrt(MOST / (w * h)))); gl.setSize(w, h, false); cam.aspect = w / h; tall = cl(1.5 / cam.aspect, 1, 2.6); cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
 if (!PLACES.some(p => p.id === opt.place)) opt.place = PLACES[0].id; const here = () => PLACES.find(p => p.id === opt.place);
 await tick(); const stage = buildStage(scene); stage.go(opt.place); await tick();
 if (coarse && opt.mode === 'two' || opt.mode === 'net') opt.mode = 'cpu'; if (!CAST.includes(opt.who)) opt.who = START[0]; if (!CAST.includes(opt.foe) || opt.foe === opt.who) opt.foe = START.find(id => id !== opt.who); const small = coarse || navigator.deviceMemory < 4 || new URLSearchParams(location.search).has('small');
