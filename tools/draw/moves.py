@@ -16,6 +16,7 @@ YAS = dict(ground=1003, tall=755, h=guard('yas'), x=705, dir_x=1); YASS = dict(g
 BK = dict(ground=1003, tall=755, h=guard('bk'), x=711, dir_x=1); BKS = dict(ground=1003, tall=649, h=guard('bk'), x=712, dir_x=1)
 SCR = dict(ground=1003, tall=755, h=guard('scribz'), x=735, dir_x=1); SCRS = dict(ground=1003, tall=649, h=guard('scribz'), x=735, dir_x=1)
 ARM = dict(ground=1003, tall=755, h=guard('aram'), x=712, dir_x=1); ARMS = dict(ground=1001, tall=649, h=guard('aram'), x=715, dir_x=1)
+HAS = dict(ground=1003, tall=755, h=guard('hass'), x=706, dir_x=1); HASS = dict(ground=1000, tall=649, h=guard('hass'), x=715, dir_x=1)
 # Ro was packed before this game had its own tools. Only his crouching and jumping is drawn here (clip G, loafers painted over as white trainers); merge.py adds it to what he has
 ROG = dict(ground=1005, tall=641, h=round(guard('ro') * .99, 3), x=721, dir_x=1, key='g')
 MOVES = {
@@ -224,6 +225,31 @@ MOVES = {
   'hit': dict(clip='c', list=[20, 22, 24, 26, 28, 30, 32, 34], fps=26),
   'down': dict(clip='c', list=[*two(40, 58), 62, 66, 74, *range(78, 115, 3)], fps=24, root='move', soft=3, marks=dict(land=56, lie=74)),
   'toss': dict(clip='t', list=[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 35, 38, 42, 46, 48, 50, 52, 54, 57, 60, 62, 64, 66, 67, 69, 72, 75, 78, 81, 84], fps=24),      # takes hold 12, up 24, over his head 28 to 48, down 52, dusts his hands off
+  'swing': SWING,
+ }},
+ 'hass': {'clips': {'a': dict(dir='hassA', **HAS), 'b': dict(dir='hassB', **HAS), 'c': dict(dir='hassC', **HAS), 'f': dict(dir='hassF', **HASS), 'g': dict(dir='hassG', **HASS), 't': dict(dir='hassT', **HASS), 's': dict(dir='hassC', **{**HAS, 'x': HAS['x'] + 600, 'ground': 1003 + 300})}, 'moves': {      # a boxer: there is not a kick in him, the kick button is his big punches
+  'idle': dict(clip='a', list=two(0, 26), loop=1, fps=22, soften=22),
+  'walk': dict(clip='b', list=two(12, 36), drift=460, fps=26, **WALK),
+  'back': dict(clip='b', list=two(54, 78), drift=-452, fps=26, **WALK),
+  'block': dict(clip='b', list=[84, 86, 88, 124, 126, 128], fps=30, marks=dict(hold=88)),
+  'jolt': dict(clip='b', list=[106, 108, 110, 114], fps=22),
+  'crouch': dict(clip='g', list=[4, 5, 6, 10], fps=26, marks=dict(hold=10)),
+  'jab': blow('a', [28, 30, 32, 34, 36, 38, 40], [32, 34], 38, 1.5, 5, 1.6, fps=30),
+  'cross': blow('a', [46, 48, 49, 50, 52, 54, 56, 58, 60, 62], [50, 52], 58, 1.5, 8, 1.7),
+  'kick': blow('a', [66, 68, 70, 72, 74, 75, 76, 78, 80, 83, 86, 90, 93, 94, 96, 98], [76, 78], 93, 1.35, 13, 1.7, far=.05),      # winds his whole arm up and corkscrews it into the chest
+  'hook': blow('f', [20, 21, 22, 23, 24, 25, 26, 28, 30, 32], [24, 25], 28, 1.5, 7.5, 1.6, kind='mid'),
+  'knee': blow('f', [34, 35, 36, 37, 38, 39, 40, 42, 44, 45], [39, 40], 44, 1.1, 9, 1.4, kind='mid', far=.12),              # the one under the ribs
+  'upper': blow('f', [44, 46, 47, 48, 49, 50, 51, 52, 54, 56, 58, 60], [50, 51], 56, 1.65, 11, 2.2, kind='heavy', far=.3),
+  'lunge': blow('f', [62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98], [76, 77], 84, 1.5, 13, 1.4, root='move', soft=3, fps=34, far=.1),      # ducks under it, weaves in and swings
+  'low': blow('g', [8, 10, 11, 12, 13, 14, 16], [11, 12], 14, 1.0, 4.5, .9, fps=24, far=.25),
+  'sweep': blow('g', [16, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28], [21, 22], 26, .4, 9, 1.2, fps=24),
+  'air': dict(clip='g', list=[30, 31, 32, 34, 44, 46], fps=20, head=1),
+  'airkick': dict(clip='g', list=[31, 32, 34, 36, 38, 40, 42, 44], fps=22, head=1, marks=dict(hit=[38, 40], chain=42), y=1.1, dmg=10),
+  'land': dict(clip='g', list=[48, 50, 52, 53], fps=22),
+  'roar': dict(clip='g', list=two(54, 118), fps=26),                                                                      # thumps the badge, arms out to the crowd, then come here
+  'hit': dict(clip='c', list=[4, 6, 7, 8, 10, 12, 14, 16], fps=26),
+  'down': dict(clip='c', list=[*two(20, 46), 50, 70, 74, *two(76, 108)], fps=24, root='move', soft=3, marks=dict(land=40, lie=50)),
+  'toss': dict(clip='t', list=two(8, 86), fps=24),      # takes the collar 12, body 22, 30 and 38, winds up 46 to 50, hook 54, tucks his fists away 66 on
   'swing': SWING,
  }},
 }
