@@ -9,7 +9,7 @@ export class Ring {
   constructor(G) { this.G = G; this.on = false; this.quiet = 0; this.size = 4; this.mine = 0; this.v = new G.THREE.Vector3(); const { $ } = G; this.party = new Party(this, G.lobby1, () => this.panel()); $('#rface').onclick = () => { if (this.party.on) { this.party.quit(); return; } this.shut(); }; $('#rfr').onclick = () => { this.wake(); this.party.open(this.who()); this.panel(); }; $('#rgo').onclick = () => { this.wake(); this.party.start(); this.panel(); }; $('#rjoin').onclick = () => { this.wake(); this.choose(); this.party.join(); this.panel(); }; $('#rumb').onclick = () => { this.wake(); this.choose(); }; $('#swap').onpointerdown = e => { e.preventDefault(); this.swap(); }; }
   wake() { this.G.full(true); this.G.snd.start(); }
   who() { const { kept } = this.G, w = kept(); return CAST.includes(w) ? w : this.G.opt.who; }
-  shut() { const { $ } = this.G; $('#rpick').hidden = true; if (this.G.NEXT) $('#test').hidden = false; this.panel(); }
+  shut() { const { $ } = this.G; $('#rpick').hidden = true; this.panel(); }
   /* who are you: on your own one press and it starts. With friends it is the list of who is in */
   choose() { const { $ } = this.G; $('#test').hidden = true; $('#rpick').hidden = false; this.bad = ''; this.sig = ''; this.panel(); }
   panel() {
@@ -53,8 +53,8 @@ export class Ring {
   hands(p) { const { sim } = this.G, u = this.own(p); return sim.f.map((f, i) => i ? this.brains[i].think(sim) : u); }
   own(p = [...(navigator.getGamepads?.() || [])].filter(Boolean)[0]) {
     const { G } = this, { held, pad, edge } = G, u = NONE(), ax = (a, b) => (held[b] ? 1 : 0) - (held[a] ? 1 : 0); u.x = ax('KeyA', 'KeyD') || pad.x || ax('ArrowLeft', 'ArrowRight'); u.y = ax('KeyS', 'KeyW') || pad.y || ax('ArrowDown', 'ArrowUp');
-    if (p) { const x = p.axes[0] || 0, y = p.axes[1] || 0, d = i => p.buttons[i]?.pressed; if (Math.abs(x) > .3) u.x = x; if (Math.abs(y) > .55) u.y = -Math.sign(y); if (d(12)) u.y = 1; if (d(13)) u.y = -1; if (d(14)) u.x = -1; if (d(15)) u.x = 1; const was = this.was ||= {}; for (const [b, k] of [[2, 'L'], [3, 'H'], [0, 'H'], [1, 'G'], [4, 'S'], [6, 'S'], [5, 'T'], [7, 'T']]) { if (d(b) && !was[b]) { if (k === 'T') this.sw = 1; else G.press(0, k); } was[b] = d(b); } }
-    const e = edge[0]; Object.assign(u, { L: e.L, H: e.H, G: e.G, S: e.S, T: this.sw }); edge[0] = {}; edge[1] = {}; this.sw = 0; return u;
+    if (p) { const x = p.axes[0] || 0, y = p.axes[1] || 0, d = i => p.buttons[i]?.pressed; if (Math.abs(x) > .3) u.x = x; if (Math.abs(y) > .55) u.y = -Math.sign(y); if (d(12)) u.y = 1; if (d(13)) u.y = -1; if (d(14)) u.x = -1; if (d(15)) u.x = 1; const was = this.was ||= {}; for (const [b, k] of [[2, 'L'], [3, 'H'], [0, 'H'], [1, 'G'], [4, 'S'], [6, 'X'], [5, 'T'], [7, 'T']]) { if (d(b) && !was[b]) { if (k === 'T') this.sw = 1; else G.press(0, k); } was[b] = d(b); } }
+    const e = edge[0]; Object.assign(u, { L: e.L, H: e.H, G: e.G, S: e.S, X: e.X, T: this.sw }); edge[0] = {}; edge[1] = {}; this.sw = 0; return u;
   }
   /* true when main.js has nothing to add. Whatever the player has no part in is quieter, and never slows the game down */
   hear(e) {
