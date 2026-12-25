@@ -40,7 +40,8 @@ export class Link {
       if (n > 1) { this.tell('blocked'); return; }
     }
   }
-  best() { let b, ms = 1e9; for (const [s, l] of this.pongs) if (s.up && l.length) { const m = [...l].sort((a, b) => a - b)[l.length >> 1] - l.length * 4; if (m < ms) { ms = m; b = s; } } return b; }
+  /* the quickest, there and back and with how often it can be used */
+  best() { let b, ms = 1e9; for (const [s, l] of this.pongs) if (s.up && l.length) { const m = [...l].sort((a, b) => a - b)[l.length >> 1] - l.length * 4 + (s.at.gap || 45) * 2; if (m < ms) { ms = m; b = s; } } return b; }
 
   /* ---- what is said in the room ---- */
   hear(m, s) {
@@ -78,7 +79,7 @@ export class Link {
   send(m) { if (this.via) { const n = this.n++; this.owed.set(n, { m, at: performance.now() }); this.meet.say({ t: 'sure', id: this.id, n, m }); } else if (this.sure?.readyState === 'open') this.sure.send(JSON.stringify(m)); }
   /* no queue: every packet says again whatever he has not said he has. now: there is a new press in it. By way of a server, the ones with nothing new are thinned out */
   fast(b, now) {
-    if (this.via) { const t = performance.now(); if (!now && t - this.sent < 45) return; if (!now || b.byteLength > 9) this.sent = t; this.meet.bytes(b, this.via); return; }
+    if (this.via) { const t = performance.now(); if (!now && t - this.sent < (this.via.at.gap || 45)) return; if (!now || b.byteLength > 9) this.sent = t; this.meet.bytes(b, this.via); return; }
     const q = this.quick; if (q?.readyState === 'open' && q.bufferedAmount < 4000) try { q.send(b); } catch { /* closing */ }
   }
   cut() { this.live = false; this.pulse++; this.via = null; this.owed = null; this.pc?.close(); this.pc = null; this.on.lost(); }

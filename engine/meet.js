@@ -1,7 +1,8 @@
 /* Where two players find each other, with nothing of ours in between: free public message servers (MQTT over a secure web connection). Both sides join the same topic on all of them at once, so one that is down or blocked does not matter.
    Everybody can listen in on a public server, so what goes over it is locked with a key made from the room's code, and the topic does not give the code away.
    It carries the two notes a straight connection needs (link.js), and the fight itself if a straight connection can't be had. */
-export const SERVERS = [{ url: 'wss://mqtt.eclipseprojects.io:443/mqtt' }, { url: 'wss://broker.emqx.io:8084/mqtt' }, { url: 'wss://broker.hivemq.com:8884/mqtt' }, { url: 'wss://public.cloud.shiftr.io:443', user: 'public', pass: 'public' }];
+/* gap: how many ms apart it will carry packets before it starts to drop or hold them (tools/servers.mjs). Good for saying hello is not always good for a fight */
+export const SERVERS = [{ url: 'wss://broker.hivemq.com:8884/mqtt', gap: 45 }, { url: 'wss://broker.emqx.io:8084/mqtt', gap: 110 }, { url: 'wss://public.cloud.shiftr.io:443', user: 'public', pass: 'public', gap: 400 }, { url: 'wss://mqtt.eclipseprojects.io:443/mqtt', gap: 110 }];
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec = new TextDecoder(), PULSE = 15000;
 export const CODE = /^[A-HJKMNP-Z2-9]{10}$/, code = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => LETTERS[b % LETTERS.length]).join('');
 export const word = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
