@@ -51,6 +51,11 @@ export class FX {
   }
   /* a body lands: dust pushed out low along the ground */
   floor(x, z, r = 2.4) { this.dust(x, .14, z, Math.round(6 + r * 2.6), .42 + r * .1, r * .85, .12, .25); }
+  /* the ground breaks: black cracks running out from where the blow came down, which close again after a while */
+  crack(x, z, r = 1.6) {
+    this.split ||= textTex(512, 512, (g, w) => { let s = 41; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, line = (x, y, a, l, t) => { g.lineWidth = t; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < 5; i++) { a += (R() - .5) * .9; x += Math.cos(a) * l / 5; y += Math.sin(a) * l / 5; g.lineTo(x, y); if (i === 2 && t > 3) { const b = [x, y, a + (R() < .5 ? -.8 : .8), l * .5, t * .5]; g.stroke(); line(...b); g.lineWidth = t; g.beginPath(); g.moveTo(x, y); } } g.stroke(); }; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#0b0910'; for (let i = 0; i < 13; i++) line(w / 2, w / 2, i / 13 * 6.283 + R() * .3, w * (.3 + R() * .16), 5 + R() * 6); g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, q = w * (.07 + R() * .05); g.lineTo(w / 2 + Math.cos(a) * q, w / 2 + Math.sin(a) * q); } g.fill(); });
+    const m = new THREE.Mesh(this.splitG ||= new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.split, transparent: true, depthWrite: false })); m.position.set(x, .012, z); m.rotation.y = Math.random() * 6; m.renderOrder = -.8; this.s.add(m); this.p.push({ m, t: 0, d: 260, f: (o, k) => { const q = Math.min(1, .35 + o.t / 5); m.scale.set(r * q, 1, r * q * .8); m.material.opacity = .9 * Math.min(1, (1 - k) * 4); } });
+  }
   /* made ready before the fight, and kept: a kind of effect with nobody left using it is thrown away by the graphics card, and making it again takes a moment, right as a blow lands */
   warm(gl) {
     this.keep ||= [new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, transparent: true, depthWrite: false })), new THREE.InstancedMesh(this.dropG, this.dropM, 1), new THREE.Mesh(this.dropG, this.dropM)];

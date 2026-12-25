@@ -14,6 +14,7 @@ import { named } from './combos.js';
 import { Rails } from './rails.js';
 import { Thrown } from './thrown.js';
 import { Props } from './props.js';
+import { Cannon } from './cannon.js';
 import { Week } from './week.js';
 import { Vault } from './vault.js';
 import { Cell } from './cell.js';
@@ -53,7 +54,7 @@ const finArt = i => art[(FIN[sim.f[i].id + '>' + sim.f[1 - i].id] || FIN[sim.f[i
 const ready = (w, v) => { const F = FIN[w + '>' + v] || FIN[w]; return (!F.art || !!art[F.art]) && (!F.pair || !!art[F.pair.id]); };
 await tick(); const crowd = buildCrowd(scene); crowd.go(opt.place); await Promise.all([snd.prepare(), Promise.race([crowd.ready, new Promise(r => setTimeout(r, 6000))])]); const fx = new FX(scene, cam);
 const shared = new Set(scene.children), scenery = () => scene.children.filter(o => shared.has(o) || o.userData.arena);      // the arena, its lights and its people: what goes when it is taken apart
-const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), vault = new Vault(scene), cell = new Cell(scene), props = new Props(scene), THROWS = of('throws');
+const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), vault = new Vault(scene), cell = new Cell(scene), props = new Props(scene), cannon = new Cannon(scene), THROWS = of('throws');
 const stills = {}, still = id => { const A = art[id]; if (!A?.big) return null; const S = stills[id] ||= new Still(scene, A); S.m.material.color.set(here().tint); return S; };
 /* light behind a man, for a full meter being spent, and for shoes on fire */
 const aura = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffffffc0'); r.addColorStop(.45, '#ffffff50'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 1; scene.add(m); return m; });
@@ -73,9 +74,15 @@ function fresh() {
   sim.f.forEach((f, i) => { f.pw = match.pw[i]; still(f.id); $(i ? '.b .nm' : '.a .nm').textContent = NAMES[f.id]; $(i ? '.b .pips' : '.a .pips').innerHTML = [0, 1].map(k => `<s${k < match.wins[i] ? ' class="y"' : ''}></s>`).join(''); });      // the still pictures are fetched now, so the close-ups are there when the ending starts
   brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); thrown.still(); $('#ask').textContent = ''; for (const c of [...cards, both]) c.mat.color.set(here().tint);
 }
+/* a blow the whole street feels. k: how big, 1 is as big as it gets. owed: he was hit in the air, and it happens when he reaches the ground */
+let owed = 0;
+function smash(x, y, z, k) {
+  snd.play('boom', .75, x); snd.play('slam', .8, x, .03); snd.play('clatter', .7, x, .12); fx.burst('heavy', x, y, z, 1.6 + k * 1.4, 0); fx.floor(x, Z, 2 + k * 2); fx.crack(x, Z, .9 + k * 1.1); fx.bits(x, .1, Z, Math.round(6 + k * 16), 1.6 + k * 1.6, fx.greyM, 2.5 + k * 2);
+  shake = .08 + k * .16; crowdUp = 1; if (k > .8) { $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; slow = .4; slowT = 24; zoom = 2.4; }
+}
 let busy = false; async function begin() {
   if (busy) return; busy = true; snd.start(); snd.play('grab'); const go = $('#fight'); go.disabled = true; go.textContent = 'LOADING'; body.classList.add('busy');
-  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)';
+  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)';
 }
 const tuneOf = () => here().music;
 function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); thrown.warm(sim.f.map(f => THROWS[f.id]?.things)); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
@@ -116,7 +123,7 @@ function hear(e) {
   else if (e.k === 'land') { snd.play('step', 3, x); fx.floor(x, Z, .8); }
   else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power'); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
   else if (e.k === 'swing') snd.play(e.h ? 'bigswing' : 'swing', 1, x);
-  else if (e.k === 'hit') { swung(e.i, e.h); if (art[sim.f[e.by].id].moves[e.mv]?.throws) { thrown.bounce(e.by); snd.play('clatter', .9, x, .03); } snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
+  else if (e.k === 'hit') { swung(e.i, e.h); if (art[sim.f[e.by].id].moves[e.mv]?.throws) { thrown.bounce(e.by); snd.play('clatter', .9, x, .03); } snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.smash) { if (sim.f[e.i].bounce) { owed = e.smash; shake = .14; slow = .3; slowT = 22; snd.play('boom', .9, x); fx.burst('heavy', x, e.y, z, 2.6, e.d * Math.PI / 2); } else smash(x, e.y, z, e.smash); } if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
   else if (e.k === 'rewind') { inkT[e.i] = 40; snd.play('parry', .6, x); snd.play('swing', .5, x, .1); shake = .03; }
   else if (e.k === 'combo') { count(e); if (CHAINS) lies(e.i); if (e.name) { snd.play('ooh', 1, x); crowdUp = 1; } }
   else if (e.k === 'block') { if (sim.m(sim.f[1 - e.i])?.throws) { thrown.bounce(1 - e.i); snd.play('clatter', .7, x, .03); } snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
@@ -129,6 +136,7 @@ function hear(e) {
   else if (e.k === 'roll') { snd.play('step', 2.4, x); fx.floor(x, Z, .7); }
   else if (e.k === 'rail') { snd.play('rail', 1.1, x); snd.play('slam', .7, x); snd.play('clatter', .6, x, .12); snd.play('ooh', 1, x, .1); rails.hit(e.d, e.m); fx.burst('wall', x + e.d * .25, .95, z, 1.5); fx.floor(x + e.d * .3, Z, 1.8); shake = .1 + .03 * e.m; zoom = 1.4; crowdUp = 1; }
   else if (e.k === 'grab') { snd.play('grab', 1, x); if (sim.toss) snd.voice(sim.f[sim.toss.by].id, 'grab'); }
+  else if (e.k === 'slam' && owed) { smash(x, .2, z, owed); owed = 0; }
   else if (e.k === 'slam') { snd.play('slam', e.soft ? .75 : 1, x); snd.play('cheer', 1, x, .15); fx.floor(x, Z, e.soft ? 1.6 : 2.6); shake = e.soft ? .04 : .12; crowdUp = 1; }
   else if (e.k === 'thump') { snd.play(e.kick ? 'heavy' : 'slam', .8, x); snd.play('ooh', 1, x, .1); if (e.kick) fx.burst('heavy', x, e.y, z, 1.4, 0); else fx.floor(x, Z, 1.6); shake = .07; }
   else if (e.k === 'thud') { snd.play('thud', 1, x); fx.floor(x, Z, 1.6); shake = Math.max(shake, .04); }
@@ -168,7 +176,7 @@ function rematch() { match = { wins: [0, 0], n: 1, pw: [0, 0] }; snd.play('ui');
 /* the ending: the screen goes wide and the film takes the camera */
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('coding'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
-  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, cannon, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
 }
 /* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
 const back = [0, 0];      // how far he still has to turn back to face the other man
@@ -190,7 +198,7 @@ function draw(dt) {
   both.at(0, 0, 0, false);
   for (const f of sim.f) {
     const A = art[f.id], m = sim.m(f), n = through(f, A, m) ?? m.f[sim.pic(f)], c = cards[f.i], hurt = f.mv === 'hit' || f.mv === 'down'; let from, faint = 0; if (f.was && f.since < 4 && !A.moves[f.mv]?.hit && !/hit|down|jolt|daze/.test(f.mv)) { const w = A.moves[f.was[0]] || A.moves.idle; from = w.f[Math.min(w.f.length - 1, f.was[1])]; faint = [.6, .5, .3, .15][f.since] ?? 0; }
-    c.tone(green[f.i] = cl(green[f.i] + (f.pow > 0 ? dt : -dt) / 24, 0, 1), POWERS[f.id]); c.show(A, n, from, faint); const top = sim.att(f), fx0 = glide(f.x, f.x0), up = glide(f.up, f.up0) > 0 ? glide(f.up, f.up0) : m.sink ? -m.sink[sim.pic(f)] : 0; c.m.renderOrder = top ? 3 : 2; c.at(fx0, Z + (top ? .03 : 0), ry, true, sh && hurt ? Math.sin(time * 2.6) * .016 : 0, (A.side || 1) !== (f.pose === 'turn' ? -f.d : f.d), up); if (f.pose === 'turn') back[f.i] = 1; else if (back[f.i] > 0 && f.mv !== 'down') { back[f.i] = f.mv === 'hit' || top ? 0 : back[f.i] - dt / 5; const q = 1 - 2 * cl(back[f.i], 0, 1); c.m.scale.x *= (q < 0 ? -1 : 1) * Math.max(.45, Math.abs(q)); } else back[f.i] = 0; if (f.mv === 'roll') tumble(c, f, A, fx0, ry); else { const a = rock(f, dt); if (a) { c.m.rotation.z += a; const h = (c.box?.up || 0) + .6; c.m.position.x += Math.sin(a) * h; c.m.position.y += h - h * Math.cos(a); } }
+    c.tone(green[f.i] = cl(green[f.i] + (f.pow > 0 || f.sp && SPECIAL[f.id].tone ? dt : -dt) / 24, 0, 1), POWERS[f.id]); c.show(A, n, from, faint); const top = sim.att(f), fx0 = glide(f.x, f.x0), up = glide(f.up, f.up0) > 0 ? glide(f.up, f.up0) : m.sink ? -m.sink[sim.pic(f)] : 0; c.m.renderOrder = top ? 3 : 2; c.at(fx0, Z + (top ? .03 : 0), ry, true, sh && hurt ? Math.sin(time * 2.6) * .016 : 0, (A.side || 1) !== (f.pose === 'turn' ? -f.d : f.d), up); if (f.pose === 'turn') back[f.i] = 1; else if (back[f.i] > 0 && f.mv !== 'down') { back[f.i] = f.mv === 'hit' || top ? 0 : back[f.i] - dt / 5; const q = 1 - 2 * cl(back[f.i], 0, 1); c.m.scale.x *= (q < 0 ? -1 : 1) * Math.max(.45, Math.abs(q)); } else back[f.i] = 0; if (f.mv === 'roll') tumble(c, f, A, fx0, ry); else { const a = rock(f, dt); if (a) { c.m.rotation.z += a; const h = (c.box?.up || 0) + .6; c.m.position.x += Math.sin(a) * h; c.m.position.y += h - h * Math.cos(a); } }
     { const T = THROWS[f.id], g = sim.foe(f); if (T) thrown.hold(f.i, T, m.throws ? m : null, f.p + (sh ? 0 : acc * .5), fx0, f.d, [g.x - f.d * .12, (sim.art[g.id].tall || 1.8) * .84 + g.up], dt); }
     c.mat.userData.ink.value = cl((inkT[f.i] = Math.max(0, inkT[f.i] - dt)) / 18, 0, 1); const W = POWERS[f.id]; glow(f.i, f.x, .95 + f.up, f.pow || f.sp ? W.colour : null, 1.5);
   }

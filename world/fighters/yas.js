@@ -1,7 +1,7 @@
 /* Yas, the maniac. Drawn, see art/yas.json. The smallest of them and the last one you want to be locked in with: headbutts, flying knees, and he laughs while he does it. */
 export default {
   id: 'yas', name: 'YAS', role: 'THE MANIAC', tall: 1.632, stats: [5, 4, 2],
-  weight: .9, mass: .82, might: .8,
+  weight: .9, mass: .82, might: .76,
   /* light blows don't stop him any more, but every one of them hurts him more */
   power: { name: 'UNHINGED', secs: 7, armour: 1, soft: 1.15, speed: 1.25, dmg: 1.08, colour: '#a97dff', pose: 'roar' },
   special: { name: 'NO OFF SWITCH', by: [['jab', { dmg: 2, rate: 1.3 }], ['hook', { dmg: 2, rate: 1.4 }], ['low', { dmg: 2, rate: 1.4 }], ['knee', { dmg: 2, rate: 1.4 }], ['cross', { dmg: 2, rate: 1.5 }], ['hook', { dmg: 2, rate: 1.5 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },

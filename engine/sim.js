@@ -66,7 +66,7 @@ export class Sim {
   foe(f) { return this.f[1 - f.i]; }
   gap() { return this.f[1].x - this.f[0].x; }
   emit(k, o) { this.ev.push({ k, ...o }); }
-  go(f, mv, p = 0) { if (this.att(f) && f.landed && !f.sp && mv === 'idle') { f.tstr = f.str; f.tt = this.t; f.thit = f.hitting; } else if (!['idle', 'walk', 'back', 'crouch', 'block'].includes(mv)) f.tt = -99; f.link = f.landed && this.att(f) && f.hitting > 1; f.was = [f.mv, f.p | 0]; f.since = 0; f.mv = mv; f.p = p; f.landed = 0; f.said = 0; f.far = f.mid = f.cb = f.stun = f.post = f.touch = f.sp = 0; f.mod = null; f.pose = ''; f.bounce = f.bang = 0; if (mv === 'down') { f.lie = 0; f.rise = ''; } else f.air = 0; }
+  go(f, mv, p = 0) { if (this.att(f) && f.landed && !f.sp && (mv === 'idle' || mv === 'crouch')) { f.tstr = f.str; f.tt = this.t; f.thit = f.hitting; } else if (!['idle', 'walk', 'back', 'crouch', 'block'].includes(mv)) f.tt = -99; f.link = f.landed && this.att(f) && f.hitting > 1; f.was = [f.mv, f.p | 0]; f.since = 0; f.mv = mv; f.p = p; f.landed = 0; f.said = 0; f.far = f.mid = f.cb = f.stun = f.post = f.touch = f.sp = 0; f.mod = null; f.pose = ''; f.bounce = f.bang = 0; if (mv === 'down') { f.lie = 0; f.rise = ''; } else f.air = 0; }
   /* a blow. str: everything pressed since the string began. mod: what is different about it here, from combos.js */
   blow(f, mv, str, mod = null) { const M = this.art[f.id].moves; this.go(f, mv, mod?.from || 0); f.str = str; f.mod = mod; const n = str.split(' ').pop(); if (n[0] === 'd') f.mid = 1; if (n[0] === 'f' && !M[mv].lift || mod?.far) f.far = 1; if (str.length < 3) f.hitting = 0; if (this.free) this.mark(f, n); }
   /* free chains: a blow is remembered by where the other man was and what was pressed. The same thing in the same place twice and he slips out */
@@ -137,6 +137,7 @@ export class Sim {
     switch (f.mv) {
       case 'toss': return;
       case 'air': case 'airkick': {
+        if (f.sp) { this.run(f, g, m, f.p | 0); return; }
         f.fly++; const q = f.fly / FLY; f.up = Math.max(0, HOP * (f.drop || 1) * 4 * q * (1 - q)); f.x += f.vx / 60;
         if (f.mv === 'air') { f.since++; f.p = Math.min(m.f.length - 1, q * m.f.length); if ((f.buf.L || f.buf.H) && f.fly > 7 && f.fly < FLY - 9) { f.buf.L = f.buf.H = 0; this.go(f, 'airkick'); } }
         else { f.p = Math.min(m.f.length - 1, f.p + m.fps / 60); f.since++; const i = f.p | 0; if (!f.said) { f.said = 1; this.emit('swing', { i: f.i, h: 1 }); } if (!f.landed && i >= m.hit[0] && i <= m.hit[1]) { this.strike(f, g, m); if (f.mv !== 'airkick') return; } }
@@ -215,8 +216,10 @@ export class Sim {
   }
   next(f, n) { const [mv, mod] = SPECIAL[f.id].by[n], h = f.hitting; this.blow(f, mv, 'S', mod); f.hitting = n ? h : 0; f.sp = n + 1; }
   run(f, g, m, i) {
-    const D = f.mod, first = f.sp === 1, far = this.gap() - m.reach + .06;
+    const D = f.mod, first = f.sp === 1, far = this.gap() - m.reach + (D.leap ? .4 : .06);
     if (i < m.hit[0] && far > 0) f.x += f.d * Math.min(first ? .085 * (D.run || 1) : .2, far); if (i >= m.hit[0]) f.post++; if (f.landed) f.touch++;
+    /* leap: he goes up in the air for it, and is down again when the blow is through */
+    if (D.leap) f.up = D.leap * Math.max(0, 4 * (q => q * (1 - q))(Math.min(1, (f.p + 1) / (m.hit[1] + 1))));
     if (!f.landed && i >= m.hit[0] && i <= m.hit[1]) { const mv = f.mv; this.strike(f, g, m); if (f.mv !== mv) return; }
     const L = SPECIAL[f.id].by, more = f.landed && f.sp < L.length && (g.mv === 'hit' || g.air); if (more && f.touch > (D.hold || 3)) { this.next(f, f.sp); return; }
     /* the first one waits, arm back, until he has got to him */
@@ -252,7 +255,7 @@ export class Sim {
     if (!more) { f.combo = f.sum = f.own = 0; f.ch = ''; g.guess = ''; } f.ch += f.key + (scoop ? 'scoop ' : ''); f.hitT = this.t; f.own++; f.combo++; f.hitting = (f.hitting || 0) + 1; const n = f.combo;
     /* every blow of a combo takes a little less than the one before */
     const dmg = f.sp ? D.dmg * f.spx * (V.soft || 1) : (D.dmg || m.dmg) * (D.x || 1) * (this.free ? Math.max(.12, 1 - .13 * (f.own - 1)) * .78 : Math.max(.4, 1 - .11 * (n - 1))) * (counter ? 1.25 : 1) * (W.dmg || 1) * (H && W.kick || 1) * (V.soft || 1); g.hp = Math.max(S ? 1 : 0, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); f.sum += dmg; f.hits++; if (!S) this.gain(f, dmg * 1.5); this.gain(g, dmg * 1.1);
-    this.stop = g.hp <= 0 ? 16 : this.free && n > 2 && !f.sp ? H ? 5 : 3 : H ? 8 : dmg > 5 ? 5 : 4; /* a long chain does not stop and start */ this.emit('hit', { x: meet, y, h: H, i: g.i, by: f.i, d: f.d, counter, mv: f.mv, end, sp: f.sp, hang: D.hang }); if (n > 1 || D.name) this.emit('combo', { i: f.i, n, dmg: f.sum, name: D.name });
+    this.stop = g.hp <= 0 ? 16 : D.smash ? 12 : this.free && n > 2 && !f.sp ? H ? 5 : 3 : H ? 8 : dmg > 5 ? 5 : 4; /* a long chain does not stop and start */ this.emit('hit', { x: meet, y, h: H, i: g.i, by: f.i, d: f.d, counter, mv: f.mv, end, sp: f.sp, smash: D.smash, hang: D.hang }); if (n > 1 || D.name) this.emit('combo', { i: f.i, n, dmg: f.sum, name: D.name });
     if (g.hp <= 0 && this.almost(f, g)) return; if (g.hp > 0 && V.armour && !H && !S) return;
     if (g.hp > 0 && (end === 'launch' && !loft || loft && g.air < (this.free ? 7 : 3) && end !== 'floor')) { const a = loft ? g.air + 1 : 1, land = this.art[g.id].moves.down.land, at = loft ? Math.max(0, Math.min(g.p, land - 3) - 1) : scoop ? land - 3 : 0; this.go(g, 'down'); g.p = at; g.air = a; g.up = Math.max(g.up, .05); g.vy = (loft ? g.wall ? .045 : H ? .05 : .062 : .086) * high(g) * (g.up > 1.2 ? .55 : 1); g.push = f.d * (loft ? H ? 7 * far(g) : 2.4 : 2.2); g.said = 0; if (D.bounce && loft) { g.vy = -.11; g.push = f.d * 1.2; g.bounce = 1; } return; }
     if (g.hp <= 0 || end === 'floor' || (f.mv === 'sweep' || H && (f.link && !end && !D.to || counter || drive) || n > 8 && !this.free) && !f.sp || loft || g.up > .1) { const up = g.up, p = loft ? Math.max(0, Math.min(g.p, this.art[g.id].moves.down.land - 3) - 1) : 0; this.go(g, 'down', p); if (H && !loft && f.mv !== 'sweep') g.push = f.d * 8.5 * far(g); if (up > .15 && g.hp > 0) { g.air = 9; g.up = up; g.vy = .01; g.push = f.d * 4 * far(g); } if (g.hp <= 0) this.over(f.i, 'ko'); }
