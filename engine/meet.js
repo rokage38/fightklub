@@ -1,0 +1,61 @@
+/* Where two players find each other, with nothing of ours in between: free public message servers (MQTT over a secure web connection). Both sides join the same topic on all of them at once, so one that is down or blocked does not matter.
+   Everybody can listen in on a public server, so what goes over it is locked with a key made from the room's code, and the topic does not give the code away.
+   It carries the two notes a straight connection needs (link.js), and the fight itself if a straight connection can't be had. */
+export const SERVERS = [{ url: 'wss://mqtt.eclipseprojects.io:443/mqtt' }, { url: 'wss://broker.emqx.io:8084/mqtt' }, { url: 'wss://broker.hivemq.com:8884/mqtt' }, { url: 'wss://public.cloud.shiftr.io:443', user: 'public', pass: 'public' }];
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec = new TextDecoder(), PULSE = 15000;
+export const CODE = /^[A-HJKMNP-Z2-9]{10}$/, code = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => LETTERS[b % LETTERS.length]).join('');
+export const word = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+
+/* ---- one server: just enough MQTT 3.1.1 to listen to one topic and send to another ---- */
+const text = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+function packet(kind, ...parts) { const n = parts.reduce((a, p) => a + p.length, 0), head = [kind]; let v = n; do { const b = v & 127; v >>= 7; head.push(v ? b | 128 : b); } while (v); const out = new Uint8Array(head.length + n); out.set(head); let at = head.length; for (const p of parts) { out.set(p, at); at += p.length; } return out; }
+class Server {
+  /* on: { up(), got(bytes) } */
+  constructor(at, hear, on) { Object.assign(this, { at, hear, on }); this.up = this.shut = false; this.fails = 0; this.open(); }
+  open() {
+    if (this.shut) return; clearTimeout(this.again); let ws; try { ws = new WebSocket(this.at.url, 'mqtt'); } catch { this.retry(); return; } this.ws = ws; this.up = false; this.rest = new Uint8Array(0); this.heard = Date.now(); ws.binaryType = 'arraybuffer';
+    const late = setTimeout(() => { if (ws === this.ws && !this.up) this.lose(ws); }, 9000);
+    ws.onopen = () => { const { user, pass } = this.at; ws.send(packet(0x10, text('MQTT'), [4, 2 | (user ? 0xC0 : 0), 0, 60], text('g' + word()), user ? text(user) : [], user ? text(pass) : [])); };
+    ws.onmessage = e => { if (ws === this.ws) this.read(new Uint8Array(e.data), late); }; ws.onclose = ws.onerror = () => { clearTimeout(late); this.lose(ws); };
+  }
+  read(b, late) {
+    this.heard = Date.now(); const all = new Uint8Array(this.rest.length + b.length); all.set(this.rest); all.set(b, this.rest.length); let i = 0;
+    for (;;) {
+      let n = 0, k = 1, m = 1, q; do { if (i + k >= all.length || k > 4) { this.rest = all.slice(i); return; } q = all[i + k++]; n += (q & 127) * m; m *= 128; } while (q & 128);
+      if (i + k + n > all.length) { this.rest = all.slice(i); return; } const kind = all[i] >> 4, body = all.subarray(i + k, i + k + n); i += k + n;
+      if (kind === 2) { if (body[1]) { this.lose(this.ws); return; } this.send(packet(0x82, [0, 1], text(this.hear), [0])); } else if (kind === 9) { clearTimeout(late); this.up = true; this.fails = 0; this.on.up(this); } else if (kind === 3) { const t = body[0] << 8 | body[1]; this.on.got(body.slice(2 + t), this); }
+    }
+  }
+  send(b) { if (this.ws?.readyState === 1) try { this.ws.send(b); return true; } catch { /* closing */ } return false; }
+  lose(ws) { if (ws !== this.ws || this.shut) return; this.up = false; this.ws = null; try { ws.close(); } catch { /* gone already */ } this.retry(); }
+  retry() { this.again = setTimeout(() => this.open(), Math.min(8000, 700 * 2 ** this.fails++)); }
+  /* a phone that has been away comes back to connections that look open and are not */
+  poke(ms) { if (!this.ws) { this.fails = 0; this.open(); return; } const at = Date.now(), ws = this.ws; this.send(packet(0xC0)); setTimeout(() => { if (ws === this.ws && this.heard < at) { this.fails = 0; this.lose(ws); } }, ms); }
+  close() { this.shut = true; clearTimeout(this.again); try { this.ws?.close(); } catch { /* gone already */ } this.ws = null; this.up = false; }
+}
+
+/* ---- the room, on all of them ---- */
+export class Meet {
+  /* host: which of the two this is. on: { up(), say(message, server), bytes(buffer, server) } */
+  constructor(code, host, on) {
+    this.on = on; this.shut = false; this.servers = []; this.seen = new Set(); this.ready = this.start(code, host);
+    this.pulse = setInterval(() => { for (const s of this.servers) if (s.ws) s.poke(9000); }, PULSE); this.back = () => { if (!document.hidden) for (const s of this.servers) s.poke(2500); }; globalThis.document?.addEventListener('visibilitychange', this.back); globalThis.addEventListener?.('online', this.back);
+  }
+  async start(code, host) {
+    const S = crypto.subtle, topic = 'fk/' + Array.from(new Uint8Array(await S.digest('SHA-256', enc.encode('topic ' + code))).subarray(0, 14), b => b.toString(16).padStart(2, '0')).join('');
+    this.key = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(topic), iterations: 60000 }, await S.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    if (this.shut) return; const [mine, his] = host ? ['a', 'b'] : ['b', 'a']; this.to = text(`${topic}/${mine}`);
+    this.servers = (globalThis.MEET || SERVERS).map(at => new Server(at, `${topic}/${his}`, { up: s => this.on.up(s), got: (b, s) => this.got(b, s) }));
+  }
+  get up() { return this.servers.filter(s => s.up); }
+  async lock(kind, data) { const iv = crypto.getRandomValues(new Uint8Array(12)), plain = new Uint8Array(1 + data.byteLength); plain[0] = kind; plain.set(new Uint8Array(data.buffer || data), 1); return packet(0x30, this.to, iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, plain))); }
+  async got(b, s) {
+    let plain; try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, this.key, b.subarray(12))); } catch { return; } if (this.shut) return;
+    if (plain[0]) { this.on.bytes(plain.slice(1).buffer, s); return; } let m; try { m = JSON.parse(dec.decode(plain.subarray(1))); } catch { return; }
+    if (m.u) { if (this.seen.has(m.u)) return; this.seen.add(m.u); if (this.seen.size > 400) this.seen.delete(this.seen.values().next().value); } this.on.say(m, s);
+  }
+  /* to everyone who is up, heard once; or to one server only */
+  async say(m, only) { if (!this.key) return; const p = await this.lock(0, enc.encode(JSON.stringify(only ? m : { ...m, u: word() }))); for (const s of only ? [only] : this.up) s.send(p); }
+  async bytes(b, s) { const p = await this.lock(1, b); if (s.ws && s.ws.bufferedAmount < 3000) s.send(p); }
+  close() { this.shut = true; clearInterval(this.pulse); globalThis.document?.removeEventListener('visibilitychange', this.back); globalThis.removeEventListener?.('online', this.back); for (const s of this.servers) s.close(); }
+}
