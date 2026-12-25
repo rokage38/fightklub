@@ -1,8 +1,8 @@
 /* Ro, the architect. Drawn, see art/ro.json. A quiet master: one hand, no hurry. He touches, and the building comes down. */
 export default {
-  id: 'ro', name: 'RO', role: 'THE ARCHITECT', tall: 1.714, stats: [3, 3, 3],
+  id: 'ro', name: 'RO', role: 'THE ARCHITECT', tall: 1.714, stats: [4, 3, 3],
   /* how long his blows take, and how hard he is to knock about. 1 is the middle */
-  weight: 1.1, mass: .95, might: .77,
+  weight: .95, mass: .95, might: .69,
   power: { name: 'REWIND', back: 5, most: 44, least: 24, colour: '#7fb8ff' },
   /* he stops them, touches three places without any hurry, and then all of it arrives at once */
   special: { name: 'STRESS TEST', by: [['cross', { dmg: 1, hang: 1 }], ['jab', { dmg: 1, hang: 1, rate: .9 }], ['cross', { dmg: 1, hang: 1, rate: .9 }], ['jab', { dmg: 1, hang: 1, rate: .9, hold: 16 }], ['kick', { dmg: 23, end: 'floor' }]] },
