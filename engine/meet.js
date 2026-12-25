@@ -3,7 +3,7 @@
    It carries the two notes a straight connection needs (link.js), and the fight itself if a straight connection can't be had. */
 /* gap: how many ms apart it will carry packets before it starts to drop or hold them (tools/servers.mjs). Good for saying hello is not always good for a fight */
 /* our own relay: its address, once somebody has put it up (relay/README.md). It is not a secret */
-export const RELAY = '';
+export const RELAY = 'wss://fightklub.fightklub-game.workers.dev';
 export const SERVERS = [...(RELAY ? [{ url: RELAY, own: true, gap: 33 }] : []), { url: 'wss://broker.hivemq.com:8884/mqtt', gap: 45 }, { url: 'wss://broker.emqx.io:8084/mqtt', gap: 110 }, { url: 'wss://public.cloud.shiftr.io:443', user: 'public', pass: 'public', gap: 400 }, { url: 'wss://mqtt.eclipseprojects.io:443/mqtt', gap: 110 }];
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec = new TextDecoder(), PULSE = 15000;
 export const CODE = /^[A-HJKMNP-Z2-9]{10}$/, code = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => LETTERS[b % LETTERS.length]).join('');
