@@ -29,8 +29,9 @@ export const FIGHTERS = [
     special: { name: 'STOPPAGE TIME', by: [['lunge', { dmg: 5 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4, hold: 12 }], ['kick', { dmg: 11, end: 'floor' }]] } }),
   ahmz,
 ];
-/* the select screen's rows: [heading, ids]. Somebody who is only a name so far goes in as [id, 'NAME'] and is shown locked */
-export const ROWS = [['', FIGHTERS.map(f => f.id)]];
+/* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED */
+const LOCKED = ['hass', 'aram'];
+export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
 
