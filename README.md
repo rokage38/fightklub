@@ -60,6 +60,7 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
     node tools/specials.mjs
     node tools/combos.mjs
     node tools/chains.mjs
+    node tools/smooth.mjs
 
 Each ends with PASS or FAIL.
 
