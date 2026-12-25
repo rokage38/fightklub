@@ -1,5 +1,6 @@
 /* The world of the game: its name, what it says, who is in it and where they fight. The engine takes everything from here, so another world is another copy of this folder and of art/.
    Colours and lettering are at the top of index.html. How to add or change a fighter: README.md at the top */
+import pun from './fighters/pun.js';
 import ro from './fighters/ro.js';
 import { standin } from './fighters/standin.js';
 
@@ -13,8 +14,7 @@ export const GAME = {
 /* In the order they stand on the select screen. A stand-in is a mannequin until the real drawings are in; its look is in world/standins.json.
    card: 1 is somebody already drawn (art/<id>-card.webp), who fights as the mannequin until the moves are in */
 export const FIGHTERS = [
-  standin({ id: 'pun', card: 1, name: 'PUN', role: 'THE UNIT', stats: [2, 5, 3], weight: 1.12, mass: 1.35, code: 'LLHLH', power: { name: 'SEEING GREEN', secs: 8, armour: 1, soft: .75, dmg: 1.3, colour: '#5fe05a' },
-    special: { name: 'PUN SMASH', by: [['lunge', { dmg: 7, end: 'stun' }], ['hook', { dmg: 5, rate: .9 }], ['upper', { dmg: 12, end: 'floor' }]] } }),
+  pun,
   standin({ id: 'gus', card: 1, name: 'GUS', role: 'THE BANKER', stats: [4, 3, 4], code: 'LHLLH', power: { name: 'COMPOUND INTEREST', secs: 7, twice: 1, kick: 1.3, colour: '#45d69a' },
     special: { name: 'TOP BINS', by: [['low', { dmg: 3 }], ['sweep', { dmg: 5 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 12, end: 'floor' }]] } }),
   standin({ id: 'yas', card: 1, name: 'YAS', role: 'THE MANIAC', stats: [5, 3, 2], weight: .9, mass: .82, code: 'HLLHL', power: { name: 'UNHINGED', secs: 7, speed: 1.35, dmg: 1.08, colour: '#a97dff' },
@@ -43,5 +43,5 @@ export const PLACES = [
   { id: 'beach', name: 'THE BEACH', line: 'Last light, tide going out', tint: '#ffeadb', light: { sky: '#f3a583', fog: [22, 90], up: '#ffd9c8', down: '#b98a72', hemi: 1.8, key: '#ffd19a', kp: [-4.4, 5.6, 3.8], ki: 2.6, rim: '#ffb27a', rp: [3, 3, -6], ri: 1.6 }, crowd: { colours: ['#7a4a52', '#8a5659', '#6a3f4b'], at: [...line(-5.7, -2.6, 4, -2.2), ...line(2.6, 5.7, 4, -2.2)] }, music: 'fight' },
 ];
 
-/* Music, once there is some: put the file in snd/ and a line here, { fight: { file: 'name', from, to, g } }. from and to are the loop inside it in seconds, g is how loud. menu plays on the menus */
-export const MUSIC = {};
+/* Music: files in snd/. from and to are the loop inside the file in seconds, g is how loud. menu plays on the menus. The files run on a little at both ends: don't trim them */
+export const MUSIC = { menu: { file: 'music-menu', from: .25, to: 68.8214, g: .5 }, fight: { file: 'music-fight', from: .25, to: 34.5357, g: .27 } };

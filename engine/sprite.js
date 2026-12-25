@@ -30,7 +30,9 @@ const pane = (shadow, part, name = 'part') => {
   /* ink: 0 as he is drawn, 1 as a blueprint of himself */
   const u = m.material.userData.ink = { value: 0 };
   /* shade: painted over in one colour, by so much. rim: light along the edge on one side of him, + or - for which */
-  const sh = m.material.userData.shade = { value: new THREE.Vector4(0, 0, 0, 0) }, ri = m.material.userData.rim = { value: 0 }; m.material.onBeforeCompile = s => { s.uniforms.ink = u; s.uniforms.shade = sh; s.uniforms.rim = ri; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float ink, rim; uniform vec4 shade; ${BLUE}\nvoid main() {`).replace('#include <map_fragment>', '#include <map_fragment>\n if (ink > .001) diffuseColor.rgb = mix(diffuseColor.rgb, blueprint(map, vMapUv, vec2(1.6)/vec2(textureSize(map,0)))*diffuseColor.a, ink); diffuseColor.rgb = mix(diffuseColor.rgb, shade.rgb * diffuseColor.a, shade.a); if (abs(rim) > .001) { vec2 px = 1. / vec2(textureSize(map, 0)); float e = clamp(diffuseColor.a - texture2D(map, vMapUv + vec2(4.5 * sign(rim), -3.) * px).a, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .66, 1.) * diffuseColor.a, e * abs(rim)); }'); if (part) part(s); }; if (part) m.material.customProgramCacheKey = () => name; return m;      // alphaTest: his shadow is cut to his shape, not to the card's
+  /* skin: somebody whose skin changes colour (power.skin): that colour, and how much of it. Only skin is that much redder than it is green: clothes, hair and shoes stay as they are */
+  const sk = m.material.userData.skin = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const sh = m.material.userData.shade = { value: new THREE.Vector4(0, 0, 0, 0) }, ri = m.material.userData.rim = { value: 0 }; m.material.onBeforeCompile = s => { s.uniforms.ink = u; s.uniforms.shade = sh; s.uniforms.rim = ri; s.uniforms.skin = sk; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float ink, rim; uniform vec4 shade, skin; ${BLUE}\nvoid main() {`).replace('#include <map_fragment>', '#include <map_fragment>\n if (skin.a > .001) { vec3 c = diffuseColor.rgb / max(diffuseColor.a, .02); float q = smoothstep(1.42, 1.85, c.r / max(c.g, .004)) * smoothstep(.02, .06, c.r - c.g); diffuseColor.rgb = mix(diffuseColor.rgb, skin.rgb * (c.r * 1.05 + .02) * diffuseColor.a, q * skin.a); } if (ink > .001) diffuseColor.rgb = mix(diffuseColor.rgb, blueprint(map, vMapUv, vec2(1.6)/vec2(textureSize(map,0)))*diffuseColor.a, ink); diffuseColor.rgb = mix(diffuseColor.rgb, shade.rgb * diffuseColor.a, shade.a); if (abs(rim) > .001) { vec2 px = 1. / vec2(textureSize(map, 0)); float e = clamp(diffuseColor.a - texture2D(map, vMapUv + vec2(4.5 * sign(rim), -3.) * px).a, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .66, 1.) * diffuseColor.a, e * abs(rim)); }'); if (part) part(s); }; if (part) m.material.customProgramCacheKey = () => name; return m;      // alphaTest: his shadow is cut to his shape, not to the card's
 };
 /* hang: a man lying across somebody's hands is held in the middle, and the rest of him gives. How far, in metres at an arm's length */
 function paint(m, art, n, hang = 0) {
@@ -39,7 +41,7 @@ function paint(m, art, n, hang = 0) {
   const was = !!m.material.map; m.material.map = t; if (!was) m.material.needsUpdate = true;
   return { x: (ox + w / 2) / p, w: w / p, up: Math.max(0, -(oy + h) / p), top: -oy / p };
 }
-const A = new THREE.Matrix4();
+const A = new THREE.Matrix4(), TINT = new THREE.Color();
 export class Card {
   constructor(scene) {
     this.m = pane(true); this.mat = this.m.material; this.old = pane(false); this.old.visible = false; this.m.add(this.old); this.m.visible = false; scene.add(this.m); this.key = this.was = '';
@@ -51,14 +53,16 @@ export class Card {
     const k = art.id + ':' + n + (hang ? ':' + hang.toFixed(3) : ''); if (k !== this.key) { this.key = k; this.box = paint(this.m, art, n, hang); }
     const o = this.old; o.visible = faint > 0 && from !== undefined; if (o.visible) { const q = other.id + ':' + from; if (q !== this.was) { this.was = q; paint(o, other, from); } o.material.opacity = faint; o.material.color.copy(this.mat.color); }
   }
+  /* how much of his other colour he has on, and how much bigger he is with it. W: his power */
+  tone(k, W) { this.grow = 1 + ((W?.grow || 1) - 1) * k; for (const m of [this.m, this.old]) { const s = m.material.userData.skin.value; if (W?.skin && k) { TINT.set(W.skin); s.set(TINT.r, TINT.g, TINT.b, k); } else s.w = 0; } }
   /* before the first fight, so nothing is built while it is going on */
   forget() { this.key = this.was = ''; }
   /* in another man's hands: turned and moved round the point he is held by. x: the thrower's feet. d: which way the thrower faces. o: from grip.js */
-  held(x, z, ry, d, o, side, jx = 0) {
-    const m = this.m, M = m.matrix; m.visible = true; m.matrixAutoUpdate = false; M.makeTranslation(x + jx, 0, z).multiply(A.makeRotationY(ry)).multiply(A.makeScale(d, 1, 1)).multiply(A.makeTranslation(o.x + (o.slip || 0), o.up, 0)).multiply(A.makeScale(o.q, 1, 1)).multiply(A.makeRotationZ(o.r)).multiply(A.makeScale(-1, 1, 1)).multiply(A.makeTranslation(-o.pin[0], -o.pin[1], 0)).multiply(A.makeScale(side, 1, 1)); m.matrixWorldNeedsUpdate = true;
+  held(x, z, ry, d, o, side, jx = 0, by = 1) {      // by: how big the thrower is just now
+    const m = this.m, M = m.matrix; m.visible = true; m.matrixAutoUpdate = false; M.makeTranslation(x + jx, 0, z).multiply(A.makeRotationY(ry)).multiply(A.makeScale(d, 1, 1)).multiply(A.makeTranslation(o.x * by + (o.slip || 0), o.up * by, 0)).multiply(A.makeScale(o.q, 1, 1)).multiply(A.makeRotationZ(o.r)).multiply(A.makeScale(-1, 1, 1)).multiply(A.makeTranslation(-o.pin[0], -o.pin[1], 0)).multiply(A.makeScale(side, 1, 1)); m.matrixWorldNeedsUpdate = true;
     const w = o.to - o.from, f = Math.max(.35, 1 - o.low * .9); this.sh.visible = true; this.sh.position.set(x + d * ((o.from + o.to) / 2 + (o.slip || 0)), .012, z); this.sh.scale.set(w * 1.05 * f, 1, .62 * f); this.sh.material.opacity = f;
   }
-  at(x, z, ry, on = true, jx = 0, flip = false, up = 0, lean = 0) { this.m.visible = this.sh.visible = on; if (!on) return; this.m.matrixAutoUpdate = true; this.m.position.set(x + jx, up, z); this.m.rotation.y = ry; this.m.rotation.z = flip ? -lean : lean; this.m.scale.x = flip ? -1 : 1; this.old.renderOrder = this.m.renderOrder - .5; const b = this.box; if (b) { this.sh.position.set(x + (flip ? -b.x : b.x), .012, z); const f = Math.max(.35, 1 - (b.up + up) * .9); this.sh.scale.set(b.w * 1.05 * f, 1, .62 * f); this.sh.material.opacity = f; } }
+  at(x, z, ry, on = true, jx = 0, flip = false, up = 0, lean = 0) { this.m.visible = this.sh.visible = on; if (!on) return; this.m.matrixAutoUpdate = true; this.m.position.set(x + jx, up, z); this.m.rotation.y = ry; this.m.rotation.z = flip ? -lean : lean; { const g = this.grow || 1; this.m.scale.set(flip ? -g : g, g, 1); } this.old.renderOrder = this.m.renderOrder - .5; const b = this.box; if (b) { this.sh.position.set(x + (flip ? -b.x : b.x), .012, z); const f = Math.max(.35, 1 - (b.up + up) * .9); if (up < -.5) this.sh.visible = false; this.sh.scale.set(b.w * 1.05 * f, 1, .62 * f); this.sh.material.opacity = f; } }
 }
 /* What of the thrower comes in front of the man he holds: the same picture again, cut to his arms */
 const LINES = 8;
@@ -73,7 +77,7 @@ export class Front {
   show(art, n, like, lines) {
     this.m.visible = !!lines.length; if (!lines.length) return; const k = art.id + ':' + n, s = art.side || 1; if (k !== this.key) { this.key = k; paint(this.m, art, n); }
     for (let i = 0; i < LINES; i++) { const q = lines[i]; this.r.value[i] = q ? q[4] : 0; if (q) this.l.value[i].set(q[0] * s, q[1], q[2] * s, q[3]); }
-    this.m.position.copy(like.m.position); this.m.position.z += .02; this.m.rotation.copy(like.m.rotation); this.m.scale.copy(like.m.scale); this.m.material.color.copy(like.mat.color);
+    this.m.position.copy(like.m.position); this.m.position.z += .02; this.m.rotation.copy(like.m.rotation); this.m.scale.copy(like.m.scale); this.m.material.color.copy(like.mat.color); this.m.material.userData.skin.value.copy(like.mat.userData.skin.value);
   }
 }
 /* the large still drawing, for close-ups */
