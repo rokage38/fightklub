@@ -25,7 +25,9 @@ export class Rails {
   }
   /* d: which end. hard: 1 for a man of middling weight */
   hit(d, hard = 1) { this.r[d > 0 ? 1 : 0].v = .085 * Math.min(1.35, hard); }
-  still() { for (const r of this.r) { r.a = r.v = 0; this.set(r); } }
+  /* out of the way of an ending that comes through it: d, which end */
+  open(d) { this.r[d > 0 ? 1 : 0].g.visible = false; }
+  still() { for (const r of this.r) { r.g.visible = true; r.a = r.v = 0; this.set(r); } }
   set(r) { r.g.rotation.z = -r.d * r.a; r.g.position.x = r.d * (EDGE + OUT + Math.max(0, r.a) * .5); }
   update(dt) { for (const r of this.r) { if (!r.a && !r.v) continue; let t = Math.min(dt, 5); while (t > 0) { const h = Math.min(.5, t); t -= h; r.v += (-r.a * .09 - r.v * .13) * h; r.a += r.v * h; } if (Math.abs(r.a) + Math.abs(r.v) < 1e-4) r.a = r.v = 0; this.set(r); } }
 }
