@@ -13,15 +13,15 @@ const MAKE = {
 };
 export const make = kind => { const g = new THREE.Group(); MAKE[kind](g); return g; };
 export class Thrown {
-  constructor(scene, z) { this.s = scene; this.z = z; this.made = {}; this.n = [0, 0]; this.was = [0, 0]; this.now = [null, null]; this.loose = []; }
+  constructor(scene, z) { this.s = scene; this.z = z; this.made = {}; this.n = []; this.was = []; this.now = []; this.loose = []; }
   get(kind, i) { const k = kind + i; if (!this.made[k]) { const g = this.made[k] = new THREE.Group(); MAKE[kind](g); this.s.add(g); } this.made[k].visible = true; this.made[k].scale.setScalar(1); return this.made[k]; }
-  still() { for (const k in this.made) this.made[k].visible = false; this.loose = []; this.now = [null, null]; this.was = [0, 0]; }
+  still() { for (const k in this.made) this.made[k].visible = false; this.loose = []; this.now = []; this.was = []; }
   /* the things are made ready before the fight */
-  warm(list) { for (const i of [0, 1]) for (const k of list[i] || []) this.get(k, i).visible = false; }
+  warm(list) { for (let i = 0; i < list.length; i++) for (const k of list[i] || []) this.get(k, i).visible = false; }
   /* m: his move, or null when it is not a throw. T: { things, hand: [[forward, up], one for each picture] }. p: how far he is through it. to: where the other man's head is */
   hold(i, T, m, p, x, d, to, dt) {
     if (!m) { if (this.now[i]) this.free(i); return; }
-    if (p < this.was[i] - .5 || !this.now[i] && p < m.out) { if (this.now[i]) this.free(i); this.loose = this.loose.filter(q => q.i !== i); for (const k in this.made) if (k.endsWith(i)) this.made[k].visible = false; const kind = T.things[this.n[i]++ % T.things.length]; this.now[i] = { g: this.get(kind, i), kind }; }
+    if (p < (this.was[i] || 0) - .5 || !this.now[i] && p < m.out) { if (this.now[i]) this.free(i); this.loose = this.loose.filter(q => q.i !== i); for (const k in this.made) if (k.endsWith(i)) this.made[k].visible = false; const kind = T.things[(this.n[i] = (this.n[i] ?? -1) + 1) % T.things.length]; this.now[i] = { g: this.get(kind, i), kind }; }
     this.was[i] = p; const o = this.now[i]; if (!o) return; const h = T.hand, a = h[Math.min(h.length - 1, p | 0)], b = h[Math.min(h.length - 1, (p | 0) + 1)], k = p % 1, hit = m.hit[0];
     if (p < m.out) { o.g.position.set(x + d * (a[0] + (b[0] - a[0]) * k), a[1] + (b[1] - a[1]) * k + .1, this.z + .05); o.g.rotation.set(0, d > 0 ? 0 : Math.PI, .25 * p - .4); o.from = o.g.position.clone(); o.at = 0; return; }
     const q = Math.min(1, (p - m.out) / (hit - m.out)); if (!o.from) o.from = o.g.position.clone(); o.g.position.set(o.from.x + (to[0] - o.from.x) * q, o.from.y + (to[1] - o.from.y) * q + Math.sin(q * Math.PI) * .12, this.z + .05); o.g.rotation.z = d > 0 ? 1.1 - q * 5 : 1.1 - q * 5; o.v = d * .11; if (q >= 1) this.free(i);
