@@ -4,6 +4,7 @@ import { of } from './cast.js';
    pics:  the pictures that were packed as 'toss' 
    keys:  [picture, forward, up, how he is held, by what, turned anticlockwise, squashed sideways]: where that point of him is, in metres from the thrower's feet
    over:  [from, to, lines]: the parts of the thrower that come in front of him again, as thick lines [x, y, x, y, radius]. grip: the same, a round patch at the point he is held by. behind: he is all behind the thrower
+   hoist: [from, to]: held up with his feet well off the floor, however tall he is
    start, end, pace: how it is played. at: when the pictures do not run evenly. free: he has been let go of. ev: what is heard and when it counts */
 export const THROW = of('toss');
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), span = (l, t) => { let i = 0; while (i < l.length - 1 && t >= l[i + 1][0]) i++; return i; };
@@ -20,7 +21,8 @@ export function hold(T, t, art) {
   o.at = ([x, y]) => { const X = pin[0] - x, Y = y - pin[1]; return [o.x + q * (X * c - Y * s), o.up + X * s + Y * c]; };
   let low = 9; o.high = 0; o.from = 9; o.to = -9; for (const p of G.hull) { const [x, y] = o.at(p); low = Math.min(low, y); o.high = Math.max(o.high, y); o.from = Math.min(o.from, x); o.to = Math.max(o.to, x); }
   /* never through the floor, and a short man in a tall man's grip still has his feet on it */
-  if (low < 0 || low < .3 && ['reel', 'hang', 'pull', 'drag'].includes(a[3]) && Math.abs(v(5)) < 15 && a[4] !== 'ankle') { o.up -= low; o.high -= low; low = 0; } o.low = low; return o;
+  if (T.hoist && n >= T.hoist[0] && n <= T.hoist[1]) { const c = Math.max(0, .34 - low); o.up += c; o.high += c; low += c; }
+  else if (low < 0 || low < .3 && ['reel', 'hang', 'pull', 'drag'].includes(a[3]) && Math.abs(v(5)) < 15 && a[4] !== 'ankle') { o.up -= low; o.high -= low; low = 0; } o.low = low; return o;
 }
 /* the two of them spin round each other, so that he is on the far side when he goes over backwards and the other man still lands in front of him.
    Gives which way round they are, and how wide (1 as usual, -1 the other way), how far he has moved on, and the same for the thrower alone, who faces him again at the end. turn: [from, to, he turns back at, round a point this far in front of him] */

@@ -11,6 +11,7 @@ WALK = dict(root='walk', loop=1, soften=27)
 SWING = dict(clip='s', list=[9050, 9095], fps=24)      # made by swing.py
 PUN = dict(ground=1004, tall=755, h=guard('pun'), x=711, dir_x=1); PUNS = dict(ground=1004, tall=647, h=guard('pun'), x=675, dir_x=1)      # clips F, G, T and D were drawn from a smaller picture, so nothing leaves the frame
 AHM = dict(ground=1003, tall=754, h=guard('ahmz'), x=705, dir_x=1); AHMS = dict(ground=1003, tall=648, h=guard('ahmz'), x=665, dir_x=1)
+GUS = dict(ground=1003, tall=755, h=guard('gus'), x=705, dir_x=1); GUSS = dict(ground=1003, tall=649, h=guard('gus'), x=665, dir_x=1)
 MOVES = {
  'pun': {'clips': {'a': dict(dir='punA', **PUN), 'b': dict(dir='punB', **PUN), 'c': dict(dir='punC', **PUN), 'f': dict(dir='punF', **PUNS), 'g': dict(dir='punG', **PUNS), 't': dict(dir='punT', **PUNS), 's': dict(dir='punC', **{**PUN, 'x': 711 + 600, 'ground': 1004 + 300})}, 'moves': {
   'idle': dict(clip='a', list=two(0, 28), loop=1, fps=20, soften=22),
@@ -68,5 +69,34 @@ MOVES = {
  }},
  'ahmz-fin': {'clips': {'d': dict(dir='ahmzD', **AHMS)}, 'moves': {      # his arms change 0 to 15, wind up 16 to 22, the punch 23, back to arms from 27
   'arms': dict(clip='d', list=[*two(4, 48), 50, 52, 60, *two(68, 88)], fps=24),
+ }},
+ 'gus': {'clips': {'a': dict(dir='gusA', **GUS), 'b': dict(dir='gusB', **GUS), 'c': dict(dir='gusC', **GUS), 'f': dict(dir='gusF', **GUSS), 'g': dict(dir='gusG', **GUSS), 't': dict(dir='gusT', **GUSS), 's': dict(dir='gusC', **{**GUS, 'x': 705 + 600, 'ground': 1003 + 300})}, 'moves': {
+  'idle': dict(clip='a', list=two(4, 22), loop=1, fps=20, soften=22),
+  'walk': dict(clip='b', list=two(20, 32), drift=272, fps=30, **WALK),
+  'back': dict(clip='b', list=two(76, 88), drift=-272, fps=30, **WALK),
+  'block': dict(clip='b', list=[106, 108, 110, 120, 122, 124, 128], fps=30, marks=dict(hold=110)),
+  'jolt': dict(clip='b', list=[118, 120, 122, 124], fps=22),
+  'crouch': dict(clip='g', list=[6, 8, 24], fps=26, marks=dict(hold=24)),
+  'jab': blow('a', [34, 36, 38, 40, 42, 44, 46, 48], [40, 42], 46, 1.5, 5, 1.5, fps=28),
+  'cross': blow('a', [50, 52, 54, 56, 58, 60, 62, 64, 66], [56, 58], 62, 1.5, 7, 1.6),
+  'kick': blow('a', [70, 74, 76, 78, 80, 82, 84, 88, 92, 94, 96, 98, 100, 102, 104, 108], [82, 84], 94, 1.4, 13, 1.8),      # the volley
+  'hook': blow('f', [10, 12, 14, 16, 18, 20, 22, 24, 26], [18, 20], 24, 1.55, 8, 2.2, kind='mid', far=.12),                # a header
+  'knee': blow('f', [30, 32, 34, 36, 38, 40, 42, 44, 46], [36, 38], 42, 1.15, 9, 2.0, kind='mid', far=.12),
+  'teep': blow('f', [52, 54, 56, 58, 60, 62, 64, 66, 68, 70], [60, 62], 66, 1.15, 8, 1.6, kind='mid'),                    # studs first
+  'upper': blow('f', [80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106], [88, 90], 96, 1.7, 11, 1.8, kind='heavy', far=.1),      # the goalkeeper's punt
+  'lunge': blow('g', [52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76], [68, 70], 72, 1.4, 9, .4, fps=26, far=1.9, throws=1, at='hi', also=dict(out=62)),      # a shot: the ball does the hitting
+  'low': blow('g', [10, 12, 14, 16, 18, 20, 22, 24], [14, 16], 20, .3, 4.5, .8, fps=28),
+  'sweep': blow('g', [8, 10, 12, 14, 16, 18, 20, 22, 24], [14, 18], 22, .2, 9, 2.4, fps=22),                              # the slide tackle
+  'air': dict(clip='g', list=[26, 28, 30, 32, 42, 46], fps=20, head=1),
+  'airkick': dict(clip='g', list=[30, 32, 34, 36, 38, 40, 42], fps=20, head=1, marks=dict(hit=[34, 38], chain=42), y=1.1, dmg=10),
+  'land': dict(clip='g', list=[46, 48, 50, 52], fps=22),
+  'roar': dict(clip='g', list=two(80, 122), fps=24),
+  'hit': dict(clip='c', list=[12, 14, 16, 18, 20, 22, 24, 26], fps=24),
+  'down': dict(clip='c', list=[*two(32, 64), *two(76, 116)], fps=24, root='move', soft=3, marks=dict(land=48, lie=62)),
+  'toss': dict(clip='t', list=[*two(10, 34), 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62], fps=24),
+  'swing': SWING,
+ }},
+ 'gus-fin': {'clips': {'d': dict(dir='gusD', **GUSS)}, 'moves': {      # flicks them up 0 to 6, takes off 9, strikes 14, lands 19, back on his feet 27
+  'bike': dict(clip='d', list=two(16, 76), fps=24),
  }},
 }

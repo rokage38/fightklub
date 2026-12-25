@@ -30,6 +30,8 @@ What you can change without a drawing:
 | `power.skin`, `power.grow`, `power.pose` | the colour their skin turns while the power is on, how much bigger they get, and the move they do as it comes on. See `pun.js` |
 | `throws` | for somebody who throws things: `things` (the kinds are in `engine/thrown.js`) and `hand`, where the hand is in each picture of the throwing move. That move needs `throws=1` and `out` in `tools/draw/moves.py`. See `ahmz.js` |
 | `ending.week` | the frames of the finisher in which the loser flies through days and nights (`engine/week.js`), with a `day` event for each one. See `ahmz.js` |
+| `ending.vault` | the frames of the finisher played in the bank (`engine/vault.js`, 40 up): `from`, `to`, `shut` when the loser is gone, and `open`, `spin` and `bolts` for the door by frame. See `gus.js` |
+| `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
 A stand-in's colours and height (`cm`) are in `world/standins.json`. After changing them: `python3 tools/standins.py <id>` (needs Pillow and numpy).
@@ -43,11 +45,11 @@ A stand-in's colours and height (`cm`) are in `world/standins.json`. After chang
 5. `python3 tools/joins.py <id>`: works out how each blow runs into the next, so a chain doesn't jump. Again after every repack.
 6. Run the tests below.
 
-Pun and Ahmz were cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and `grips.py` marks where people can hold him.
+Pun, Gus and Ahmz were cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and `grips.py` marks where people can hold him.
 
 ## Adding an arena
 
-One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img/arena-<id>.webp`.
+One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img/arena-<id>.webp`. Cars, a bus, lamp posts, trees and street signs are in `engine/street.js`.
 
 ## Music
 

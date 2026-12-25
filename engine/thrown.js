@@ -8,6 +8,7 @@ const MAKE = {
   cone: g => { const o = toon({ color: '#ff6a1a' }), w = toon({ color: '#f5f1e8' }); g.add(box(.3, .03, .3, o, 0, -.2, 0), round(.03, .12, .4, o, 0), round(.062, .088, .1, w, .02)); },
   bin: g => { const m = toon({ color: '#8b96a3' }), d = toon({ color: '#5f6874' }); g.add(round(.17, .14, .4, m, 0), round(.185, .185, .04, d, .21), round(.176, .172, .03, d, .06)); },
   pad: g => { const r = toon({ color: '#c93a2b' }), k = toon({ color: '#17151a' }); g.add(box(.13, .42, .26, r, 0, 0, 0), box(.05, .08, .2, k, -.09, .08, 0), box(.05, .08, .2, k, -.09, -.08, 0)); },
+  ball: g => { const w = toon({ color: '#f7f6f2' }), k = toon({ color: '#1c1c22' }), r = .11, m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), w); m.castShadow = true; m.add(new THREE.Mesh(m.geometry, ink(.01))); g.add(m); const P = new THREE.IcosahedronGeometry(r, 0).attributes.position, seen = new Set(), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const id = v.toArray().map(q => q.toFixed(3)).join(); if (seen.has(id)) continue; seen.add(id); const c = new THREE.Mesh(new THREE.CircleGeometry(.04, 5), k); c.position.copy(v).multiplyScalar(1.02); c.lookAt(v.multiplyScalar(2)); g.add(c); } },
   shoe: g => { const w = toon({ color: '#f4f2ee' }), k = toon({ color: '#d9d6cf' }); g.add(box(.3, .035, .1, k, 0, -.05, 0), box(.27, .06, .095, w, .01, 0, 0), box(.12, .1, .09, w, -.07, .06, 0)); },
 };
 export class Thrown {
