@@ -1,12 +1,12 @@
 /* Two sides of an online round over a pretend line: late, uneven and losing packets. Both must see the same fight, step for step.
-   node tools/online.mjs [every nth pair] [which line: 0 to 3, or all]. With a second kind of browser engine to hand, run it there too and compare the last line: Safari's sums are not Chrome's */
+   node tools/online.mjs [every nth pair] [which line: 0 to 4, or all]. With a second kind of browser engine to hand, run it there too and compare the last line: Safari's sums are not Chrome's */
 import fs from 'node:fs';
 import { Sim, Brain, NAMES } from '../engine/sim.js';
 import { Session, pace, mark, delayFor } from '../engine/net.js';
 import { THROW } from '../engine/grip.js';
 const dir = new URL('../art/', import.meta.url), IDS = Object.keys(NAMES), every = +process.argv[2] || 1, which = process.argv[3], art = Object.fromEntries(IDS.map(id => [id, JSON.parse(fs.readFileSync(new URL(id + '.json', dir)))]));
 /* name, one way in ms, how uneven, how much gets lost, how far apart packets with nothing new in them are (link.js thins them out by way of a server) */
-const LINES = [['straight, 60 ms', 30, 25, .02, 0], ['straight, 160 ms', 80, 30, .02, 0], ['a bad line, 260 ms', 130, 90, .1, 0], ['by way of a server, 240 ms', 120, 110, 0, 45]].filter((_, i) => which === undefined || +which === i);
+const LINES = [['straight, 60 ms', 30, 25, .02, 0], ['straight, 160 ms', 80, 30, .02, 0], ['a bad line, 260 ms', 130, 90, .1, 0], ['by way of a server, 240 ms', 120, 110, 0, 45], ['by way of a far server, 440 ms', 215, 90, 0, 45]].filter((_, i) => which === undefined || +which === i);
 let bad = 0, all = 2166136261;
 for (const [name, one, jitter, loss, thin] of LINES) {
   let seed = 7, rounds = 0, undone = 0, deepest = 0, waits = 0, steps = 0, apart = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, ends = {}; let j = 0;

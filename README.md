@@ -74,6 +74,7 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
     node tools/chains.mjs
     node tools/rounds.mjs
     node tools/smooth.mjs
+    node tools/sides.mjs
     node tools/online.mjs
 
 Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round lasts and who wins how often. `LONG` in `engine/sim.js` sets the length.
