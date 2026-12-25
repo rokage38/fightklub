@@ -40,6 +40,7 @@ What you can change without a drawing:
 | `ending.open`, `ending.back` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
+| `bent` | `[move, picture]`: the picture to use for being doubled over or turned round by a blow. Pick one with both feet on the ground. Without it the pictures of the fall are used |
 | `catch` | what makes a well timed guard take hold of the arm and throw them: `cost`, seconds of power each catch uses up; `hurt`, how much of an ordinary throw it is worth |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
