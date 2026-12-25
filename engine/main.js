@@ -64,7 +64,7 @@ let match = { wins: [0, 0], n: 1, pw: [0, 0] };
 let sim = null, brains, state = 'title', roll = 0, turn = 0, time = 0, acc = 0, last = 0, slow = 1, slowT = 0, shake = 0, zoom = 0, seen = 0; const C = { x: 0, d: 5, y: 1.2 };
 const Q0 = new URLSearchParams(location.search), CHAINS = Q0.has('chains') || 'chains' in body.dataset, still0 = Q0.has('still'), held = {}, edge = [{}, {}], K1 = { KeyJ: 'L', KeyK: 'H', KeyL: 'G', KeyI: 'S' }, K2 = { Comma: 'L', Period: 'H', Slash: 'G', KeyM: 'S' };
 function fresh() {
-  film?.stop(cam); film = null; body.classList.remove('film', 'coding'); sim = new Sim(art, (Math.random() * 1e9) | 0, sides()); sim.free = CHAINS ? 1 : 0; sim.wait = w => { const A = finArt(w.i); if (A) unpack(A); return A && !A.tex; }; for (const i of [0, 1]) { const A = finArt(i); if (A) drop(A); } both.forget(); cards.forEach(c => c.forget()); aura.forEach(m => { m.visible = false; });
+  film?.stop(cam); film = null; body.classList.remove('film', 'coding'); sim = new Sim(art, (Math.random() * 1e9) | 0, sides()); sim.free = CHAINS ? 1 : 0; sim.wait = w => { const A = finArt(w.i); if (A) unpack(A); return A && !A.tex; }; for (const i of [0, 1]) { const A = finArt(i); if (A) drop(A); } both.forget(); cards.forEach(c => c.forget()); aura.forEach(m => { m.visible = false; }); green.fill(0);
   sim.f.forEach((f, i) => { f.pw = match.pw[i]; still(f.id); $(i ? '.b .nm' : '.a .nm').textContent = NAMES[f.id]; $(i ? '.b .pips' : '.a .pips').innerHTML = [0, 1].map(k => `<s${k < match.wins[i] ? ' class="y"' : ''}></s>`).join(''); });      // the still pictures are fetched now, so the close-ups are there when the ending starts
   brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); $('#ask').textContent = ''; for (const c of [...cards, both]) c.mat.color.set(here().tint);
 }
@@ -106,9 +106,10 @@ function hands() {
 function hear(e) {
   const x = e.x ?? sim.f[e.i ?? 0].x, z = Z + .12;
   if (e.k === 'go') { say('FIGHT', 700, 'hot'); }
+  else if (e.k === 'intro') { const L = sim.f.filter(f => snd.speaks(f.id, 'start')), f = L[match.n % 2 % L.length]; if (f) snd.voice(f.id, 'start', f.x); }
   else if (e.k === 'ready') { snd.play('parry', .8, x); }
   else if (e.k === 'land') { snd.play('step', 3, x); fx.floor(x, Z, .8); }
-  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
+  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power', x); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
   else if (e.k === 'swing') snd.play(e.h ? 'bigswing' : 'swing', 1, x);
   else if (e.k === 'hit') { snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
   else if (e.k === 'rewind') { inkT[e.i] = 40; snd.play('parry', .6, x); snd.play('swing', .5, x, .1); shake = .03; }
@@ -122,7 +123,7 @@ function hear(e) {
   else if (e.k === 'escape') { snd.play('parry', .8, x); snd.play('grab', .8, x); fx.burst('block', x, 1.25, z, 1, 0); shake = .03; note(e.i, 'BROKE FREE'); }
   else if (e.k === 'roll') { snd.play('step', 2.4, x); fx.floor(x, Z, .7); }
   else if (e.k === 'rail') { snd.play('rail', 1.1, x); snd.play('slam', .7, x); snd.play('clatter', .6, x, .12); snd.play('ooh', 1, x, .1); rails.hit(e.d, e.m); fx.burst('wall', x + e.d * .25, .95, z, 1.5); fx.floor(x + e.d * .3, Z, 1.8); shake = .1 + .03 * e.m; zoom = 1.4; crowdUp = 1; }
-  else if (e.k === 'grab') { snd.play('grab', 1, x); }
+  else if (e.k === 'grab') { snd.play('grab', 1, x); if (sim.toss) snd.voice(sim.f[sim.toss.by].id, 'grab', x); }
   else if (e.k === 'slam') { snd.play('slam', e.soft ? .75 : 1, x); snd.play('cheer', 1, x, .15); fx.floor(x, Z, e.soft ? 1.6 : 2.6); shake = e.soft ? .04 : .12; crowdUp = 1; }
   else if (e.k === 'thump') { snd.play(e.kick ? 'heavy' : 'slam', .8, x); snd.play('ooh', 1, x, .1); if (e.kick) fx.burst('heavy', x, e.y, z, 1.4, 0); else fx.floor(x, Z, 1.6); shake = .07; }
   else if (e.k === 'thud') { snd.play('thud', 1, x); fx.floor(x, Z, 1.6); shake = Math.max(shake, .04); }
@@ -130,7 +131,7 @@ function hear(e) {
   else if (e.k === 'note') { const b = code?.at[e.n]; if (b) b.className = ['bad', 'good', 'spot'][e.got]; if (e.got) { snd.play('lock', 1 + e.n * .14, x); snd.play(e.got > 1 ? 'heavy' : 'light', 1 + e.n * .06, x); fx.burst('light', x, 1.35, z, e.got > 1 ? 1.4 : .9, 0); if (code) code.b.textContent = code.say.slice(0, Math.ceil(code.say.length * (e.n + 1) / code.at.length)); } else { snd.play('block', .6, x); snd.play('ooh', .8, x); } if (code) { code.q.textContent = e.got > 1 ? 'SPOT ON' : e.got ? 'GOOD' : { early: 'TOO EARLY', late: 'TOO LATE', wrong: 'WRONG BUTTON' }[e.why]; code.q.className = e.got ? 'up' : 'off'; } shake = e.got ? .03 + .008 * e.n : .05; zoom = Math.min(3, 1 + e.n * .5); }
   else if (e.k === 'wait') { if (code) code.q.textContent = 'WAIT FOR THE RING'; }
   else if (e.k === 'coded') { snd.play('boom', 1, x); snd.play('cheer', 1, x); const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; code?.el.classList.add(e.clean ? 'clean' : 'done'); if (e.clean && code) code.q.textContent = 'PERFECT'; }
-  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); }
+  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special', x); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); }
   else if (e.k === 'fin') rollFilm();
   else if (e.k === 'over') { body.classList.remove('coding'); code = null; slow = .3; slowT = 70; $('#ask').textContent = ''; snd.duck(.1); snd.play('ko', 1, x); snd.play('cheer', 1, x, .5); say(e.how === 'time' ? 'TIME' : e.how === 'missed' ? 'TOO SLOW' : e.how === 'fumbled' ? 'FUMBLED IT' : 'K.O.', 1500, 'hot'); const s = sim; later(s, 2000, scored); }
 }
@@ -150,6 +151,7 @@ function ringing() {
 }
 /* everything behind the two of them goes dark while a special runs */
 const night = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false })); night.renderOrder = .9; night.visible = false; scene.add(night);
+const green = [0, 0];      // how much of his other colour each of them has on
 const inkT = [0, 0];      // a man who has just been rewound is a blueprint for a moment
 /* something for later, unless the round has gone by then */
 let due = null; const later = (s, ms, f) => { due = { s, t: time + ms / 16.667, f }; };
@@ -161,7 +163,13 @@ function rematch() { match = { wins: [0, 0], n: 1, pw: [0, 0] }; snd.play('ui');
 /* the ending: the screen goes wide and the film takes the camera */
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('coding'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
-  film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, still, glow, tape, fx, snd, say, Z, ruin, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+  film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+}
+/* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
+const back = [0, 0];      // how far he still has to turn back to face the other man
+function through(f, A, m) {
+  const [mv, at] = f.was || [], a = A.moves[mv], J = art[f.id].join?.[mv]?.[f.mv], hit = m.hit?.[0], first = f.mod?.from || 0; if (!J || !a?.hit || !hit || f.p >= hit || at < a.hit[0]) return;
+  const out = Math.max(0, J[0] - at), into = Math.min(Math.max(J[1], first), hit - 1), k = (f.p - first) / (hit - first) * (out + hit - into) | 0; return k < out ? a.f[at + 1 + k] : m.f[Math.min(hit - 1, into + k - out)];
 }
 let crowdUp = 0;
 /* ---- draw ---- */
@@ -173,13 +181,13 @@ function draw(dt) {
   const P = sim.toss, ry = Math.atan2(cam.position.x - C.x, cam.position.z - Z) * .6, sh = sim.stop > 0;
   both.at(0, 0, 0, false);
   for (const f of sim.f) {
-    const A = art[f.id], m = sim.m(f), n = m.f[sim.pic(f)], c = cards[f.i], hurt = f.mv === 'hit' || f.mv === 'down'; let from, faint = 0; if (f.was && f.since < 4 && !A.moves[f.mv]?.hit && !/hit|down|jolt|daze/.test(f.mv)) { const w = A.moves[f.was[0]] || A.moves.idle; from = w.f[Math.min(w.f.length - 1, f.was[1])]; faint = [.6, .5, .3, .15][f.since] ?? 0; }
-    c.show(A, n, from, faint); const top = sim.att(f), fx0 = glide(f.x, f.x0), up = glide(f.up, f.up0) > 0 ? glide(f.up, f.up0) : m.sink ? -m.sink[sim.pic(f)] : 0; c.m.renderOrder = top ? 3 : 2; c.at(fx0, Z + (top ? .03 : 0), ry, true, sh && hurt ? Math.sin(time * 2.6) * .016 : 0, (A.side || 1) !== (f.pose === 'turn' ? -f.d : f.d), up); if (f.mv === 'roll') tumble(c, f, A, fx0, ry);
+    const A = art[f.id], m = sim.m(f), n = through(f, A, m) ?? m.f[sim.pic(f)], c = cards[f.i], hurt = f.mv === 'hit' || f.mv === 'down'; let from, faint = 0; if (f.was && f.since < 4 && !A.moves[f.mv]?.hit && !/hit|down|jolt|daze/.test(f.mv)) { const w = A.moves[f.was[0]] || A.moves.idle; from = w.f[Math.min(w.f.length - 1, f.was[1])]; faint = [.6, .5, .3, .15][f.since] ?? 0; }
+    c.tone(green[f.i] = cl(green[f.i] + (f.pow > 0 ? dt : -dt) / 24, 0, 1), POWERS[f.id]); c.show(A, n, from, faint); const top = sim.att(f), fx0 = glide(f.x, f.x0), up = glide(f.up, f.up0) > 0 ? glide(f.up, f.up0) : m.sink ? -m.sink[sim.pic(f)] : 0; c.m.renderOrder = top ? 3 : 2; c.at(fx0, Z + (top ? .03 : 0), ry, true, sh && hurt ? Math.sin(time * 2.6) * .016 : 0, (A.side || 1) !== (f.pose === 'turn' ? -f.d : f.d), up); if (f.pose === 'turn') back[f.i] = 1; else if (back[f.i] > 0 && f.mv !== 'down') { back[f.i] = f.mv === 'hit' || top ? 0 : back[f.i] - dt / 5; const q = 1 - 2 * cl(back[f.i], 0, 1); c.m.scale.x *= (q < 0 ? -1 : 1) * Math.max(.45, Math.abs(q)); } else back[f.i] = 0; if (f.mv === 'roll') tumble(c, f, A, fx0, ry);
     c.mat.userData.ink.value = cl((inkT[f.i] = Math.max(0, inkT[f.i] - dt)) / 18, 0, 1); const W = POWERS[f.id]; glow(f.i, f.x, .95 + f.up, f.pow || f.sp ? W.colour : null, 1.5);
   }
   { const on = sim.f.some(f => f.sp), o = night.material; o.opacity += ((on ? .74 : 0) - o.opacity) * (1 - Math.pow(on ? .78 : .86, dt)); night.visible = o.opacity > .01; if (night.visible) { night.quaternion.copy(cam.quaternion); night.position.set(cam.position.x, cam.position.y, Z - .5); } if (on) zoom = Math.max(zoom, 1.3); }
   /* a throw: the other man goes where the thrower's hands are, and the arms that hold him come in front of him */
-  if (P?.o) { const f = sim.f[P.by], g = sim.f[1 - P.by], T = THROW[f.id], o = P.o, c = cards[f.i], q = cards[g.i], x = glide(f.x, f.x0); c.m.renderOrder = 2; q.m.renderOrder = behind(T, o) ? 1.5 : 2.5; q.show(art[g.id], o.f); q.held(x, Z + .01, ry, f.d, o, art[g.id].side || 1, sh ? Math.sin(time * 2.6) * .016 : 0); arms.show(art[f.id], sim.m(f).f[sim.pic(f)], c, front(T, o)); } else arms.m.visible = false;
+  if (P?.o) { const f = sim.f[P.by], g = sim.f[1 - P.by], T = THROW[f.id], o = P.o, c = cards[f.i], q = cards[g.i], x = glide(f.x, f.x0); c.m.renderOrder = 2; q.m.renderOrder = behind(T, o) ? 1.5 : 2.5; q.show(art[g.id], o.f); q.held(x, Z + .01, ry, f.d, o, art[g.id].side || 1, sh ? Math.sin(time * 2.6) * .016 : 0, c.grow); arms.show(art[f.id], sim.m(f).f[sim.pic(f)], c, front(T, o)); } else arms.m.visible = false;
 }
 let lift = 0; const aim = new THREE.Vector3(), by = P => sim.f[P.by], slamAt = P => THROW[by(P).id].ev.find(v => v[1] === 'slam')[0];
 function camera(dt) {
@@ -204,7 +212,7 @@ const note = (i, t) => { const b = el(`.${i ? 'b' : 'a'} .hits`); b.innerHTML = 
 const readT = [0, 0], SAID = { L: 'PUNCH', H: 'KICK', G: 'THROW' };
 function reading(i, how, b) { const q = el(`.${i ? 'b' : 'a'} .read`); if (opt.mode === 'watch' || opt.mode !== 'two' && i !== mine()) return; clearTimeout(readT[i]); if (how === 'no') { q.innerHTML = `IT WAS A ${SAID[b]}`; q.className = 'read on no'; readT[i] = setTimeout(() => { q.className = 'read'; }, 700); } else if (!how) q.className = 'read'; else if (how === 'set') { q.innerHTML = 'LOCKED IN'; q.className = 'read on'; readT[i] = setTimeout(() => { q.className = 'read'; }, 900); } }
 function guessing() {
-  let any = false; if (CHAINS && sim) for (const f of sim.f) { if (opt.mode === 'watch' || opt.mode !== 'two' && f.i !== mine()) continue; const on = state === 'play' && !f.guess && sim.foe(f).combo > 1 && sim.held(f), q = el(`.${f.i ? 'b' : 'a'} .read`); if (on) { any ||= f.i === mine(); clearTimeout(readT[f.i]); if (!q.classList.contains('ask')) { const K = f.i === mine() ? K1 : K2, key = b => Object.keys(K).find(c => K[c] === b).replace('Key', '').replace('Comma', ',').replace('Period', '.').replace('Slash', '/'); q.innerHTML = 'STEAL IT: WHAT\'S NEXT?' + (coarse ? '' : `<span>${'LHG'.split('').map(b => `<kbd>${key(b)}</kbd> ${SAID[b]}`).join('&ensp;')}</span>`); q.className = 'read on ask'; if (slow === 1) { slow = .38; slowT = 26; } } } else if (q.classList.contains('ask')) q.className = 'read'; }
+  let any = false; if (CHAINS && sim) for (const f of sim.f) { if (opt.mode === 'watch' || opt.mode !== 'two' && f.i !== mine()) continue; const on = state === 'play' && !f.guess && sim.foe(f).combo > 1 && sim.held(f), q = el(`.${f.i ? 'b' : 'a'} .read`); if (on) { any ||= f.i === mine(); clearTimeout(readT[f.i]); if (!q.classList.contains('ask')) { const K = f.i === mine() ? K1 : K2, key = b => Object.keys(K).find(c => K[c] === b).replace('Key', '').replace('Comma', ',').replace('Period', '.').replace('Slash', '/'); q.innerHTML = 'STEAL IT: WHAT\'S NEXT?' + (coarse ? '' : `<span>${'LHG'.split('').map(b => `<kbd>${key(b)}</kbd> ${SAID[b]}`).join('&ensp;')}</span>`); q.className = 'read on ask'; if (slow === 1) { slow = .65; slowT = 24; } } } else if (q.classList.contains('ask')) q.className = 'read'; }
   body.classList.toggle('guess', any);
 }
 /* where the last one left him, for whoever is doing the hitting: it decides what the next button does */

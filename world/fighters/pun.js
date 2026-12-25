@@ -1,0 +1,44 @@
+/* Pun, the unit. Drawn, see art/pun.json. Heavy and slow, and once he has hold of somebody it is over. When he gets angry he changes colour. */
+export default {
+  id: 'pun', name: 'PUN', role: 'THE UNIT', tall: 1.791, stats: [2, 5, 3],
+  weight: 1.12, mass: 1.35,
+  power: { name: 'SEEING GREEN', secs: 8, armour: 1, soft: .75, dmg: 1.3, colour: '#5fe05a', skin: '#5a9a3e', grow: 1.1, pose: 'roar' },
+  /* a shoulder that knocks the wind out of him, one to the ribs, and both arms up through his chin */
+  special: { name: 'PUN SMASH', by: [['lunge', { dmg: 7, end: 'stun' }], ['hook', { dmg: 5, rate: .9 }], ['upper', { dmg: 12, end: 'floor' }]] },
+  code: 'LLHLH',
+  combos: {
+    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HAMMER TIME' }], 'L H': ['upper', { end: 'launch', name: 'UP YOU GET' }], 'L dL': ['hook'], 'L dL H': ['butt', { end: 'stun', name: 'USE YOUR HEAD' }],
+    'fL L': ['butt'], 'fL L H': ['lunge', { end: 'floor', name: 'COMING THROUGH' }], 'L L fH': ['lunge', { end: 'push', name: 'MOVE' }], 'dL H': ['upper', { end: 'launch' }],
+  },
+  /* a headlock: he pulls him in under his arm, squeezes, and throws him over his hip */
+  toss: {
+    start: 6, end: 64, pace: [[6, .8], [18, .42], [36, .6], [47, 1]], ev: [[12, 'grab'], [40, 'swing'], [50, 'slam']], free: [47, 99],
+    keys: [[8, .8, 1.42, 'hang', 'collar', 0], [10, .62, 1.3, 'drag', 'neck', 4], [14, .38, 1.32, 'drag', 'neck', 12], [18, .34, 1.29, 'drag', 'neck', 15], [20, .24, 1.17, 'drag', 'neck', 24], [24, .24, 1.13, 'drag', 'neck', 29], [28, .24, 1.18, 'drag', 'neck', 23], [32, .24, 1.13, 'drag', 'neck', 29], [36, .24, 1.2, 'drag', 'neck', 25], [38, .16, 1.33, 'drag', 'neck', 50], [40, .05, 1.55, 'drag', 'neck', 80], [42, 0, 1.78, 'drag', 'neck', 108], [44, .25, 1.85, 'drag', 'neck', 135], [47, .85, 1.15, 'drag', 'waist', 185], [49, 1.1, .6, 'flat', 'waist', -50], [50.5, 1.25, .256, 'flat', 'waist', 0], [73, 1.25, .256, 'flat', 'waist', 0]],
+    over: [[14, 19, [[.05, 1.5, .3, 1.5, .09]]], [20, 37, [[-.05, 1.28, .02, 1.15, .1], [.02, 1.15, .3, 1.3, .1], [.32, 1.44, .46, 1.22, .13]]], [38, 39, [[-.25, 1.3, -.1, 1.2, .1], [-.1, 1.35, .15, 1.45, .08]]]],
+    pics: [4, 6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 47, 50, 52, 54, 56, 58, 60, 62, 64, 68]
+  },
+  kneel: 22,
+  voice: { start: ['pun-tosser0', 'pun-cheeky0', 'pun-cheeky1'], power: ['pun-gomad0', 'pun-gomad1'], grab: ['pun-gotyou0'], special: ['pun-getover0'], end: ['pun-gomad1'] },
+  /* the headlock again, but this time he does not let go. He squeezes until he goes green, picks the other one up over his head, and puts them through the floor, and the one below, and the one below that. art/pun-fin: lift */
+  ending: {
+    name: 'GO MAD', len: 640, art: 'pun-fin', tone: [[0, 0], [66, 0], [150, 1], [640, 1]],
+    grip: [
+      { from: 14, to: 180, shy: .012 },
+      { from: 180, to: 278, sag: .22, keys: [[4, .5, .95, 'flat', 'under', 8], [5, .5, 1.02, 'flat', 'under', 8], [6, .55, 1.38, 'flat', 'under', 5], [7, .35, 1.85, 'flat', 'under', 0], [8, .05, 2.02, 'flat', 'under', 0], [10, -.2, 1.98, 'flat', 'under', 0], [15, -.1, 1.97, 'flat', 'under', 0], [16, .25, 1.87, 'flat', 'under', -10], [17, .62, .14, 'flat', 'under', 0]] },
+    ],
+    ruin: { x: .62, from: 294, to: 420, fall: [294, 420] }, pivot: .85, vr: [[0, 0], [293, 0], [294, -1.1], [333, -2.4], [370, -4.2], [408, -5.9], [420, -6.6], [421, 0], [640, 0]],
+    a: [[0, 'idle', 0, 1], [14, 'toss', 2, .8], [40, 'toss', 7, .25], [120, 'toss', 7, .3], [180, 'lift', 4, .5], [206, 'lift', 8, .3], [265, 'lift', 15, .6], [277, 'lift', 17, .1], [420, 'lift', 18, .25], [476, 'lift', 23, .32], [530, 'roar', 0, .75]],
+    v: [[0, 'daze', 0, 1], [14, 'hit', 1, .2], [278, 'down', 'lie', 0], [294, 'down', 2, .1], [421, 'down', 'lie', 0]],
+    ax: [[0, 0, 0]], vx: [[0, 1.0, 0], [277, .62, 0], [293, .62, -2.6], [294, .62, -12.6], [333, .62, -19], [370, .62, -25], [408, .62, -31], [420, .62, -33.4], [421, .62, -40], [640, .62, -40]],
+    ev: [[18, 'grab', .6], [40, 'crack', .8], [66, 'crack', 1], [72, 'voice', 'power'], [96, 'crack', 1.1], [124, 'crack', 1.2], [150, 'cheer', 0], [186, 'swoosh', .5], [206, 'hey', 0], [214, 'voice', 'end'], [268, 'swoosh', .5], [277, 'through', .62], [333, 'floor', 0], [370, 'floor', 1], [408, 'floor', 2], [480, 'hey', 0], [540, 'cheer', 0], [562, 'roar']],
+    shots: [
+      [0, .9, [.5, 1.2, 3.7, 0], [.45, 1.2, 3.2, 0], [.4, 1.1], [.35, 1.1], 36],
+      [66, .8, [.75, 1.3, 2.3, .05], [.6, 1.34, 1.75, .08], [.2, 1.25], [.18, 1.3], 34],
+      [180, .8, [.9, .55, 4.2, -.05], [.75, .4, 3.7, -.08], [.15, 1.15], [.05, 1.4], 40],
+      [264, .55, [1.5, .7, 3.9, .05], [1.4, .6, 3.6, .08], [.3, 1.1], [.45, .7], 40],
+      [294, .95, [1.1, .7, 4.3, .08], [.2, .5, 3.9, -.08], [.62, .75], [.62, .75], 44],
+      [420, .75, [.75, 2.1, 3.3, -.05], [.7, 1.7, 3.1, 0], [.4, .45], [.35, .6], 38],
+      [528, .8, [.5, .8, 3.4, -.04], [.25, .95, 2.8, 0], [.1, 1.15], [.05, 1.25], 36],
+    ],
+  },
+};
