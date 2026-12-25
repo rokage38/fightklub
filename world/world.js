@@ -7,6 +7,7 @@ import yas from './fighters/yas.js';
 import bk from './fighters/bk.js';
 import scribz from './fighters/scribz.js';
 import aram from './fighters/aram.js';
+import hass from './fighters/hass.js';
 import ro from './fighters/ro.js';
 import { standin } from './fighters/standin.js';
 
@@ -27,13 +28,12 @@ export const FIGHTERS = [
   aram,
   ro,
   bk,
-  standin({ id: 'hass', might: 1.08, card: 1, name: 'HASS', role: 'THE GOONER', stats: [3, 4, 4], mass: 1.1, code: 'HHLHL', power: { name: 'NORTH LONDON', secs: 7, speed: 1.12, dmg: 1.2, colour: '#ff4b4b' },
-    special: { name: 'STOPPAGE TIME', by: [['lunge', { dmg: 5 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4, hold: 12 }], ['kick', { dmg: 11, end: 'floor' }]] } }),
+  hass,
   ahmz,
   scribz,
 ];
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED. Somebody with no fighter yet is added on the end of ROWS */
-const LOCKED = ['hass', 'mo'];
+const LOCKED = ['mo'];
 export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
