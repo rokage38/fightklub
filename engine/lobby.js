@@ -25,19 +25,24 @@ export class Lobby {
         else { const b = el('button', 'tile shut', (MEN[id]?.card ? `<img src="${art(id + '-face')}" alt="">${LOCK}` : SHADOW) + `<span>${name}</span>`); b.setAttribute('aria-label', name + ', coming soon'); b.onclick = () => this.shut(name, b); box.append(b); }
       }
     }
-    document.querySelectorAll('.corner').forEach((b, i) => b.onclick = () => { this.turn = this.sides()[i] === opt.who ? 0 : 1; on.sound('ui'); this.fill(); });
-    $('#title').onclick = () => this.go('pick'); $('#start').onclick = () => this.go('map'); $('#backb').onclick = () => this.go('title'); $('#backm').onclick = () => this.go('pick'); $('#fight').onclick = () => on.begin();
+    document.querySelectorAll('.corner').forEach((b, i) => b.onclick = () => { if (this.net) return; this.turn = this.sides()[i] === opt.who ? 0 : 1; on.sound('ui'); this.fill(); });
+    $('#title').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => { if (this.net) this.net.set(false); else this.go('pick'); }; $('#fight').onclick = () => on.begin();
     for (const { id, name, line } of PLACES) { const b = el('button', 'place', `<img src="${new URL(`../img/arena-${id}.webp`, import.meta.url).href}" alt=""><b>${name}</b><span>${line}</span>`); b.dataset.id = id; b.onclick = () => this.set('place', id); $('#places').append(b); }
     $('#places').classList.toggle('many', PLACES.length > 3); document.querySelectorAll('.logo').forEach(b => { b.textContent = GAME.name; });
     this.show('title');
   }
   go(at) { if (at === this.at) return; if (at === 'map') this.on.sound('grab'); if (at === 'pick' && this.at === 'title') { this.on.wake(); this.on.sound('scratch'); this.on.sound('boom'); this.on.sound('cheer', .5); this.turn = 0; } this.show(at); }
   show(at) { this.at = at; this.soon = null; document.body.dataset.at = at; if (at === 'pick') { this.fill(); $('#start').focus({ preventScroll: true }); } if (at === 'map') { this.fill(); $('#fight').focus({ preventScroll: true }); } }
-  pick(id) { const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe'; if (o[him] === id) o[him] = o[me] === id ? CAST.find(k => k !== id) : o[me]; o[me] = id; this.soon = null; this.on.sound('scratch'); this.turn = 1; this.on.save(); this.fill(); }
+  /* happy with who he has. net: online.js, while playing somebody somewhere else */
+  done() { if (this.net) { this.on.sound('grab'); this.net.set(!this.net.ready); } else this.go('map'); }
+  pick(id) {
+    if (this.net) { if (this.net.ready || id === this.opt.foe) { this.on.sound('lock'); return; } this.opt.who = id; this.soon = null; this.on.sound('scratch'); this.on.save(); this.net.pick(); this.fill(); return; }
+    const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe'; if (o[him] === id) o[him] = o[me] === id ? CAST.find(k => k !== id) : o[me]; o[me] = id; this.soon = null; this.on.sound('scratch'); this.turn = 1; this.on.save(); this.fill();
+  }
   shut(name, b) { this.on.sound('lock'); this.soon = name; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); this.fill(); clearTimeout(this.st); this.st = setTimeout(() => { this.soon = null; this.fill(); }, 1900); }
-  set(key, v) { const was = this.opt.place; this.opt[key] = v; this.on.sound('ui'); this.on.save(); if (this.opt.place !== was) this.on.travel(); this.fill(); }
+  set(key, v) { if (this.net && !this.net.host) return; const was = this.opt.place; this.opt[key] = v; this.on.sound('ui'); this.on.save(); if (this.opt.place !== was) this.on.travel(); this.fill(); }
   fill() {
-    const o = this.opt, tags = { cpu: ['YOU', 'AGAINST'], two: ['PLAYER 1', 'PLAYER 2'], watch: ['FIRST', 'SECOND'] }[o.mode], S = this.sides();
+    const o = this.opt, tags = { cpu: ['YOU', 'AGAINST'], two: ['PLAYER 1', 'PLAYER 2'], watch: ['FIRST', 'SECOND'], net: ['YOU', 'THEM'] }[o.mode], S = this.sides();
     document.querySelectorAll('.corner').forEach((e, i) => {
       const id = S[i], role = id === o.who ? 0 : 1, m = MEN[id], sel = role === this.turn, no = this.soon && sel; e.classList.toggle('sel', sel); e.classList.toggle('soon', !!no);
       e.innerHTML = no ? `<em>LOCKED</em><b${this.soon.length > 7 ? ' class="long"' : ''}>${this.soon}</b><span>COMING SOON</span>` : `<em>${tags[role]}</em><b${NAMES[id].length > 6 ? ' class="mid"' : ''}>${NAMES[id]}</b><span>${m.role}</span><div class="st">${bars(m)}</div><p>Power: ${POWERS[id].name}</p>`;
@@ -45,13 +50,16 @@ export class Lobby {
     });
     for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
-    document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : '';
+    document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' || o.mode === 'net' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
+    const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his && !N.host ? 'THEY PICK THE ARENA' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER';
   }
   /* keys and controllers. Left and right move along the tiles, confirm picks, back goes back */
   key(k) {
-    if (this.at === 'title') { this.go('pick'); return; } if (this.at === 'map') { const L = PLACES.map(p => p.id), n = L.length; if (k === 'left' || k === 'right') this.set('place', L[(L.indexOf(this.opt.place) + (k === 'left' ? n - 1 : 1)) % n]); else if (k === 'ok') this.on.begin(); else if (k === 'back') this.go('pick'); return; }
+    if (!$('#room').hidden) return;
+    if (this.at === 'title') { this.go('pick'); return; } if (this.at === 'map') { const L = PLACES.map(p => p.id), n = L.length; if (k === 'left' || k === 'right') this.set('place', L[(L.indexOf(this.opt.place) + (k === 'left' ? n - 1 : 1)) % n]); else if (k === 'ok') this.on.begin(); else if (k === 'back') $('#backm').click(); return; }
     if (this.at !== 'pick') return; const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe', t = this.turn;
     if (k === 'left' || k === 'right') { const n = CAST.length; let j = CAST.indexOf(o[me]); do j = (j + (k === 'left' ? n - 1 : 1)) % n; while (CAST[j] === o[him]); this.pick(CAST[j]); this.turn = t; this.fill(); }
+    else if (this.net) { if (k === 'ok') this.done(); else if (k === 'back' && this.net.ready) this.net.set(false); }
     else if (k === 'ok') { if (t) this.go('map'); else { this.turn = 1; this.on.sound('grab'); this.fill(); } } else if (k === 'back') { if (t) { this.turn = 0; this.on.sound('ui'); this.fill(); } else this.go('title'); }
   }
   pad() { for (const g of [...(navigator.getGamepads?.() || [])].filter(Boolean)) { const w = this.pads[g.index] ||= {}, x = g.axes[0] || 0, now = { left: g.buttons[14]?.pressed || x < -.6, right: g.buttons[15]?.pressed || x > .6, ok: g.buttons[0]?.pressed || g.buttons[9]?.pressed, back: g.buttons[1]?.pressed }; for (const k in now) { if (now[k] && w[k] === false) this.key(k); w[k] = !!now[k]; } } }
