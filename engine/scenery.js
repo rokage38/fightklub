@@ -18,6 +18,7 @@ const CARS = {
   taxi: { px: [900, 377], long: 4.7, hubs: [[163, 307, 42], [709, 305, 42]] },
   four: { px: [900, 408], long: 4.7 },
   orange: { px: [1100, 278], long: 4.8, hubs: [[185, 189, 62], [835, 194, 62]] },
+  van: { px: [1400, 499], long: 5.14, hubs: [[303, 405, 67], [1165, 405, 67]] },
   lime: { px: [1100, 285], long: 4.7, hubs: [[179, 199, 64], [836, 199, 64]] },
 };
 /* stands on the road at 0, 0 and faces right. order: which is in front of which, more negative is further back */
