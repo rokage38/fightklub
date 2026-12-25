@@ -31,6 +31,8 @@ What you can change without a drawing:
 | `throws` | for somebody who throws things: `things` (the kinds are in `engine/thrown.js`) and `hand`, where the hand is in each picture of the throwing move. That move needs `throws=1` and `out` in `tools/draw/moves.py`. See `ahmz.js` |
 | `ending.week` | the frames of the finisher in which the loser flies through days and nights (`engine/week.js`), with a `day` event for each one. See `ahmz.js` |
 | `ending.vault` | the frames of the finisher played in the bank (`engine/vault.js`, 40 up): `from`, `to`, `shut` when the loser is gone, and `open`, `spin` and `bolts` for the door by frame. See `gus.js` |
+| `ending.props` | things in the finisher (`engine/props.js`): `ball` (`keys` are `[frame, metres ahead, height]`, gone at `to`) and `smoke` (a cigarette from `from`, lit for `flame` frames, `at` says where the mouth is in each picture). See `gus.js` |
+| `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
