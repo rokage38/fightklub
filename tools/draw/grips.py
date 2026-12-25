@@ -4,7 +4,7 @@ import json, os, sys
 import numpy as np
 from PIL import Image
 # number in the move: reel, hang and pull are in 'hit', the rest in 'down'
-POSE = {'pun': dict(reel=0, hang=1, pull=5, drag=3, curl=5, bounce=9, settle=10)}
+POSE = {'pun': dict(reel=0, hang=1, pull=5, drag=3, curl=5, bounce=9, settle=10), 'ahmz': dict(reel=0, hang=1, pull=5, drag=1, curl=3, bounce=6, settle=8)}
 # each point by its place in the picture: how far across and how far down, 0 to 1. PIN is where it usually is, FIX has the ones that needed moving
 PIN = {'reel': dict(collar=(.453, .146), ankle=(.779, .846), waist=(.579, .468)), 'hang': dict(chest=(.47, .194), collar=(.4, .148), hand=(.54, .182), belly=(.611, .376)), 'pull': dict(chest=(.677, .266)), 'drag': dict(hand=(.882, .198), waist=(.233, .438), neck=(.39, .205)),
        'curl': dict(collar=(.361, .12), waist=(.207, .456), hand=(.887, .222), belly=(.385, .383)), 'bounce': dict(collar=(.168, .848), ankle=(.983, .436), waist=(.496, .799)), 'settle': dict(ankle=(.875, .528)),
