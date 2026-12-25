@@ -1,7 +1,7 @@
 """Cut a fighter out of a blue or green screen clip.  python3 key.py clip.mp4 outdir [height]
 Writes f0000.png ... (RGBA, same canvas as the clip). The screen's colour is read from the edges of each picture."""
 import sys, subprocess, os
-import numpy as np
+import numpy as np, cv2
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 
@@ -28,6 +28,9 @@ def cut(im):
     C = (C - (1 - A[..., None]) * bg) / np.maximum(A[..., None], .08)               # take the screen's colour back out of soft edges
     C[..., s] = np.minimum(C[..., s], np.maximum(C[..., o1], C[..., o2]) + (6 if s == 2 else 2))
     out[y0:y1, x0:x1, :3] = np.clip(C, 0, 255); out[y0:y1, x0:x1, 3] = (A * 255).astype(np.uint8)
+    # something dark blue (or dark green) that he wears is not the screen: much darker than it, and not next to it
+    near = cv2.dilate((a[y0:y1, x0:x1] < .12).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0; own = (f[y0:y1, x0:x1, s] < bg[s] * .62) & (k[y0:y1, x0:x1] > 6) & ~near
+    out[y0:y1, x0:x1][own] = np.concatenate([f[y0:y1, x0:x1], np.full(own.shape + (1,), 255)], 2)[own]
     out[out[..., 3] < 8] = 0
     return out
 
