@@ -52,6 +52,8 @@ A stand-in's colours and height (`cm`) are in `world/standins.json`. After chang
 
 Pun, Gus, Yas and Ahmz were cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and `grips.py` marks where people can hold him.
 
+To give somebody more moves later without packing everything again, make an entry with only the new ones (see `ro-low` in `moves.py`), `pack.py` it, then `merge.py <id> <id>-low` and `tools/joins.py <id>`.
+
 ## Adding an arena
 
 One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img/arena-<id>.webp`. The street behind is one drawing, `img/back-<id>.webp`, stood up with `backdrop()` from `engine/scenery.js`; the bus, the taxi and the cars are drawings too (`vehicle()`, `img/car-*.webp`, with the hub of each wheel written down in `CARS` so it can turn). The people watching are in `img/crowd-<id>.webp`, everybody standing in the top row and cheering underneath, and who stands where is `crowd` in `PLACES`. `tools/draw/place.py` cuts all of them out of a drawing on a plain background. Lamp posts, trees and street signs are in `engine/street.js`.
