@@ -1,13 +1,15 @@
 /* Ahmz, the nak muay. Drawn, see art/ahmz.json. Elbows, knees and shins, and if you are too far away for those he throws something at you. */
 export default {
   id: 'ahmz', name: 'AHMZ', role: 'THE NAK MUAY', tall: 1.732, stats: [4, 4, 5],
-  weight: .95, mass: .98, might: .84,
+  weight: .95, mass: .98, might: .77,
   power: { name: 'EIGHT LIMBS', secs: 7, kick: 1.45, speed: 1.12, dmg: 1.08, colour: '#ff9a3c', pose: 'roar' },
   /* whatever is nearest first, then the leg, the elbow and the knee, and the shin to finish */
-  special: { name: 'BANGKOK RULES', by: [['lunge', { dmg: 4, hold: 5 }], ['low', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.1 }], ['knee', { dmg: 5, end: 'launch' }], ['kick', { dmg: 11, end: 'floor' }]] },
+  special: { name: 'PHUKET RULES', by: [['lunge', { dmg: 4, hold: 5 }], ['low', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.1 }], ['knee', { dmg: 5, end: 'launch' }], ['kick', { dmg: 11, end: 'floor' }]] },
   code: 'LHHLL',
   combos: {
-    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HEAD KICK' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'EIGHT LIMBS' }], 'L dL': ['low'], 'L dL H': ['kick', { end: 'floor', name: 'CHOP THE TREE' }],
+    'H H': ['kick', { rate: 1.12, x: .7 }], 'H H H': ['kick', { rate: 1.05, end: 'floor', name: 'THREE SHINS' }], 'H L': ['cross', { far: 1 }], 'H fH': ['teep', { end: 'push', name: 'GET BACK' }], 'H dH': ['low'], 'H dH H': ['kick', { end: 'floor', name: 'SWITCH KICK' }],
+    'L L H': ['low'], 'L L H H': ['kick', { end: 'floor', name: 'LOW THEN HIGH' }], 'dL H H': ['kick', { end: 'floor', name: 'KNEE THEM DOWN' }],
+    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HEAD KICK' }], 'L H': ['knee'], 'L H H': ['knee', { rate: 1.1 }], 'L H H H': ['kick', { end: 'floor', name: 'KNEE KNEE SHIN' }], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'EIGHT LIMBS' }], 'L dL': ['low'], 'L dL H': ['kick', { end: 'floor', name: 'CHOP THE TREE' }],
     'fL L': ['hook'], 'fL L H': ['upper', { end: 'launch', name: 'ELBOW ROOM' }], 'L L fH': ['teep', { end: 'push', name: 'MIND THE GAP' }], 'dL H': ['knee', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'CATCH THIS' }],
   },
   /* forward and kick: he throws the next of these. hand: where his hand is in each picture until he lets go. See engine/thrown.js */

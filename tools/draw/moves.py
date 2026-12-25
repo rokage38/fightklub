@@ -10,7 +10,7 @@ def blow(clip, l, hit, back, y, dmg, step=1.6, **k): return dict(clip=clip, list
 WALK = dict(root='walk', loop=1, soften=27)
 SWING = dict(clip='s', list=[9050, 9095], fps=24)      # made by swing.py
 PUN = dict(ground=1004, tall=755, h=guard('pun'), x=711, dir_x=1); PUNS = dict(ground=1004, tall=647, h=guard('pun'), x=675, dir_x=1)      # clips F, G, T and D were drawn from a smaller picture, so nothing leaves the frame
-AHM = dict(ground=1004, tall=768, h=guard('ahmz'), x=702, dir_x=1); AHMS = dict(ground=1004, tall=660, h=guard('ahmz'), x=663, dir_x=1)
+AHM = dict(ground=1004, tall=751, h=guard('ahmz'), x=702, dir_x=1); AHMS = dict(ground=1004, tall=645, h=guard('ahmz'), x=663, dir_x=1)
 GUS = dict(ground=1003, tall=755, h=guard('gus'), x=705, dir_x=1); GUSS = dict(ground=1003, tall=649, h=guard('gus'), x=665, dir_x=1)
 MOVES = {
  'pun': {'clips': {'a': dict(dir='punA', **PUN), 'b': dict(dir='punB', **PUN), 'c': dict(dir='punC', **PUN), 'f': dict(dir='punF', **PUNS), 'g': dict(dir='punG', **PUNS), 't': dict(dir='punT', **PUNS), 's': dict(dir='punC', **{**PUN, 'x': 711 + 600, 'ground': 1004 + 300})}, 'moves': {
