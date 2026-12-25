@@ -23,6 +23,11 @@ for (const a of IDS) for (const b of IDS) if (a !== b) for (const side of [0, 1]
   { const [s, f, g] = start(a, b, side, side ? -2.4 : 2.4), ev = go(s, f, aim(f, 'f')); for (let i = 0; i < 150; i++) ev.push(...go(s, f)); ok(ev.some(e => e.k === 'rail'), 'no rails', a, b, side); }
   { const [s, f, g] = start(a, b, side), ev = []; g.pw = 100; for (let i = 0; i < 60 && g.mv !== 'hit'; i++) go(s, f, { L: i % 9 === 0 ? 1 : 0 }); for (let i = 0; i < 9; i++) go(s, f); if (s.held(g)) { ev.push(...go(s, f, {}, { S: 1 })); ok(ev.some(e => e.k === 'burst') && g.mv === 'idle' && f.mv === 'hit', 'still held', a, b); } else ok(false, 'was not held', a, b, g.mv); }
 }
+/* the two buttons for a full meter never do each other's job, whichever way he is pointed, and SPECIAL is neither a way out nor a harder throw */
+for (const a of IDS) for (const b of IDS) if (a !== b) for (const side of [0, 1]) for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1]]) {
+  for (const [key, want, not] of [['S', 'power', 'special'], ['X', 'special', 'power']]) { const [s, f, g] = start(a, b, side), ev = []; g.x = f.x + f.d * 2.2; f.pw = 100; for (let i = 0; i < 5; i++) go(s, f, { x: x * f.d, y }); f.pw = 100; ev.push(...go(s, f, { [key]: 1, x: x * f.d, y })); for (let i = 0; i < 60; i++) ev.push(...go(s, f, { x: x * f.d, y })); ok(ev.some(e => e.k === want && e.i === f.i) && !ev.some(e => e.k === not), key, 'gave the wrong one', a, b, side, x, y); }
+  if (!y) { const [s, f, g] = start(a, b, side); f.pw = g.pw = 100; go(s, f, aim(f, 'f')); for (let i = 0; i < 6; i++) go(s, f); const ev = []; for (let i = 0; i < 12; i++) ev.push(...go(s, f, { X: i === 0 ? 1 : 0 }, { X: i === 0 ? 1 : 0 })); ok(s.toss && !ev.some(e => e.k === 'burst' || e.k === 'harder'), 'SPECIAL did something in a hold', a, b); }
+}
 /* the arrows */
 const W = { U: { y: 1 }, D: { y: -1 }, L: { x: -1 }, R: { x: 1 } }, other = c => 'UDLR'.split('').find(q => q !== c);
 for (const a of IDS) for (const side of [0, 1]) for (const how of ['right', 'slip', 'late', 'saved', 'held']) {
