@@ -15,6 +15,7 @@ GUS = dict(ground=1003, tall=755, h=guard('gus'), x=705, dir_x=1); GUSS = dict(g
 YAS = dict(ground=1003, tall=755, h=guard('yas'), x=705, dir_x=1); YASS = dict(ground=1003, tall=649, h=guard('yas'), x=665, dir_x=1)
 BK = dict(ground=1003, tall=755, h=guard('bk'), x=711, dir_x=1); BKS = dict(ground=1003, tall=649, h=guard('bk'), x=712, dir_x=1)
 SCR = dict(ground=1003, tall=755, h=guard('scribz'), x=735, dir_x=1); SCRS = dict(ground=1003, tall=649, h=guard('scribz'), x=735, dir_x=1)
+ARM = dict(ground=1003, tall=755, h=guard('aram'), x=712, dir_x=1); ARMS = dict(ground=1001, tall=649, h=guard('aram'), x=715, dir_x=1)
 # Ro was packed before this game had its own tools. Only his crouching and jumping is drawn here (clip G, loafers painted over as white trainers); merge.py adds it to what he has
 ROG = dict(ground=1005, tall=641, h=round(guard('ro') * .99, 3), x=721, dir_x=1, key='g')
 MOVES = {
@@ -198,6 +199,31 @@ MOVES = {
   'hit': dict(clip='c', list=[20, 22, 24, 26, 28, 30, 32], fps=26),
   'down': dict(clip='c', list=[*two(48, 72), *two(84, 108)], fps=24, root='move', soft=3, marks=dict(land=60, lie=72)),
   'toss': dict(clip='t', list=[6, 8, 10, 12, 14, *two(16, 92)], fps=24),      # takes hold 10, sways with them 16 to 44, winds up 48, lets go 52, up 60 to 72, cup 76 to 84
+  'swing': SWING,
+ }},
+ 'aram': {'clips': {'a': dict(dir='aramA', **ARM), 'b': dict(dir='aramB', **ARM), 'c': dict(dir='aramC', **ARM), 'f': dict(dir='aramF', **ARMS), 'g': dict(dir='aramG', **ARMS), 't': dict(dir='aramT', **ARMS), 's': dict(dir='aramC', **{**ARM, 'x': ARM['x'] + 600, 'ground': 1003 + 300})}, 'moves': {
+  'idle': dict(clip='a', list=two(0, 22), loop=1, fps=16, soften=22),                                                     # hardly moves
+  'walk': dict(clip='b', list=two(12, 32), drift=300, fps=22, **WALK),
+  'back': dict(clip='b', list=two(54, 74), drift=-300, fps=22, **WALK),
+  'block': dict(clip='b', list=[86, 88, 92, 128, 131, 134], fps=30, marks=dict(hold=92)),
+  'jolt': dict(clip='b', list=[108, 111, 114, 118], fps=22),
+  'crouch': dict(clip='g', list=[2, 3, 13], fps=26, marks=dict(hold=13)),
+  'jab': blow('a', [27, 28, 30, 32, 34, 36, 38], [30, 32], 36, 1.45, 5, 1.5, fps=28),
+  'cross': blow('a', [42, 44, 46, 48, 50, 52, 54, 56, 58, 61, 64, 67], [52, 54], 61, 1.45, 8, 1.7),                        # an open hand, right across the face
+  'kick': blow('a', [70, 73, 76, 78, 80, 81, 83, 85, 87, 89, 91, 94, 96, 98], [81, 83], 89, 1.3, 13, 1.7, far=.05),       # flat of the shoe in the chest
+  'hook': blow('f', [20, 21, 23, 25, 27, 28, 30], [23, 25], 28, 1.4, 7.5, 1.6, kind='mid'),                               # the back of the hand
+  'knee': blow('f', [33, 35, 37, 38, 39, 41, 43, 45, 47, 49], [39, 41], 45, 1.05, 9, 1.4, kind='mid', far=.12),
+  'upper': blow('f', [49, 51, 53, 54, 55, 56, 58, 60, 62, 64, 66], [55, 56], 62, 1.65, 11, 2.2, kind='heavy', far=.35),
+  'lunge': blow('f', [67, 69, 71, 72, 73, 74, 76, 78, 80, 82, 83, 88, 90, 92, 94, 96, 98, 100, 102, 104], [82, 88], 96, 1.2, 13, 1.4, root='move', soft=3, fps=34, far=.1),
+  'low': blow('g', [3, 5, 6, 7, 12, 13], [6, 7], 12, 1.0, 4.5, .9, fps=24, far=.25),
+  'sweep': blow('g', [3, 5, 7, 8, 9, 10, 11, 12, 13], [8, 9], 11, .2, 9, 1.2, fps=22),
+  'air': dict(clip='g', list=[14, 16, 18, 24, 26, 27], fps=20, head=1),
+  'airkick': dict(clip='g', list=[16, 18, 19, 21, 22, 23, 24], fps=20, head=1, marks=dict(hit=[19, 21], chain=23), y=1.1, dmg=10),
+  'land': dict(clip='g', list=[27, 28, 30, 32], fps=22),
+  'roar': dict(clip='g', list=[34, 36, 39, 42, 44, 46, 48, 51, 54, 57, 60, 64, 68, 71, 73, 76, 80, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 105, 108, 111, 114, 117], fps=24),      # a long pull on the shisha, then come here
+  'hit': dict(clip='c', list=[20, 22, 24, 26, 28, 30, 32, 34], fps=26),
+  'down': dict(clip='c', list=[*two(40, 58), 62, 66, 74, *range(78, 115, 3)], fps=24, root='move', soft=3, marks=dict(land=56, lie=74)),
+  'toss': dict(clip='t', list=[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 35, 38, 42, 46, 48, 50, 52, 54, 57, 60, 62, 64, 66, 67, 69, 72, 75, 78, 81, 84], fps=24),      # takes hold 12, up 24, over his head 28 to 48, down 52, dusts his hands off
   'swing': SWING,
  }},
 }
