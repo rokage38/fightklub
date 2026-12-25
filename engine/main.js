@@ -106,10 +106,10 @@ function hands() {
 function hear(e) {
   const x = e.x ?? sim.f[e.i ?? 0].x, z = Z + .12;
   if (e.k === 'go') { say('FIGHT', 700, 'hot'); }
-  else if (e.k === 'intro') { const L = sim.f.filter(f => snd.speaks(f.id, 'start')), f = L[match.n % 2 % L.length]; if (f) snd.voice(f.id, 'start', f.x); }
+  else if (e.k === 'intro') { const L = sim.f.filter(f => snd.speaks(f.id, 'start')), f = L[match.n % 2 % L.length]; if (f) snd.voice(f.id, 'start'); }
   else if (e.k === 'ready') { snd.play('parry', .8, x); }
   else if (e.k === 'land') { snd.play('step', 3, x); fx.floor(x, Z, .8); }
-  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power', x); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
+  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power'); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
   else if (e.k === 'swing') snd.play(e.h ? 'bigswing' : 'swing', 1, x);
   else if (e.k === 'hit') { snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
   else if (e.k === 'rewind') { inkT[e.i] = 40; snd.play('parry', .6, x); snd.play('swing', .5, x, .1); shake = .03; }
@@ -123,7 +123,7 @@ function hear(e) {
   else if (e.k === 'escape') { snd.play('parry', .8, x); snd.play('grab', .8, x); fx.burst('block', x, 1.25, z, 1, 0); shake = .03; note(e.i, 'BROKE FREE'); }
   else if (e.k === 'roll') { snd.play('step', 2.4, x); fx.floor(x, Z, .7); }
   else if (e.k === 'rail') { snd.play('rail', 1.1, x); snd.play('slam', .7, x); snd.play('clatter', .6, x, .12); snd.play('ooh', 1, x, .1); rails.hit(e.d, e.m); fx.burst('wall', x + e.d * .25, .95, z, 1.5); fx.floor(x + e.d * .3, Z, 1.8); shake = .1 + .03 * e.m; zoom = 1.4; crowdUp = 1; }
-  else if (e.k === 'grab') { snd.play('grab', 1, x); if (sim.toss) snd.voice(sim.f[sim.toss.by].id, 'grab', x); }
+  else if (e.k === 'grab') { snd.play('grab', 1, x); if (sim.toss) snd.voice(sim.f[sim.toss.by].id, 'grab'); }
   else if (e.k === 'slam') { snd.play('slam', e.soft ? .75 : 1, x); snd.play('cheer', 1, x, .15); fx.floor(x, Z, e.soft ? 1.6 : 2.6); shake = e.soft ? .04 : .12; crowdUp = 1; }
   else if (e.k === 'thump') { snd.play(e.kick ? 'heavy' : 'slam', .8, x); snd.play('ooh', 1, x, .1); if (e.kick) fx.burst('heavy', x, e.y, z, 1.4, 0); else fx.floor(x, Z, 1.6); shake = .07; }
   else if (e.k === 'thud') { snd.play('thud', 1, x); fx.floor(x, Z, 1.6); shake = Math.max(shake, .04); }
@@ -131,7 +131,7 @@ function hear(e) {
   else if (e.k === 'note') { const b = code?.at[e.n]; if (b) b.className = ['bad', 'good', 'spot'][e.got]; if (e.got) { snd.play('lock', 1 + e.n * .14, x); snd.play(e.got > 1 ? 'heavy' : 'light', 1 + e.n * .06, x); fx.burst('light', x, 1.35, z, e.got > 1 ? 1.4 : .9, 0); if (code) code.b.textContent = code.say.slice(0, Math.ceil(code.say.length * (e.n + 1) / code.at.length)); } else { snd.play('block', .6, x); snd.play('ooh', .8, x); } if (code) { code.q.textContent = e.got > 1 ? 'SPOT ON' : e.got ? 'GOOD' : { early: 'TOO EARLY', late: 'TOO LATE', wrong: 'WRONG BUTTON' }[e.why]; code.q.className = e.got ? 'up' : 'off'; } shake = e.got ? .03 + .008 * e.n : .05; zoom = Math.min(3, 1 + e.n * .5); }
   else if (e.k === 'wait') { if (code) code.q.textContent = 'WAIT FOR THE RING'; }
   else if (e.k === 'coded') { snd.play('boom', 1, x); snd.play('cheer', 1, x); const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; code?.el.classList.add(e.clean ? 'clean' : 'done'); if (e.clean && code) code.q.textContent = 'PERFECT'; }
-  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special', x); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); }
+  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special'); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); }
   else if (e.k === 'fin') rollFilm();
   else if (e.k === 'over') { body.classList.remove('coding'); code = null; slow = .3; slowT = 70; $('#ask').textContent = ''; snd.duck(.1); snd.play('ko', 1, x); snd.play('cheer', 1, x, .5); say(e.how === 'time' ? 'TIME' : e.how === 'missed' ? 'TOO SLOW' : e.how === 'fumbled' ? 'FUMBLED IT' : 'K.O.', 1500, 'hot'); const s = sim; later(s, 2000, scored); }
 }
