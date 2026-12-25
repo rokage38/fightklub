@@ -9,6 +9,12 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec 
 export const CODE = /^[A-HJKMNP-Z2-9]{10}$/, code = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => LETTERS[b % LETTERS.length]).join('');
 export const word = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
 
+/* something kept on the relay for a while: the name to keep it under, and how to shut and open it. All from a code only the players have */
+export async function lockbox(code) {
+  const S = crypto.subtle, name = Array.from(new Uint8Array(await S.digest('SHA-256', enc.encode('box ' + code))).subarray(0, 14), b => b.toString(16).padStart(2, '0')).join(''), key = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(name), iterations: 60000 }, await S.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return { name, shut: async t => { const iv = crypto.getRandomValues(new Uint8Array(12)); return btoa(String.fromCharCode(...iv, ...new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(t))))); }, open: async t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return dec.decode(await S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))); } };
+}
+
 /* ---- one server: just enough MQTT 3.1.1 to listen to one topic and send to another ---- */
 const text = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 function packet(kind, ...parts) { const n = parts.reduce((a, p) => a + p.length, 0), head = [kind]; let v = n; do { const b = v & 127; v >>= 7; head.push(v ? b | 128 : b); } while (v); const out = new Uint8Array(head.length + n); out.set(head); let at = head.length; for (const p of parts) { out.set(p, at); at += p.length; } return out; }
