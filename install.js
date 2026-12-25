@@ -1,0 +1,66 @@
+/* The game as an app: saving its files (sw.js), coming on to a new build, and the way on to the home screen. Added to the page by tools/app.py when the game is published, so a copy opened any other way runs without it. */
+const GAME = document.title, KEEP = 'app:' + location.pathname, body = document.body, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
+const build = document.querySelector('meta[name=build]')?.content, inApp = navigator.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+const mem = { get: k => { try { return sessionStorage[k]; } catch { } }, set: (k, v) => { try { sessionStorage[k] = v; } catch { } } };
+body.classList.toggle('inapp', inApp); performance.setResourceTimingBufferSize?.(2000);
+
+/* ---- a line of news over the menus ---- */
+const note = el('button', '', ''); note.id = 'note'; note.hidden = true; body.append(note); let noteT;
+function say(text, act, ms) { clearTimeout(noteT); note.textContent = text; note.onclick = act || (() => { note.hidden = true; }); note.hidden = false; if (ms) noteT = setTimeout(() => { note.hidden = true; }, ms); }
+
+/* ---- new builds ----
+   Opening the game always gets the newest one. This is for a game left open: it starts again by itself on the title and when the phone is picked up on a menu, offers it on the other menus, and never touches a fight */
+const at = () => body.classList.contains('play') || body.classList.contains('film') ? 'fight' : body.dataset.at || 'loading', menu = () => ['title', 'pick', 'map'].includes(at());
+let looked = 0, fresh = null;
+function again(id) { if (mem.get(KEEP) === id) return false; mem.set(KEEP, id); location.reload(); return true; }      // once for each build, so it can't go round and round
+async function look(auto, soon) {
+  if (!build || !soon && Date.now() - looked < 20000) return; looked = Date.now();
+  try { const r = await fetch('build.json', { cache: 'no-store' }); if (!r.ok) return; const b = await r.json(); fresh = b.id && b.id !== build ? b.id : null; } catch { return; }
+  if (!fresh || !menu() || (auto || at() === 'title') && again(fresh)) return; say('NEW VERSION. TAP TO UPDATE', () => location.reload());
+}
+new MutationObserver(() => { if (menu()) look(false); else note.hidden = true; }).observe(body, { attributes: true, attributeFilter: ['data-at', 'class'] });
+let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (menu()) look(Date.now() - left > 60000, true); });
+
+/* ---- saving ---- */
+if (build && 'serviceWorker' in navigator) (async () => {
+  const sw = navigator.serviceWorker; let told = 0;
+  const send = () => sw.controller?.postMessage({ game: { build, used: performance.getEntriesByType('resource').map(r => r.name) } });
+  sw.addEventListener('message', e => {
+    const m = e.data?.game; if (m === 'saved' && !told++) send();      // and again, for whatever was loading while the first lot was being saved
+    if (m === 'missing' && menu()) say('NO INTERNET, AND THAT FIGHTER ISN\'T SAVED HERE YET', null, 5000);
+    if (m === 'old') look(true, true);
+  });
+  try { await sw.register('sw.js', { updateViaCache: 'none' }); await sw.ready; if (!sw.controller) await new Promise(r => sw.addEventListener('controllerchange', r, { once: true })); } catch (e) { console.warn('Not saved for offline:', e); return; }
+  while (!body.dataset.at || document.getElementById('load')) await new Promise(r => setTimeout(r, 500)); send();
+  if (inApp) navigator.storage?.persist?.().catch(() => {});
+})();
+
+/* ---- on to the home screen ----
+   On a phone this comes up by itself once, on the first visit, and stays behind a button on the title after that. Android hands over its own question, so there it is one press. An iPhone has none, so it gets the steps.
+   Inside a chat app's own browser neither works, and the way on is out to Safari or Chrome first */
+const UA = navigator.userAgent, ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, ios = /iPhone|iPad|iPod/.test(UA) || ipad, android = /Android/.test(UA), phone = ios || android;
+const boxed = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|musical_ly|TikTok|BytedanceWebview|Twitter|Line\/|LinkedInApp|GSA\//.test(UA) || /; wv\)/.test(UA) || /iPhone|iPad|iPod/.test(UA) && !/Safari\//.test(UA), browser = ios ? 'Safari' : 'Chrome';
+const seen = { get: () => { try { return localStorage[KEEP]; } catch { } }, set: () => { try { localStorage[KEEP] = '1'; } catch { } } };
+const DOTS = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" role="img" aria-label="three dots"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></svg>', UPDOTS = DOTS.replace('<svg', '<svg style="transform:rotate(90deg)"');
+const SHARE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" role="img" aria-label="Share"><path d="M8 9H5v12h14V9h-3M12 15V2.5M7.5 6.5 12 2l4.5 4.5"/></svg>';
+let ask = null;
+const get = el('button', '', 'GET THE APP'); get.id = 'getapp'; get.hidden = !phone || inApp;
+const how = el('div', 'over'); how.id = 'how'; how.hidden = true; how.setAttribute('role', 'dialog'); how.setAttribute('aria-label', `Put ${GAME} on your phone`); body.append(get, how);
+const steps = () => boxed ? [`Tap ${ios ? DOTS : UPDOTS} or the menu at the edge of this screen`, `Tap <b>Open in ${browser}</b><small>It may say Open in browser.</small>`, `Then add it to your home screen from there`]
+  : ios ? [`Tap Share ${SHARE}<small>Not showing? Tap ${DOTS} first.</small>`, 'Tap <b>Add to Home Screen</b><small>Scroll down to find it. Not there? Open this page in Safari.</small>', `Tap <b>Add</b>, then open ${GAME} from its icon`]
+  : [`Tap ${UPDOTS} in your browser`, 'Tap <b>Add to Home screen</b><small>It may say Install app.</small>', `Open ${GAME} from its icon`];
+function fill() {
+  how.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="112" height="112"><div><h2>${boxed ? `OPEN IT IN ${browser.toUpperCase()}` : `PUT IT ON YOUR ${phone ? 'PHONE' : 'COMPUTER'}`}</h2><p>${boxed ? 'You are inside another app. Get out of it to play full screen.' : 'Full screen, faster to open, and no browser in the way.'}</p></div></div>${ask ? '' : `<ol>${steps().map(s => `<li><div>${s}</div></li>`).join('')}</ol>`}<div class="row">${ask ? '<button class="go1" data-do="add">ADD THE GAME</button>' : boxed ? '<button class="go1" data-do="copy">COPY THE LINK</button>' : ''}<button class="opt" data-do="shut">${ask || boxed ? 'Play here instead' : 'Close and play here'}</button></div>`;
+}
+function open() { fill(); how.hidden = false; seen.set(); how.querySelector('.row button').focus({ preventScroll: true }); }
+const shut = () => { how.hidden = true; };
+async function add() { const a = ask; ask = null; if (!a) return; a.prompt(); const { outcome } = await a.userChoice; shut(); if (outcome === 'accepted') get.hidden = true; }
+how.onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; if (b.dataset.do === 'add') add(); else if (b.dataset.do === 'shut') shut();
+  else { try { await navigator.clipboard.writeText(location.origin + location.pathname); b.textContent = 'COPIED'; } catch { b.outerHTML = `<b class="link">${location.host}</b>`; } }
+};
+get.onclick = () => ask && !phone ? add() : open();
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; get.hidden = inApp; if (!how.hidden) fill(); }); addEventListener('appinstalled', () => { ask = null; get.hidden = true; shut(); });
+/* the title starts the game on any key: not while this is up */
+addEventListener('keydown', e => { if (how.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') shut(); }, true);
+if (phone && !inApp && !seen.get()) (async () => { while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (at() === 'title') open(); })();
