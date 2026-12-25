@@ -6,7 +6,7 @@ import { of } from './cast.js';
 const CLIPS = { beat: 1, bed: 1, bell: 1, bigswing: 3, block: 4, boom: 2, chain: 2, cheer: 3, clang: 1, clatter: 2, draw: 1, drone: 1, grab: 3, heavy: 6, hey: 4, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, parry: 2, plate: 3, rail: 2, scratch: 2, slam: 4, step: 6, swing: 4, thud: 4, ui: 1 };
 /* what somebody says, and when: voice in world/fighters, { start, power, grab, special, end }, each a list of files in snd/ */
 const LINES = of('voice'), said = {}, talk = new Set(Object.values(LINES).filter(Boolean).flatMap(v => Object.values(v).flat())); let quiet = 0;
-let dead = false, ac, sfx, room, tune, dip, crowd, on = true, main; const raw = {}, clip = {}, bank = {}, lastTake = {}, lastAt = {}; let crowdAt = -9;
+let dead = false, ac, crowd2, hits, mouth, under, sfx, room, tune, dip, crowd, on = true, main; const raw = {}, clip = {}, bank = {}, lastTake = {}, lastAt = {}; let crowdAt = -9;
 const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });   // timers crawl in a background tab, this does not
 /* loads the recorded sounds and builds the echo while the game loads. A sound that will not load stays silent. */
 export async function prepare() {
@@ -48,8 +48,8 @@ function open() {
   if (dead) return; if (ac) { ac.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C();
   const lim = ac.createDynamicsCompressor(); Object.assign(lim.threshold, { value: -4 }); lim.ratio.value = 8; lim.knee.value = 6; lim.attack.value = .002; lim.release.value = .12; main = gain(on ? .8 : 0, ac.destination); lim.connect(main);
   Object.assign(bank, clip); for (const k in raw) bank[k] = raw[k].map(ch => { const b = ac.createBuffer(ch.length, ch[0].length, SR); ch.forEach((c, i) => b.copyToChannel(c, i)); return b; });
-  sfx = gain(1, lim); const cv = ac.createConvolver(); cv.buffer = echo(raw.street[0]); cv.connect(gain(.55, lim)); room = gain(1, cv);
-  dip = gain(1, lim); tune = gain(1, dip); crowd = gain(.0, lim); murmur(); crowd.connect(gain(.35, room));
+  hits = gain(1, lim); sfx = gain(1, hits); mouth = gain(1, lim); const cv = ac.createConvolver(); cv.buffer = echo(raw.street[0]); cv.connect(gain(.55, lim)); room = gain(1, cv);
+  dip = gain(1, lim); under = gain(1, dip); tune = gain(1, under); crowd2 = gain(1, lim); crowd = gain(.0, crowd2); murmur(); crowd.connect(gain(.35, room));
  
 }
 export function hype(h) { if (ac) crowd.gain.setTargetAtTime(.07 + h * .16, ac.currentTime, .4); }
@@ -69,9 +69,11 @@ export function play(k, p = 1, x = 0, wait = 0) {
 }
 /* one of his lines, unless somebody is still talking. The music steps back while he says it */
 export const speaks = (id, when) => LINES[id]?.[when]?.length || 0;
-export function voice(id, when, x = 0) {
-  const L = LINES[id]?.[when]; if (!ac || !on || !L) return; const t = ac.currentTime, turn = L.turn = ((L.turn ?? -1) + 1) % L.length, b = said[L[turn]]; if (!b || t < quiet) return; quiet = t + b.duration;
-  const s = ac.createBufferSource(), v = gain(1.15, sfx), w = gain(.12, room); s.buffer = b; s.connect(v); v.connect(w); s.start(t); dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(.5, t, .03); dip.gain.setTargetAtTime(1, t + b.duration, .2);
+export function voice(id, when, wait = .14) {
+  const L = LINES[id]?.[when]; if (!ac || !on || !L) return; const t = ac.currentTime, turn = L.turn = ((L.turn ?? -1) + 1) % L.length, b = said[L[turn]]; if (!b || t < quiet) return; 
+  /* he starts just after the bang that goes with it. While he talks the music drops well back and the hits a little, each on a tap of its own, so a punch in the middle of it doesn't bring them up again */
+  const s = ac.createBufferSource(), at = t + wait, end = at + b.duration, w = gain(.1, room); s.buffer = b; s.connect(mouth); s.connect(w); s.start(at); quiet = end + .15;
+  for (const [g, to] of [[under, .42], [hits, .7], [crowd2, .6]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(to, at - .02, .035); g.gain.setTargetAtTime(1, end - .08, .16); }
 }
 /* for tests: listen to what is really coming out */
 export const tap = () => { const a = ac.createAnalyser(); a.fftSize = 2048; main.connect(a); return [a, ac]; };

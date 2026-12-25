@@ -27,7 +27,7 @@ export class Film {
     if (this.t >= F.len) { this.t = F.len - .01; this.done = true; this.after = 0; } return Math.max(.25, s.rate);
   }
   ev([, e, q = 0, y = 1]) {
-    if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end', this.x); return; }
+    if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end'); return; }
     const { fx, snd, say, Z, flash } = this.k, x = this.at(q), z = Z + .14, dir = this.d * Math.PI / 2;
     if (e === 'hit') { snd.play('light', 1, x); fx.burst('light', x, y, z, 1, dir); this.shake = .03; }
     else if (e === 'jab') { this.side = !this.side; snd.play('light', this.side ? 1.12 : .98, x); fx.burst('light', x, y + (this.side ? .04 : -.03), z, 1, dir); this.shake = .035; this.hold = 1.5; }
