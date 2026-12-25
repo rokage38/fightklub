@@ -16,6 +16,7 @@ export default {
     keys: [[14, .86, 1.36, 'hang', 'collar', 0], [18, 1.05, 1.34, 'hang', 'collar', 0], [20, 1.2, 1.24, 'hang', 'collar', -8], [22, 1.32, .85, 'curl', 'waist', -10], [25, 1.4, .42, 'curl', 'waist', -25], [27, 2.0, .36, 'flat', 'collar', -8], [28, 2.08, .256, 'flat', 'collar', 0], [90, 2.08, .256, 'flat', 'collar', 0]],
     pics: Array.from({ length: 38 }, (_, i) => 10 + i * 2)
   },
+  bent: ['down', 0],
   kneel: 19,
   /* he laughs, the lights go, and they come back on in a padded cell: Yas in a straitjacket, and the other one locked in there with him. A headbutt, then he bursts out of it and does the rest with the sleeves. art/yas-fin: jacket. The cell is engine/cell.js, 40 up */
   ending: {

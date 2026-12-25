@@ -21,6 +21,7 @@ export default {
     over: [[10, 42, [[.22, 1.4, .55, 1.56, .1]]]],
     pics: [6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 46, 50, 52, 54, 56, 58, 60, 62, 64, 66]
   },
+  bent: ['down', 0],
   kneel: 24,
   /* his arms turn into weapons, he takes his time, and one punch sends them through the sky and seven days. They come down where they left, next week. art/ahmz-fin: arms */
   ending: {

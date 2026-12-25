@@ -28,6 +28,8 @@ export const LONG = { HURT: .41, FILL: .6 };
 const PUSH = .1;                // the most two people standing in each other move apart in a tick, so nobody jumps
 /* he takes hold of the blow and throws them with it, instead of only turning it aside. cost: seconds of his power for each one he catches without guarding */
 const CATCH = of('catch');
+/* how he looks doubled over: [move, picture]. Without it, as he does at the start of a fall */
+const BENT = of('bent');
 const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land', 'point', 'daze']);
 const FLY = 40, HOP = 1, OVER = .5;      // a jump: how long, how high, and how far off the ground he clears a man standing there
 const seg = (m, a, b) => m.f.slice(Math.max(0, a), b + 1);
@@ -37,15 +39,15 @@ export const NAMES = of('name');
    back: once, his health goes back to what it was this many seconds ago (at least and at most so much), and the other man is set back a step */
 export const POWERS = of('power');
 export class Sim {
-  constructor(art, seed = 5, ids = Object.keys(NAMES).slice(0, 2)) { this.art = art; this.fin = [false, false]; for (const id of new Set(ids)) { this.fill(art[id].moves, art[id]); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); }   // from the feet to the fist, and on to the other man's face
+  constructor(art, seed = 5, ids = Object.keys(NAMES).slice(0, 2)) { this.art = art; this.fin = [false, false]; for (const id of new Set(ids)) { this.fill(art[id].moves, art[id], id); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); }   // from the feet to the fist, and on to the other man's face
     this.free = 0; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.f = ids.map((id, i) => ({ id, i, d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 })); }
   /* moves nobody has drawn for him yet, put together from pictures he has */
-  fill(M, art) {
+  fill(M, art, id) {
     const k = M.kick, h = k.hit[0], c = M.crouch, low = c.f[c.hold], still = n => Array(n).fill(0);
     if (!M.air) { const f = [low, k.f[h - 3], k.f[h - 2], k.f[h - 2], k.f[h - 3], low]; M.air = { f, r: still(6), fps: 12 }; }
     if (!M.airkick) { const f = seg(k, h - 2, k.hit[1] + 2); M.airkick = { f, r: still(f.length), fps: 18, hit: [2, 2 + k.hit[1] - h], chain: f.length, y: 1.15, dmg: 9, tip: k.tip, far: k.far }; }
     /* doubled over: folding up as he does at the start of a fall, and back out of it. sink: he hangs a little off the ground in those, so he is let down by as much */
-    if (!M.bent) { const d = M.down.f, at = Math.max(1, d.indexOf(art.grip?.drag.f)), b = M.hit.f, k = [at, at, at + 1, at + 1, at, at, at - 1, at - 1].map(q => d[q]), f = [...k, b.at(-3), b.at(-2), b.at(-1)]; M.bent = { ...M.hit, f, r: still(f.length), sink: f.map((q, n) => n < k.length ? Math.max(0, -(art.spots[q][6] + art.spots[q][4]) / art.ppm) : 0) }; }
+    if (!M.bent) { const d = M.down.f, own = BENT[id], at = Math.max(1, d.indexOf(art.grip?.drag.f)), b = M.hit.f, k = own ? Array(8).fill(M[own[0]].f[own[1]]) : [at, at, at + 1, at + 1, at, at, at - 1, at - 1].map(q => d[q]), f = [...k, b.at(-3), b.at(-2), b.at(-1)]; M.bent = { ...M.hit, f, r: still(f.length), sink: f.map((q, n) => n < k.length ? Math.max(0, -(art.spots[q][6] + art.spots[q][4]) / art.ppm) : 0) }; }
     if (!M.roll) M.roll = { f: [low], r: [0], fps: 1 };
     if (!M.land) M.land = { f: [low, c.f[Math.max(0, c.hold - 1)], c.f[0]], r: still(3), fps: 20 };
   }
