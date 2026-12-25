@@ -65,5 +65,6 @@ get.onclick = open;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; get.hidden = inApp; if (!how.hidden) fill(); else if (!phone) first(); }); addEventListener('appinstalled', () => { ask = null; get.hidden = true; shut(); });
 /* the title starts the game on any key: not while this is up */
 addEventListener('keydown', e => { if (how.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') shut(); }, true);
-async function first() { if (inApp || seen.get()) return; while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (at() === 'title' && how.hidden) open(); }
+const invited = new URLSearchParams(location.search).has('room');      // somebody is waiting for this one: straight in, nothing in the way
+async function first() { if (inApp || invited || seen.get()) return; while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (at() === 'title' && how.hidden) open(); }
 if (phone || dock) first();
