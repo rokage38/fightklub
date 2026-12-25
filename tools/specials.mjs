@@ -7,7 +7,7 @@ const hurts = {};
 for (const a of ids) for (const b of ids) {
   if (a === b) continue; const full = SPECIAL[a].by.length;
   for (const side of [0, 1]) for (const gap of [1, 1.9]) {
-    const who = `${a} on ${b}, ${gap} apart, side ${side}: `, G = start(a, b, gap, side), go = t => t === 3 ? { S: 1, x: G.f.d } : {}, H = play(G, 420, go), hits = H.filter(e => e.k === 'hit' || e.k === 'slam').length, hurt = (100 - G.g.hp) / LONG.HURT / (MIGHT[a] || 1);     // as the moves say it, whatever LONG and might make of it
+    const who = `${a} on ${b}, ${gap} apart, side ${side}: `, G = start(a, b, gap, side), go = t => t === 3 ? { X: 1 } : {}, H = play(G, 420, go), hits = H.filter(e => e.k === 'hit' || e.k === 'slam').length, hurt = (100 - G.g.hp) / LONG.HURT / (MIGHT[a] || 1);     // as the moves say it, whatever LONG and might make of it
     must(H.some(e => e.k === 'special'), who + 'it must start'); must(hits >= full, who + `all of it must land (${hits} of ${full})`); must(G.f.mv === 'idle' && !G.f.sp, who + 'and be over: ' + G.f.mv); must(hurt > 17 && hurt < 34, who + 'hurt ' + hurt.toFixed(1)); must(G.f.pw < 45, who + 'the meter is spent ' + G.f.pw); (hurts[a] ||= []).push([hurt, H.findLast(e => e.k === 'hit' || e.k === 'slam')?.t]);
     const L = start(a, b, gap, side); L.g.hp = 8; play(L, 420, go); must(L.g.hp >= 1 && L.s.phase === 'fight', who + 'it must not end the round');
     const B = start(a, b, gap, side), I = play(B, 420, go, () => ({ block: 1 })); must(B.g.hp > 80, who + `a guard must stop it (${B.g.hp.toFixed(1)})`); must(B.f.mv === 'idle', who + 'blocked, and back on his feet');

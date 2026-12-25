@@ -86,10 +86,11 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
 
 Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round lasts and who wins how often. `LONG` in `engine/sim.js` sets the length.
 
-## The test version
+## Grabs, a full meter and the finisher
 
-The same address with `?next` on the end has the new grabs, Power and finisher, and the Royal Rumble. Everywhere else they are off (`sim.plus` is 0) and the rules are the ones above. It has its own lobby, so nobody on it meets somebody playing by the other rules.
+All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. PRACTICE on the title has a short lesson for each.
 
+- A full meter has two buttons. POWER (I) powers up, throws harder and breaks out. SPECIAL (O) is only ever the special. In `sim.js` they are `S` and `X`, and neither looks at which way he is pointed.
 - `engine/call.js`: the finisher, a code of arrows. Each fighter's is `call` in `world/fighters/`, out of U D L R.
 - `engine/grabs.js`: throws by direction. Their names are `grabs` in `world/fighters/`.
 - `engine/beam.js`: the light from the sky.

@@ -2,7 +2,7 @@
    node tools/many.mjs [how many]. With a second kind of browser engine to hand, run it there too and compare the last line */
 import { readFileSync } from 'node:fs';
 import { Rumble, Rumbler } from '../engine/rumble.js';
-import { Host, Guest } from '../engine/many.js';
+import { Host, Guest, open } from '../engine/many.js';
 import { keep, mark } from '../engine/net.js';
 import { NAMES } from '../engine/sim.js';
 const N = +process.argv[2] || 10, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
@@ -20,7 +20,7 @@ for (let k = 0; k < N; k++) {
     H.step(() => hands(H.sim, 0)); if (H.sim.phase === 'over') end++;
     for (const q of G) { const arrive = (w, f) => { for (let j = w.length - 1; j >= 0; j--) if (w[j][0] <= now) { const [[, b]] = w.splice(j, 1); f(b); } }; arrive(q.up, b => H.take(q.i, b)); arrive(q.down, b => q.g.take(b)); if (q.off()) continue; q.acc += q.g.rate * (1 + q.i * .0007); while (q.acc >= 1) { q.acc--; if (!q.g.step(() => hands(q.g.sim, q.i))) { q.acc = 0; break; } } }
   }
-  const T = Math.floor((Math.min(...G.map(q => q.g.sure)) - 1) / 1), all0 = G.map(q => mark(q.g.old[T] || {f: []})), fresh = make(); for (let t = 0; t < T; t++) { fresh.step(Array.from(H.log[t], b => ({ x: b & 1 ? 1 : b & 2 ? -1 : 0, y: b & 4 ? 1 : b & 8 ? -1 : 0, block: b & 16 ? 1 : 0, L: b & 32 ? 1 : 0, H: b & 64 ? 1 : 0, G: b & 128 ? 1 : 0, S: b & 256 ? 1 : 0, T: b & 512 ? 1 : 0 }))); fresh.ev = []; } const real = mark(keep(fresh));
+  const T = Math.floor((Math.min(...G.map(q => q.g.sure)) - 1) / 1), all0 = G.map(q => mark(q.g.old[T] || {f: []})), fresh = make(); for (let t = 0; t < T; t++) { fresh.step(Array.from(H.log[t], open)); fresh.ev = []; } const real = mark(keep(fresh));
   const ok = H.sim.phase === 'over' && all0.every(m => m === real) && G.every(q => !q.g.split && heard[q.i].includes('over')); if (!ok) { bad++; console.log('FAILED', k, H.sim.phase, T, real, all0, G.map(q => [q.g.split, q.g.t, q.g.got, q.g.sure, heard[q.i].includes('over')])); } all = Math.imul(all ^ real, 16777619) >>> 0;
   console.log(`${men} players, ${(H.t / 60).toFixed(0)} s:`, G.map(q => `${LINES[(q.i - 1 + k) % LINES.length][0]} ms late: went back ${q.g.stats.undone}, ${q.g.stats.deepest} at most, stood still ${(q.g.stats.waits / 60).toFixed(1)} s, own buttons ${q.g.delay}`).join(' | '));
 }
