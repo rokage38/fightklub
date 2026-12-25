@@ -6,7 +6,7 @@ import { NONE } from './sim.js';
 
 export const MOST = 9, AHEAD = 18;      // how many steps the fight may run on without hearing from him
 const KEEP = 64, SAME = 60, NEUTRAL = 0;      // SAME: how often both compare notes
-const BITS = ['block', 'L', 'H', 'G', 'S'];
+const BITS = ['block', 'L', 'H', 'G', 'S', 'X'];
 export const pack = u => (u.x > .2 ? 1 : u.x < -.2 ? 2 : 0) | (u.y > .3 ? 4 : u.y < -.3 ? 8 : 0) | BITS.reduce((a, k, i) => a | (u[k] ? 16 << i : 0), 0);
 export const unpack = b => { const u = NONE(); u.x = b & 1 ? 1 : b & 2 ? -1 : 0; u.y = b & 4 ? 1 : b & 8 ? -1 : 0; BITS.forEach((k, i) => { u[k] = b & 16 << i ? 1 : 0; }); return u; };
 const HELD = 31;      // what somebody goes on holding: a direction and the guard. A punch is one step long

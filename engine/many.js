@@ -3,7 +3,7 @@
    Somebody whose line is slow is only late themselves. Somebody who has gone quiet is played by the computer until they are back, and then all the rows they missed are played through in one go.
    No page and no connection in here, so it also runs in Node (tools/many.mjs). */
 import { keep, mark, pack, unpack, Session } from './net.js';
-const HELD = 31, SWAP = 512, LOST = 2500, AHEAD = 24, LEAD = 17, EVERY = 60, HEAD = 20, ROOM = 1080;
+const HELD = 31, SWAP = 1024, LOST = 2500, AHEAD = 24, LEAD = 17, EVERY = 60, HEAD = 20, ROOM = 1080;
 export const shut = u => pack(u) | (u.T ? SWAP : 0), open = b => { const u = unpack(b); u.T = b & SWAP ? 1 : 0; return u; };
 const row = (d, at, n) => { const r = new Uint16Array(n); for (let i = 0; i < n; i++) r[i] = d.getUint16(at + i * 2); return r; };
 
@@ -31,7 +31,7 @@ export class Host {
   take(i, b) {
     const g = this.seats.get(i), d = new DataView(b); if (!g || b.byteLength < 11 || d.getUint8(0) !== 1 || d.getUint8(1) !== (this.n & 255)) return; const from = d.getUint32(6), n = d.getUint8(10); if (b.byteLength !== 11 + n * 2) return; g.heard = this.now(); g.ack = Math.min(this.t, Math.max(g.ack, d.getUint32(2)));
     /* too late for the step it was meant for: a punch still counts, in the next one */
-    for (let k = Math.max(0, g.have - from); k < n; k++) { const q = from + k, v = d.getUint16(11 + k * 2) & 1023; if (q < this.t) { g.owe |= v & ~HELD; g.last = v; } else if (q < this.t + 200) g.in.set(q, v); g.have = q + 1; }
+    for (let k = Math.max(0, g.have - from); k < n; k++) { const q = from + k, v = d.getUint16(11 + k * 2) & 2047; if (q < this.t) { g.owe |= v & ~HELD; g.last = v; } else if (q < this.t + 200) g.in.set(q, v); g.have = q + 1; }
   }
 }
 
