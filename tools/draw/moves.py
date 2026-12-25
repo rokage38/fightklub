@@ -169,6 +169,12 @@ MOVES = {
   'wait': dict(clip='d', list=two(0, 70), fps=24),      # one finger 5 to 14, stay there 16 to 22, off he goes from 27
   'light': dict(clip='e', list=[20, 24, 26, 28, 42, 44, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120], fps=24),      # smokes 1, hand on the fuse 6 to 9, fingers in his ears 12 to 19, smokes 21 on
  }},
+ 'scribz-fin': {'clips': {'d': dict(dir='scribzD', **SCRS), 'e': dict(dir='scribzE', **SCRS)}, 'moves': {
+  'sway': dict(clip='d', list=[4, 8, 12, 16, *two(20, 52), 56, 64, 72, 80], fps=24),      # leans back 6 to 8, ducks 10 to 14, right back 18, stops dead from 20
+  'mad': dict(clip='d', list=[84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 97, 98, 99, 100, 102, 103, 104, 105, 107, 108, 109, 110, 111, 112, 114, 116, 118], fps=24),      # elbow 3, palm 7, elbow 12, elbow 17, palm 21
+  'cup': dict(clip='e', list=[3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 38, 42, 44, 46], fps=24),      # drinks 5 to 9, flicks it away 11
+  'butt': dict(clip='e', list=[48, 50, 51, 52, 53, 55, 56, 57, 58, 60, 62, 64, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96], fps=24),      # rears back 0 to 3, head in from 5, puts his hat straight 15 to 19
+ }},
  'scribz': {'clips': {'a': dict(dir='scribzA', **SCR), 'b': dict(dir='scribzB', **SCR), 'c': dict(dir='scribzC', **SCR), 'f': dict(dir='scribzF', **SCRS), 'g': dict(dir='scribzG', **SCRS), 't': dict(dir='scribzT', **SCRS), 's': dict(dir='scribzC', **{**SCR, 'x': SCR['x'] + 600, 'ground': 1003 + 300})}, 'moves': {
   'idle': dict(clip='a', list=two(0, 32), loop=1, fps=20, soften=22),                                                     # never quite still
   'walk': dict(clip='b', list=two(16, 38), drift=364, fps=26, **WALK),
