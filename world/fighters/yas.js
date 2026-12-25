@@ -1,0 +1,43 @@
+/* Yas, the maniac. Drawn, see art/yas.json. The smallest of them and the last one you want to be locked in with: headbutts, flying knees, and he laughs while he does it. */
+export default {
+  id: 'yas', name: 'YAS', role: 'THE MANIAC', tall: 1.632, stats: [5, 4, 2],
+  weight: .9, mass: .82, might: .8,
+  /* light blows don't stop him any more, but every one of them hurts him more */
+  power: { name: 'UNHINGED', secs: 7, armour: 1, soft: 1.15, speed: 1.25, dmg: 1.08, colour: '#a97dff', pose: 'roar' },
+  special: { name: 'NO OFF SWITCH', by: [['jab', { dmg: 2, rate: 1.3 }], ['hook', { dmg: 2, rate: 1.4 }], ['low', { dmg: 2, rate: 1.4 }], ['knee', { dmg: 2, rate: 1.4 }], ['cross', { dmg: 2, rate: 1.5 }], ['hook', { dmg: 2, rate: 1.5 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },
+  code: 'HLLHL',
+  combos: {
+    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'SCREW LOOSE' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'LOST THE PLOT' }], 'L dL': ['low'], 'L dL H': ['knee', { end: 'launch', name: 'OFF HIS HEAD' }],
+    'fL L': ['hook'], 'fL L H': ['upper', { end: 'launch', name: 'NO CHILL' }], 'L L fH': ['lunge', { end: 'push', name: 'HEAD FIRST' }], 'dL H': ['upper', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'PERSONAL SPACE' }],
+  },
+  /* jumps on them, rides them down, and three to the face before he hops off */
+  toss: {
+    start: 10, end: 84, pace: [[10, 1], [18, .8], [30, 1], [60, 1.4]], ev: [[20, 'grab'], [28, 'thud'], [40, 'kick'], [48, 'kick'], [57, 'slam']], free: [66, 99], behind: [[17, 99]],
+    keys: [[14, .86, 1.36, 'hang', 'collar', 0], [18, 1.05, 1.34, 'hang', 'collar', 0], [20, 1.2, 1.24, 'hang', 'collar', -8], [22, 1.32, .85, 'curl', 'waist', -10], [25, 1.4, .42, 'curl', 'waist', -25], [27, 2.0, .36, 'flat', 'collar', -8], [28, 2.08, .256, 'flat', 'collar', 0], [90, 2.08, .256, 'flat', 'collar', 0]],
+    pics: Array.from({ length: 38 }, (_, i) => 10 + i * 2)
+  },
+  kneel: 19,
+  /* he laughs, the lights go, and they come back on in a padded cell: Yas in a straitjacket, and the other one locked in there with him. A headbutt, then he bursts out of it and does the rest with the sleeves. art/yas-fin: jacket. The cell is engine/cell.js, 40 up */
+  ending: {
+    name: 'SECTIONED', len: 620, art: 'yas-fin', pivot: .85,
+    cell: { from: 78, to: 474, lamp: [[78, 0], [100, 0], [101, .8], [104, .1], [108, .1], [109, 1], [206, 1], [207, .15], [210, 1], [262, 1], [264, .3], [268, .9], [300, .9], [302, .25], [306, .85], [330, .5], [332, 1.7], [346, 1.1], [458, 1.1], [460, .2], [463, .8], [465, 0], [474, 0]], sway: [[78, .1], [212, .12], [240, .22], [330, .12], [334, .5], [474, .4]] },
+    a: [[0, 'idle', 0, 1], [8, 'roar', 0, 1], [78, 'jacket', 0, .45], [134, 'jacket', 2, .5], [150, 'jacket', 12, .5], [206, 'jacket', 23, .62], [218, 'jacket', 26, 0], [240, 'jacket', 28, .28], [332, 'jacket', 39, .3], [366, 'jacket', 43, .55], [416, 'jacket', 54, .1], [440, 'jacket', 56, .5], [474, 'jacket', 62, .3], [540, 'jacket', 70, 0]],
+    v: [[0, 'daze', 0, 1], [218, 'hit', 1, .2], [250, 'daze', 0, .7], [371, 'hit', 1, .3], [389, 'hit', 1, .3], [398, 'hit', 1, .3], [416, 'down', 1, .55], [434, 'down', 5, .42], [446, 'down', 'land', .8], [474, 'down', 'lie', 0]],
+    ax: [[0, 0, 0], [77, 0, 0], [78, 0, 40], [473.9, 0, 40], [474, 0, 0], [620, 0, 0]],
+    vx: [[0, 1.2, 0], [77, 1.2, 0], [78, 2.3, 40], [205, 2.3, 40], [206, .98, 40], [218, .98, 40], [232, 1.3, 40], [330, 1.35, 40], [346, 1.5, 40], [371, 1.5, 40], [416, 1.6, 40], [424, 2.0, 40.45], [434, 2.6, 40.5], [446, 2.75, 40], [473.9, 2.75, 40], [474, 1.35, 0], [620, 1.35, 0]],
+    ev: [[14, 'hey', 0], [40, 'cheer', 0], [72, 'lamp', 0], [77, 'out', 0], [92, 'iron', 1], [101, 'lamp', 1], [109, 'lamp', 1], [112, 'chain', 0], [118, 'say', "YOU'RE LOCKED IN WITH HIM"], [150, 'hey', 0], [207, 'lamp', 1], [212, 'swoosh', 0], [218, 'kick', .8, 41.45], [250, 'beat'], [264, 'chain', 0], [280, 'beat'], [302, 'chain', 0], [308, 'beat'], [322, 'chain', 0], [332, 'blast', .1, 41.2], [336, 'crack', 1.2], [350, 'hey', 0], [370, 'hard', 1.4, 41.4], [389, 'hard', 1.4, 41.4], [398, 'hard', 1.4, 41.4], [408, 'breath'], [416, 'kick', 1.45, 41.4], [443, 'back', 3], [460, 'lamp', 1], [465, 'lamp', 1], [474, 'cheer', 0], [500, 'hey', 0], [540, 'roar']],
+    shots: [
+      [0, .9, [.7, 1.05, 3.7, 0], [.55, 1.15, 3.1, .02], [.55, 1.05], [.4, 1.15], 36],
+      [40, .9, [.5, 1.35, 1.9, .05], [.4, 1.38, 1.5, .08], [.12, 1.35], [.1, 1.38], 36],
+      [78, .9, [1.15, 41.5, 4.7, 0], [1.15, 41.4, 4.1, 0], [1.15, 41.2], [1.15, 41.15], 42],
+      [150, .85, [.75, 41.15, 2.0, .06], [.55, 41.2, 1.45, .1], [.1, 41.35], [.12, 41.42], 36],
+      [206, .6, [.9, 41.0, 3.0, -.04], [.95, 41.05, 2.7, -.06], [.65, 41.2], [.75, 41.2], 40],
+      [244, .8, [.3, 40.7, 3.2, .03], [.2, 40.85, 2.1, .07], [.3, 41.0], [.12, 41.05], 38],
+      [330, .6, [.5, 40.6, 3.3, -.06], [.5, 40.7, 3.9, -.03], [.25, 41.25], [.45, 41.2], 44],
+      [366, .75, [1.0, 41.1, 3.4, .05], [1.15, 41.15, 3.1, .02], [.85, 41.15], [.95, 41.15], 40],
+      [412, .5, [1.3, 40.7, 3.9, -.05], [1.6, 40.8, 4.2, -.03], [1.2, 41.1], [1.7, 40.95], 42],
+      [474, .8, [.9, .55, 3.9, .04], [.5, .75, 3.2, .02], [.55, .85], [.25, .95], 38],
+      [544, .8, [.5, 1.15, 2.4, -.05], [.35, 1.25, 1.9, -.02], [.12, 1.2], [.08, 1.25], 38],
+    ],
+  },
+};
