@@ -35,6 +35,9 @@ What you can change without a drawing:
 | `ending.cell` | the frames of the finisher played in the padded cell (`engine/cell.js`, 40 up): `from`, `to`, and `lamp` (how bright) and `sway` (how far it swings) by frame. See `yas.js` |
 | `ending.props` | things in the finisher (`engine/props.js`): `ball` (`keys` are `[frame, metres ahead, height]`, gone at `to`) and `smoke` (a cigarette from `from`, lit for `flame` frames, `at` says where the mouth is in each picture; `drawn: 1` if the pictures already show one, then `at` is its burning end and only smoke is added). See `gus.js` |
 | `ending.cannon` | the van with the cannon in it (`engine/cannon.js`): where the van is, how far its door is open, where the cannon is, and when it is lit and fired, all by frame. See `bk.js` |
+| `ending.third` | somebody or something else in the finisher, out of the same drawings: `[{ from, to, behind }]`, with what it does in `c` and where it is in `cx`, like `a` and `ax`. `crew: { c: 1 }` lets its walking go round and round. See `aram.js` and `hass.js` |
+| `ending.motor` | a car that pulls up behind them (`engine/motor.js`). See `aram.js` |
+| `ending.open`, `ending.back` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `catch` | what makes a well timed guard take hold of the arm and throw them: `cost`, seconds of power each catch uses up; `hurt`, how much of an ordinary throw it is worth |
