@@ -22,6 +22,7 @@ What you can change without a drawing:
 | `stats` | speed, power, reach, out of five. Only for show |
 | `weight` | how long their blows take. 1 is the middle, higher is slower |
 | `mass` | how hard they are to knock about. 1 is the middle |
+| `might` | how much their blows take. 1 is the middle. Set it so nobody wins too often in `node tools/rounds.mjs` |
 | `power` | what a full meter does (all the kinds are listed above `POWERS` in `engine/sim.js`) |
 | `code` | the five buttons that set off their finisher: `L` punch, `H` kick, `G` throw |
 | `combos` | the presses they are known for, and what each is called |
@@ -62,9 +63,10 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
     node tools/specials.mjs
     node tools/combos.mjs
     node tools/chains.mjs
+    node tools/rounds.mjs
     node tools/smooth.mjs
 
-Each ends with PASS or FAIL.
+Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round lasts and who wins how often. `LONG` in `engine/sim.js` sets the length.
 
 ## Publishing
 
