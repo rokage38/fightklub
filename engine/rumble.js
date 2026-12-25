@@ -1,4 +1,4 @@
-/* The Royal Rumble: up to four in the arena at once, everybody for themselves, and a buzzer that sends in the next one. Only for the computer and one player so far.
+/* The Royal Rumble: up to four in the arena at once, everybody for themselves, and a buzzer that sends in the next one. With friends it runs on every device at once: many.js.
    It is the same fight as sim.js. What is different: everybody has somebody they are going for (`at`), stands nearer or further back (`z`, by itself, so that two fights don't stand in each other), and stops for a moment on their own when a blow lands instead of all together.
    Nobody is knocked out. Somebody with no health left is WEAK: the next good blow or throw sends them flying, and over the rails is out. The less health, the easier it is at the rails too. No drawing in here. */
 import { roll } from './shot.js';
@@ -9,8 +9,8 @@ const cl = (v, a, b) => v < a ? a : v > b ? b : v, sgn = v => v < 0 ? -1 : 1;
 export const MOST = 4, EVERY = 20 * 60, LINE = .36, BACK = -.62, FRONT = .5, OVER = 26, GRIP = 48, NEARLY = 1.5, PRIZE = 40, REST = 45;
 const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land']), LOOSE = new Set(['hit', 'down', 'air', 'airkick', 'roll']);
 export class Rumble extends Sim {
-  /* line: who comes in, in order. The first two start, and the first of all is the player */
-  constructor(art, seed, line) { super(art, seed, []); this.rumble = 1; this.plus = 1; this.fin = []; this.all = line.length; this.line = [...line]; this.grips = []; this.last = 0; this.enter(-1.5); this.enter(1.5); this.bell = INTRO + EVERY; }
+  /* line: who comes in, in order. start: how many of them start. people: which of them have a player */
+  constructor(art, seed, line, { start = 2, people = [0] } = {}) { super(art, seed, []); this.rumble = 1; this.plus = 1; this.fin = []; this.all = line.length; this.line = [...line]; this.people = [...people]; this.grips = []; this.last = 0; for (const x of [-1.5, 1.5, -3.2, 3.2].slice(0, start)) this.enter(x); this.bell = INTRO + EVERY; }
   men() { return this.f.filter(f => f.on); }
   /* still in it: not on the way out over the rails */
   left() { return this.f.filter(f => f.on && !f.out); }
@@ -27,7 +27,7 @@ export class Rumble extends Sim {
   /* who he goes for. The nearest, but he doesn't change his mind for nothing, and the computer leaves alone whoever has two on them already */
   aim(f, swap) {
     const L = this.left().filter(g => g !== f && !g.enter); if (!L.length) return; const now = this.foe(f), on = L.includes(now); if (swap && L.length > 1) { const near = L.filter(g => g !== now).sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x)), q = f.seen?.length ? near.find(g => !f.seen.includes(g.i)) || near[0] : near[0]; f.seen = f.seen && !f.seen.includes(q.i) && f.seen.length < L.length - 1 ? [...f.seen, q.i] : [q.i]; f.at = q.i; f.keep = 260; this.emit('aim', { i: f.i }); return; }
-    if (f.keep > 0) f.keep--; if (on && (f.keep || !FREE.has(f.mv) || f.combo && this.t - f.hitT < 50)) return; const cpu = f.i > 0, how = g => Math.abs(g.x - f.x) + .8 * Math.abs(g.z - f.z) + (g === now ? -.75 : 0) + (g.mv === 'down' ? .7 : 0) + (cpu ? L.filter(q => q !== g && q.at === g.i).length * 1.1 - (g.weak ? .8 : 0) : 0);
+    if (f.keep > 0) f.keep--; if (on && (f.keep || !FREE.has(f.mv) || f.combo && this.t - f.hitT < 50)) return; const cpu = !this.people.includes(f.i), how = g => Math.abs(g.x - f.x) + .8 * Math.abs(g.z - f.z) + (g === now ? -.75 : 0) + (g.mv === 'down' ? .7 : 0) + (cpu ? L.filter(q => q !== g && q.at === g.i).length * 1.1 - (g.weak ? .8 : 0) : 0);
     const q = L.reduce((a, g) => how(g) < how(a) ? g : a); if (q !== now) { f.at = q.i; f.dash = 0; }
   }
   /* nearer or further back: in line with whoever he is fighting, and out of everybody else's way */

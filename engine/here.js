@@ -18,7 +18,7 @@ export class Here {
     /* knocking: somebody has followed a link, and whoever sent it is in the game but not in the room */
     if (m.t === 'knock') { this.on.knock(m); return; }
     const was = p.get(m.id); p.set(m.id, { id: m.id, who: String(m.who), busy: !!m.busy, at: Date.now() }); if (!was || was.who !== m.who || was.busy !== !!m.busy) this.tell();
-    if (m.to !== this.id) return; if (m.t === 'call') this.on.call(m); else if (m.t === 'no') this.on.no(m); else if (m.t === 'drop') this.on.drop(m);
+    if (m.t[0] === 'r' && m.t !== 'ring') { this.on.rum(m); return; } if (m.to !== this.id) return; if (m.t === 'call') this.on.call(m); else if (m.t === 'no') this.on.no(m); else if (m.t === 'drop') this.on.drop(m);
   }
   sweep() { let n = 0; for (const [k, q] of this.people) if (Date.now() - q.at > GONE) { this.people.delete(k); n = 1; } if (n) this.tell(); }
   tell() { this.on.list(this.list); }
