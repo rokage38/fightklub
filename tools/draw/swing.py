@@ -8,7 +8,7 @@ from moves import MOVES
 from grips import POSE
 root = sys.argv[1]
 OTHER = {'yas': 2}      # where another picture turns at the hip better than the curled one
-TURN = {'bk': (4, 25, 62), 'scribz': (3, 30, 66)}      # in a long or thick coat there is no line at the hip to cut on, so the whole of him is turned: which picture, and how far for each
+TURN = {'bk': (4, 25, 62), 'scribz': (3, 30, 66), 'hass': (3, 30, 66)}      # in a long or thick coat there is no line at the hip to cut on, so the whole of him is turned: which picture, and how far for each
 def pic(who): return MOVES[who]['moves']['down']['list'][OTHER.get(who, POSE[who]['curl'])]
 def of(who): return MOVES[who]['clips'][MOVES[who]['moves']['down']['clip']]['dir']
 def load(who): im = Image.open(f"{root}/{of(who)}/f{pic(who):04d}.png").convert('RGBA'); return im
