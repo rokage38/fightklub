@@ -73,7 +73,7 @@ let busy = false; async function begin() {
   try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)';
 }
 const tuneOf = () => here().music;
-function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
+function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
 /* the camera and the people who step out of its way start where they should be */
 function settle() { C.d = 0; for (let i = 0; i < 40; i++) { camera(3); crowd.update(time, .3, cam, aim); } }
 function leave(at = 'pick') { state = at; film?.stop(cam); film = null; sim = null; body.classList.remove('film', 'play', 'coding'); $('#hud').classList.remove('on'); $('#won').hidden = $('#pause').hidden = true; clearTimeout(sayT); $('#big').className = ''; both.at(0, 0, 0, false); cards.forEach(c => c.at(0, 0, 0, false)); aura.forEach(m => { m.visible = false; }); code = null; night.visible = false; for (const k in stills) stills[k].m.visible = false; snd.duck(1); snd.score('menu'); lobby.show(at); C.d = 0; }
@@ -173,8 +173,8 @@ function through(f, A, m) {
 }
 let crowdUp = 0;
 /* ---- draw ---- */
-/* between two ticks he keeps going the way he was going, so he glides on a fast screen and in slow motion */
-const glide = (a, b) => b === undefined || sim.stop > 0 || Math.abs(a - b) > .2 ? a : a + (a - b) * cl(acc, 0, 1);
+/* he is drawn on his way from the last tick to this one, never past it, so he glides on a fast screen and in slow motion and stops dead where he stops */
+const glide = (a, b) => b === undefined || Math.abs(a - b) > .6 ? a : b + (a - b) * cl(acc, 0, 1);
 /* over backwards, tucked up: his crouching picture turned round its own middle */
 const tumble = (c, f, A, x, ry) => { const q = cl((f.since + acc) / ROLL, 0, 1), a = q * Math.PI * 2, h = c.box.top * .5, flip = (A.side || 1) !== f.d, s = f.d > 0 ? 1 : -1; c.at(x + s * Math.sin(a) * h, Z, ry, true, 0, flip, Math.max(0, h - h * Math.cos(a) - Math.max(0, h - c.box.w / 2) * Math.abs(Math.sin(a))), flip ? -s * a : s * a); };
 function draw(dt) {
@@ -253,4 +253,4 @@ function full(on) {
 document.body.classList.toggle('canfull', !!can); $('#fs').onclick = () => { tried = 0; full(!isFull()); }; for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, () => { $('#fs').setAttribute('aria-pressed', !!isFull()); size(); });
 $('#mb').onclick = () => { snd.setMute(!snd.muted()); $('#mb').style.opacity = snd.muted() ? .4 : 1; }; addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); snd.sleep(true); } else snd.sleep(false); });
 document.title = GAME.name; camera(1); frame(0); gl.compile(scene, cam); $('#load').remove(); if (!still0) (function loop(ms) { requestAnimationFrame(loop); if (ms) frame(ms); })(); else last = 0;
-window.__drawn = { get sim() { return sim; }, get film() { return film; }, get state() { return state; }, get match() { return match; }, art, lobby, dress, round, frame, begin, opt, leave, gl, press, held, cam };
+window.__drawn = { get sim() { return sim; }, get film() { return film; }, get state() { return state; }, get match() { return match; }, art, lobby, dress, round, frame, begin, opt, leave, gl, press, held, cam, cards };

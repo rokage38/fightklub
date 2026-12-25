@@ -21,6 +21,7 @@ const far = f => (MASS[f.id] || 1) ** -1.5, high = f => (MASS[f.id] || 1) ** -.3
 const HEAVY = new Set(['kick', 'lunge', 'sweep', 'airkick', 'heavy']), PACE = 1.18;     // PACE: how much quicker everybody walks than he was drawn
 /* defence, all in 60ths. ESCAPE: how long he has to press throw himself once he is held, and how long if he was caught out of a blow. PARRY: how fresh a guard has to be. OPEN: how long a parried man is left standing there. LIE: how long he may stay down */
 const ESCAPE = 20, CAUGHT = 12, PARRY = 8, OPEN = 34, LIE = 45; export const ROLL = 24;
+const PUSH = .1;                // the most two people standing in each other move apart in a tick, so nobody jumps
 const FLY = 40, HOP = .56;      // a jump: how long, how high
 const seg = (m, a, b) => m.f.slice(Math.max(0, a), b + 1);
 export const NAMES = of('name');
@@ -132,7 +133,7 @@ export class Sim {
     switch (f.mv) {
       case 'toss': return;
       case 'air': case 'airkick': {
-        f.fly++; const q = f.fly / FLY; f.up = Math.max(0, HOP * 4 * q * (1 - q)); f.x += f.vx / 60;
+        f.fly++; const q = f.fly / FLY; f.up = Math.max(0, HOP * (f.drop || 1) * 4 * q * (1 - q)); f.x += f.vx / 60;
         if (f.mv === 'air') { f.p = Math.min(m.f.length - 1, q * m.f.length); if ((f.buf.L || f.buf.H) && f.fly > 7 && f.fly < FLY - 9) { f.buf.L = f.buf.H = 0; this.go(f, 'airkick'); } }
         else { f.p = Math.min(m.f.length - 1, f.p + m.fps / 60); f.since++; const i = f.p | 0; if (!f.said) { f.said = 1; this.emit('swing', { i: f.i, h: 1 }); } if (!f.landed && i >= m.hit[0] && i <= m.hit[1]) { this.strike(f, g, m); if (f.mv !== 'airkick') return; } }
         if (f.fly >= FLY && (f.mv === 'air' || f.mv === 'airkick')) { f.up = 0; this.go(f, 'land'); this.emit('land', { x: f.x }); } return;
@@ -153,7 +154,7 @@ export class Sim {
         const way = u.x * f.d;
         if (f.buf.H) { f.buf.H = 0; const M = this.art[f.id].moves; this.blow(f, way > .2 && M.lunge ? 'lunge' : way > .2 && M.burst ? 'burst' : 'kick', way > .2 ? 'fH' : 'H'); f.dash = 0; return; }
         if (f.buf.L) { f.buf.L = 0; this.blow(f, way > .2 ? 'cross' : 'jab', way > .2 ? 'fL' : 'L'); f.dash = 0; if (way > .2) f.mid = 1; else if (way < -.2) f.push = -f.d * 3.4; return; }
-        if (u.y > .3) { f.dash = 0; this.go(f, 'air'); f.fly = 0; f.vx = way > .2 ? 2.6 * f.d : way < -.2 ? -2.3 * f.d : 0; return; }
+        if (u.y > .3) { f.dash = 0; this.go(f, 'air'); f.fly = 0; f.drop = 1; f.vx = way > .2 ? 2.6 * f.d : way < -.2 ? -2.3 * f.d : 0; return; }
         if (u.y < -.3) { this.go(f, 'crouch'); f.cb = u.block; return; }
         if (u.block) { f.dash = 0; if (f.mv !== 'block') this.go(f, 'block', 1); const M = this.m(f); f.p = Math.min(M.hold, f.p + M.fps / 30); f.since++; return; }
         /* two taps the same way: a quick step in, or out of reach */
@@ -235,14 +236,14 @@ export class Sim {
     const drive = f.drive; f.drive = 0; const open = drive || W.through && H, up = g.mv === 'jolt' || g.mv === 'block' && g.p >= 1 && g.p <= this.art[g.id].moves.block.hold, down = g.mv === 'crouch' && (g.cb || g.stun);
     const guard = !open && f.sp < 2 && (up && at !== 'low' || down && at !== 'over');
     /* the guard went up just as it came in: he turns it aside, and the other man is wide open */
-    if (guard && g.fresh <= PARRY) { this.gain(g, 10); g.fresh = 99; this.go(g, down ? 'crouch' : 'idle'); if (down) g.p = this.m(g).hold; f.up = f.push = 0; this.go(f, 'hit'); const M = this.m(f); f.hr = M.f.length / (OPEN * M.fps / 60); f.push = -f.d * 2.4; for (const k of 'LHGS') f.buf[k] = 0; this.stop = 12; this.emit('parry', { x: meet, y, i: g.i }); return; }
+    if (guard && g.fresh <= PARRY) { this.gain(g, 10); g.fresh = 99; this.go(g, down ? 'crouch' : 'idle'); if (down) g.p = this.m(g).hold; f.push = 0; this.go(f, 'hit'); const M = this.m(f); f.hr = M.f.length / (OPEN * M.fps / 60); f.push = -f.d * 2.4; for (const k of 'LHGS') f.buf[k] = 0; this.stop = 12; this.emit('parry', { x: meet, y, i: g.i }); return; }
     /* he is met at the end of the arm or leg, never through it */
     if (gap < m.reach || scoop) g.shove = (m.reach - gap) * f.d;
     if (guard) { g.hp = Math.max(1, g.hp - (H ? 2 : .5)); this.gain(g, H ? 4 : 1.5); this.gain(f, 1); g.push = f.d * (H ? 5 * far(g) : 2.6); if (down) { g.stun = H ? 20 : 11; g.p = this.m(g).hold; } else this.go(g, 'jolt'); this.stop = H ? 5 : 3; this.emit('block', { x: meet, y, h: H, i: g.i }); return; }
     const counter = this.att(g) && !g.landed, more = g.mv === 'hit' || loft || scoop;
     if (this.free && more && f.combo && !f.sp) {
       const b = f.str.at(-1); if (g.guess && g.guess !== 'x') { const ok = g.guess === b; if (ok) { this.steal(f, g, b, meet, y); return; } g.guess = 'x'; this.emit('wrong', { i: g.i, b }); }
-      if (f.ch.includes(f.key)) { this.go(g, 'idle'); g.up = 0; g.inv = 16; g.push = -g.d * 6; f.landed = 0; f.combo = 0; f.ch = ''; g.guess = ''; this.emit('slip', { x: g.x, i: g.i }); return; }
+      if (f.ch.includes(f.key)) { this.letgo(g); g.push = -g.d * 6; f.landed = 0; f.combo = 0; f.ch = ''; g.guess = ''; this.emit('slip', { x: g.x, i: g.i }); return; }
     }
     if (!more) { f.combo = f.sum = f.own = 0; f.ch = ''; g.guess = ''; } f.ch += f.key + (scoop ? 'scoop ' : ''); f.hitT = this.t; f.own++; f.combo++; f.hitting = (f.hitting || 0) + 1; const n = f.combo;
     /* every blow of a combo takes a little less than the one before */
@@ -253,6 +254,8 @@ export class Sim {
     if (g.hp <= 0 || end === 'floor' || (f.mv === 'sweep' || H && (f.link && !end && !D.to || counter || drive) || n > 8 && !this.free) && !f.sp || loft || g.up > .1) { const up = g.up, p = loft ? Math.max(0, Math.min(g.p, this.art[g.id].moves.down.land - 4) - 1.5) : 0; this.go(g, 'down', p); if (H && !loft && f.mv !== 'sweep') g.push = f.d * 8.5 * far(g); if (up > .15 && g.hp > 0) { g.air = 9; g.up = up; g.vy = .01; g.push = f.d * 4 * far(g); } if (g.hp <= 0) this.over(f.i, 'ko'); }
     else { this.go(g, 'hit'); if (this.free && !f.sp) g.pose = D.to ? D.to === 'stand' ? '' : D.to : at === 'mid' ? 'bent' : H ? 'turn' : ''; const M = this.m(g), t = (this.free ? 6 : 0) + (end === 'stun' ? 40 : H ? 33 : 28) * Math.max(.8, 1 - .03 * (n - 1)); /* some were drawn still on their guard for a picture or two: his head goes back as it lands */ g.p = g.pose === 'bent' ? 0 : Math.max(0, M.f.indexOf(this.art[g.id].grip?.reel.f) - 1); g.hr = (M.f.length - g.p) / (t * M.fps / 60); g.push = f.d * (end === 'push' ? 12 * (D.shove || 1) * far(g) : end === 'pull' ? -4.5 : f.sp ? 1.2 : H ? 6 * Math.min(1, far(g)) : dmg > 5 ? 3 : 1.8); if (f.sp) { g.p = f.sp & 1 ? 2 : 3; g.hr = D.hang ? .02 : (M.f.length - 3) / (34 * M.fps / 60); if (D.hang) g.push = 0; } }
   }
+  /* he is let out of a chain. Off the ground he comes down on his feet from where he is */
+  letgo(g) { if (g.up > .12) { g.drop = g.up / HOP; this.go(g, 'air'); g.fly = FLY / 2; g.vx = 0; g.air = 0; g.inv = FLY / 2 + 4; } else { this.go(g, 'idle'); g.up = 0; g.inv = 16; } }
   /* ---- the meter ---- */
   gain(f, n) { if (!f.pow) { const was = f.pw; f.pw = Math.min(100, f.pw + n); if (was < 100 && f.pw >= 100) this.emit('ready', { i: f.i }); } }
   fire(f) {
@@ -289,13 +292,13 @@ export class Sim {
   rails() {
     for (const g of this.f) {
       const m = this.art[g.id].moves.down, out = -g.push * g.d; if (g.wall || (g.d > 0 ? g.x > -EDGE : g.x < EDGE) || !(g.mv === 'down' && g.p < m.land - 1 && (g.air || out > 2 && g.since > 2) || g.mv === 'hit' && out > 3.5)) continue;
-      if (g.mv === 'hit') this.go(g, 'down', 4); g.wall = 1; g.air = 2; g.up = Math.max(g.up, .1); g.vy = .037; g.push = g.d * 4.2; g.p = Math.min(g.p, m.land - 4); g.said = 0; g.hp = g.hp > 0 && this.phase === 'fight' ? Math.max(1, g.hp - 4) : g.hp; this.stop = Math.max(this.stop, 11); this.emit('rail', { x: g.x, i: g.i, d: -g.d, m: MASS[g.id] || 1 });
+      if (g.mv === 'hit') this.go(g, 'down', 4); g.wall = 1; g.air = 2; g.up = Math.max(g.up, .1); g.vy = .037; g.push = g.d * 4.2; g.p = Math.min(g.p, m.land - 4); g.said = 0; g.hp = g.hp > 0 && this.phase === 'fight' ? Math.max(1, g.hp - 4) : g.hp; this.stop = Math.max(this.stop, 6); this.emit('rail', { x: g.x, i: g.i, d: -g.d, m: MASS[g.id] || 1 });
     }
   }
   apart() {
-    const [a, b] = this.f; for (const f of this.f) if (f.shove) { const s = f.shove * .4; f.x += s; f.shove -= s; if (Math.abs(f.shove) < .005) f.shove = 0; }
-    if (this.toss) return; this.rails(); const solid = a.mv !== 'down' && b.mv !== 'down', d = this.gap(); if (solid && d < NEAR) { const q = (NEAR - d) / 2; a.x -= q; b.x += q; }
-    a.x = cl(a.x, -EDGE, EDGE - .5); b.x = cl(b.x, -EDGE + .5, EDGE); if (solid && this.gap() < NEAR) { if (a.x <= -EDGE) b.x = a.x + NEAR; else a.x = b.x - NEAR; }
+    const [a, b] = this.f; for (const f of this.f) if (f.shove) { const s = cl(f.shove * .4, -PUSH, PUSH); f.x += s; f.shove -= s; if (Math.abs(f.shove) < .005) f.shove = 0; }
+    if (this.toss) return; this.rails(); const solid = a.mv !== 'down' && b.mv !== 'down', d = this.gap(); if (solid && d < NEAR) { const q = Math.min((NEAR - d) / 2, PUSH / 2); a.x -= q; b.x += q; }
+    a.x = cl(a.x, -EDGE, EDGE - .5); b.x = cl(b.x, -EDGE + .5, EDGE); if (solid && this.gap() < NEAR) { const q = Math.min(NEAR - this.gap(), d < NEAR ? PUSH / 2 : PUSH); if (a.x <= -EDGE) b.x += q; else if (b.x >= EDGE) a.x -= q; }
   }
 }
 
