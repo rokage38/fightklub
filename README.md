@@ -33,7 +33,7 @@ What you can change without a drawing:
 | `ending.week` | the frames of the finisher in which the loser flies through days and nights (`engine/week.js`), with a `day` event for each one. See `ahmz.js` |
 | `ending.vault` | the frames of the finisher played in the bank (`engine/vault.js`, 40 up): `from`, `to`, `shut` when the loser is gone, and `open`, `spin` and `bolts` for the door by frame. See `gus.js` |
 | `ending.cell` | the frames of the finisher played in the padded cell (`engine/cell.js`, 40 up): `from`, `to`, and `lamp` (how bright) and `sway` (how far it swings) by frame. See `yas.js` |
-| `ending.props` | things in the finisher (`engine/props.js`): `ball` (`keys` are `[frame, metres ahead, height]`, gone at `to`) and `smoke` (a cigarette from `from`, lit for `flame` frames, `at` says where the mouth is in each picture). See `gus.js` |
+| `ending.props` | things in the finisher (`engine/props.js`): `ball` (`keys` are `[frame, metres ahead, height]`, gone at `to`) and `smoke` (a cigarette from `from`, lit for `flame` frames, `at` says where the mouth is in each picture; `drawn: 1` if the pictures already show one, then `at` is its burning end and only smoke is added). See `gus.js` |
 | `ending.cannon` | the van with the cannon in it (`engine/cannon.js`): where the van is, how far its door is open, where the cannon is, and when it is lit and fired, all by frame. See `bk.js` |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
