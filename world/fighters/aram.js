@@ -7,6 +7,8 @@ export default {
   power: { name: 'SHISHA BREAK', secs: 6, soft: .9, colour: '#8fd0ff', pose: 'roar' },
   special: { name: 'LOST DEPOSIT', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4, rate: 1.2 }], ['hook', { dmg: 4, rate: 1.2 }], ['knee', { dmg: 3, rate: 1.2 }], ['cross', { dmg: 4, rate: 1.3 }], ['lunge', { dmg: 9, end: 'floor' }]] },
   code: 'HLHLL',
+  call: 'UULRDD',
+  grabs: { f: ['SHOWN THE DOOR', 'cross'], u: ['TABLE FOR ONE', 'upper'], d: ['ON THE HOUSE', 'sweep'] },
   combos: {
     'L L L': ['cross'], 'L L L H': ['kick', { end: 'floor', name: 'SHOW THEM OUT' }], 'L H': ['knee'], 'L H L': ['cross'], 'L H L H': ['upper', { end: 'launch', name: 'FRESH COALS' }], 'L dL': ['low'], 'L dL H': ['upper', { end: 'launch', name: 'UNDER THE TABLE' }],
     'fL L': ['hook'], 'fL L H': ['kick', { end: 'push', name: 'NO RESERVATION' }], 'L L fH': ['lunge', { end: 'push', name: 'WE ARE CLOSED' }], 'dL H': ['upper', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'MIND THE PAINT' }],

@@ -6,6 +6,8 @@ export default {
   /* he goes green, puts his shoulder into him, knocks him up in the air, jumps after him and drives him into the ground with both fists. tone: his power's colour for as long as it lasts */
   special: { name: 'PUN SMASH', tone: 1, by: [['lunge', { dmg: 6, end: 'stun', run: 1.2 }], ['upper', { dmg: 6, end: 'launch', hold: 12, smash: .3 }], ['airkick', { dmg: 16, leap: .95, bounce: 1, smash: 1, rate: .8 }]] },
   code: 'LLHLH',
+  call: 'DUDURD',
+  grabs: { f: ['BULLDOZED', 'butt'], u: ['UP YOU GO', 'upper'], d: ['FLATTENED', 'sweep'] },
   combos: {
     'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HAMMER TIME', smash: .45 }], 'L H': ['upper', { end: 'launch', name: 'UP YOU GET' }], 'L dL': ['low'], 'L dL H': ['butt', { end: 'stun', name: 'USE YOUR HEAD' }],
     'fL L': ['butt'], 'fL L H': ['lunge', { end: 'floor', name: 'COMING THROUGH' }], 'L L fH': ['lunge', { end: 'push', name: 'MOVE' }], 'dL H': ['upper', { end: 'launch' }],

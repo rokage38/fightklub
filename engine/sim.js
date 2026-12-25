@@ -7,6 +7,8 @@ import { doing, left, sitting } from './chains.js';
 import { leads, route, ways } from './combos.js';
 import { THROW, even, hold, pace, picture, spin } from './grip.js';
 import { AGAIN, CODE, EARLY, HOLD, LATE, MISSES, SPECIAL, SPOT, due } from './specials.js';
+import { RUN, READ, TAKES, lands, lays, thrown } from './grabs.js';
+import { ARROWS, CALL, OPEN_AT, SILENCE, TIME, WEAK } from './call.js';
 import { of } from './cast.js';
 export const EDGE = 3.9, NEAR = .74, INTRO = 130;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -39,8 +41,8 @@ export const NAMES = of('name');
    back: once, his health goes back to what it was this many seconds ago (at least and at most so much), and the other man is set back a step */
 export const POWERS = of('power');
 export class Sim {
-  constructor(art, seed = 5, ids = Object.keys(NAMES).slice(0, 2)) { this.art = art; this.fin = [false, false]; for (const id of new Set(ids)) { this.fill(art[id].moves, art[id], id); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); }   // from the feet to the fist, and on to the other man's face
-    this.free = 0; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.f = ids.map((id, i) => ({ id, i, d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 })); }
+  constructor(art, seed = 5, ids = Object.keys(NAMES).slice(0, 2)) { this.art = art; this.fin = [false, false]; for (const id of new Set(ids)) { this.fill(art[id].moves, art[id], id); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); lays(id, art[id].moves); }   // from the feet to the fist, and on to the other man's face
+    this.free = 0; this.plus = 0; this.away = [0, 0]; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.f = ids.map((id, i) => ({ id, i, d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 })); }
   /* moves nobody has drawn for him yet, put together from pictures he has */
   fill(M, art, id) {
     const k = M.kick, h = k.hit[0], c = M.crouch, low = c.f[c.hold], still = n => Array(n).fill(0);
@@ -100,11 +102,11 @@ export class Sim {
     this.t++; if (this.t === 40 && this.phase === 'intro') this.emit('intro'); if (this.phase === 'intro' && this.t > INTRO) { this.phase = 'fight'; this.emit('go'); }
     for (const f of this.f) { const u = inp[f.i], w = u.x * this.side(f), way = w > .2 ? 1 : w < -.2 ? -1 : 0;
       /* people type a combo faster than the blows come out. While he is busy with one, what is pressed waits its turn, with the direction it was pressed in */
-      const dir = u.y < -.3 ? 'd' : way > 0 ? 'f' : '', busy = this.att(f); if (u.G) f.behind = way < 0 ? 1 : 0; for (const k of 'LHG') if (u[k]) { if (busy && !f.sp && (f.buf.L || f.buf.H || f.buf.G || f.que.length)) { if (f.que.length < 6) f.que.push([dir, k, this.t]); } else { f.buf[k] = busy ? 28 : 12; if (k !== 'G') f.pre = dir; } }
+      const dir = u.y < -.3 ? 'd' : way > 0 ? 'f' : '', busy = this.att(f); if (u.G) { f.behind = way < 0 ? 1 : 0; f.gx = u.x > .2 ? 1 : u.x < -.2 ? -1 : 0; f.gy = u.y > .3 ? 1 : u.y < -.3 ? -1 : 0; f.gw = f.gy > 0 ? 'u' : f.gy < 0 ? 'd' : way > 0 ? 'f' : way < 0 ? 'b' : ''; } for (const k of 'LHG') if (u[k]) { if (busy && !f.sp && (f.buf.L || f.buf.H || f.buf.G || f.que.length)) { if (f.que.length < 6) f.que.push([dir, k, this.t]); } else { f.buf[k] = busy ? 28 : 12; if (k !== 'G') f.pre = dir; } }
       if (f.que.length) { if (!busy && !this.tail(f) || this.toss || f.sp) f.que = []; else if (!f.buf.L && !f.buf.H && !f.buf.G) { const [p, k, t] = f.que.shift(); if (this.t - t < 75) { f.buf[k] = 28; if (k !== 'G') f.pre = p; } } }
       /* the one being hit gets one guess at what comes next: punch, kick or throw */
       if (this.free && !f.guess && this.foe(f).combo > 1 && this.held(f)) { const k = u.L ? 'L' : u.H ? 'H' : u.G ? 'G' : ''; if (k) { f.guess = k; f.buf.L = f.buf.H = f.buf.G = 0; this.emit('guess', { i: f.i }); } }
-      if (u.S) f.toS = way > 0 ? 1 : 0;
+      if (u.S) f.toS = way > 0 ? 1 : 0; if (this.plus && u.S && f.pw >= 100 && !f.pow && f.hp > 0 && this.held(f)) this.burst(f);
       if (way !== f.way) { if (way && way === f.tap && this.t - f.tapT < 15) f.dash = 13 * way; if (way) { f.tap = way; f.tapT = this.t; } f.way = way; } if (u.dash) f.dash = 13;
       /* fresh: how long ago he put his guard up. Tapping it over and over does not count: it has to have been down for a moment. A 2 is a guard that asks for no parry, for the computer */
       const away = u.block || way < 0; if (!this.stop) { f.fresh++; f.let = f.held ? 0 : f.let + 1; } if (away && !f.held) { f.fresh = u.block !== 2 && f.let > 10 ? 0 : 99; f.let = 0; } f.held = away ? 1 : 0;
@@ -117,15 +119,15 @@ export class Sim {
     if (this.phase === 'fin') { this.pt++; return; }
     /* the winner has to set off the ending himself: his code, five buttons, each as its ring closes. He walks in on his own. */
     if (this.phase === 'finish') {
-      this.pt++; const w = this.f[this.win], code = CODE[w.id], n = this.note; let got = -1;
-      if (!this.called && n < code.length) {
+      this.pt++; const w = this.f[this.win], code = CODE[w.id], n = this.note; let got = -1; if (this.plus) { if (this.dial(inp[w.i], w)) return; }
+      else if (!this.called && n < code.length) {
         const off = this.pt - due(this), k = 'LHG'.split('').find(q => inp[w.i][q]), on = this.pt >= this.from; let why = '';
         if (k) this.tried = 1; if (k && off >= -EARLY && off <= LATE) { got = k !== code[n] ? 0 : Math.abs(off - 1) <= SPOT ? 2 : 1; why = 'wrong'; } else if (off > LATE) { got = 0; why = 'late'; }
         else if (k && on) { if (n && this.pt > this.from + 8) { got = 0; why = 'early'; } else if (!n) this.emit('wait', { i: w.i }); }      // hammering the last punch does no harm
         if (got > 0) { this.note++; this.from = this.pt; } else if (!got) { this.bad++; this.from = this.pt + AGAIN; }
         if (got >= 0) { this.marks.push(got); this.emit('note', { i: w.i, n, got, why, x: this.foe(w).x }); if (this.bad > MISSES) { this.phase = 'fight'; this.go(this.foe(w), 'down'); this.over(this.win, this.tried ? 'fumbled' : 'missed'); } else if (this.note === code.length) { this.called = this.pt; if (!this.bad) w.pw = w.pow ? w.pw : Math.min(100, w.pw + 30); this.emit('coded', { i: w.i, clean: !this.bad }); } }
       }
-      if (this.phase === 'finish' && this.called && this.pt > this.called + 22 && this.gap() < 2.3 && !this.att(w) && !w.up && (!this.wait || !this.wait(w))) { this.phase = 'fin'; this.pt = 0; this.emit('fin', { w: this.win }); return; }
+      if (this.phase === 'finish' && this.called && this.pt > this.called + (this.plus ? SILENCE : 22) && this.gap() < 2.3 && !this.att(w) && !w.up && (!this.wait || !this.wait(w))) { this.phase = 'fin'; this.pt = 0; this.emit('fin', { w: this.win }); return; }
     }
     if (this.toss) this.throwing(); else for (const f of this.f) this.tick(f, this.phase === 'fight' || this.phase === 'finish' && f.i === this.win ? this.calm({ ...inp[f.i], block: f.gd }, f) : NONE());
     this.apart();
@@ -133,7 +135,22 @@ export class Sim {
   /* waiting for the last blow: he walks in by himself */
   calm(u, f) { if (this.phase === 'finish') { for (const k of 'LHGS') f.buf[k] = 0; u.y = u.block = 0; u.x = this.gap() > 1.5 ? this.side(f) : 0; } return u; }
   /* out on his feet. True when there is an ending to play */
-  almost(f, g) { if (!this.fin[f.i] || this.phase !== 'fight') return false; this.phase = 'finish'; this.pt = this.called = this.note = this.bad = this.tried = 0; this.marks = []; this.from = HOLD; this.win = f.i; f.d = this.side(f); g.d = -f.d; this.go(g, 'daze'); g.push = f.d * 1.6; this.emit('finish', { w: f.i }); return true; }
+  almost(f, g) { if (!this.fin[f.i] || this.phase !== 'fight') return false; this.phase = 'finish'; this.pt = this.called = this.note = this.bad = this.tried = 0; this.marks = []; this.from = this.plus ? OPEN_AT : HOLD; this.saved = f.pw >= 100 && !f.pow ? 1 : 0; this.pardon = this.saved; this.win = f.i; f.d = this.side(f); g.d = -f.d; this.go(g, 'daze'); g.push = f.d * 1.6; this.emit('finish', { w: f.i }); return true; }
+  /* the ending called in: his own row of arrows, typed against the clock (call.js). True when the fight has gone on instead */
+  dial(u, w) {
+    const x = u.x > .2 ? 1 : u.x < -.2 ? -1 : 0, y = u.y > .3 ? 1 : u.y < -.3 ? -1 : 0, C = CALL[w.id] || CALL.any, k = []; if (y && y !== this.dy) k.push(y > 0 ? 'U' : 'D'); if (x && x !== this.dx) k.push(x > 0 ? 'R' : 'L'); this.dx = x; this.dy = y; if (this.called || this.pt < this.from) return false;
+    const n = this.note, g = this.foe(w); if (k.length) {
+      this.tried = 1; if (k.includes(C[n])) { this.note++; this.emit('note', { i: w.i, n, got: 1, x: g.x }); if (this.note === C.length) { this.called = this.pt; if (this.saved) w.pw = 0; this.emit('coded', { i: w.i, clean: !this.bad, saved: this.saved, x: g.x }); if (this.m2(w, 'roar') && this.gap() > 1) this.go(w, 'roar'); } }
+      else if (this.pardon) { this.pardon = 0; this.emit('note', { i: w.i, n, got: 0, why: 'saved', x: g.x }); }
+      else { this.bad++; this.note = 0; this.from = this.pt + 12; this.emit('note', { i: w.i, n, got: 0, why: 'wrong', x: g.x }); }
+    }
+    if (this.called || this.pt < OPEN_AT + TIME) return false;
+    /* out of time. Once in a round each they get away with it, and come back at him */
+    if (this.away[w.i]) { this.phase = 'fight'; this.go(g, 'down'); this.over(this.win, 'fumbled'); return true; }
+    this.away[w.i] = 1; this.phase = 'fight'; this.win = -1; g.hp = WEAK; g.lag = WEAK; g.late = 0; this.clock = Math.max(this.clock, 720); for (const q of [g, w]) { q.que = []; for (const b of 'LHGS') q.buf[b] = 0; } w.combo = w.sum = 0; w.ch = ''; g.guess = ''; this.go(w, 'hit'); { const M = this.m(w); w.hr = M.f.length / (26 * M.fps / 60); } w.push = -w.d * 8; this.go(g, 'idle'); g.inv = 30; this.stop = 10; this.emit('away', { i: g.i, x: g.x }); return true;
+  }
+  /* a full meter to get out of anything: whoever has him is thrown off */
+  burst(f) { const g = this.foe(f); this.toss = null; f.pw = 0; f.buf.S = f.buf.G = 0; this.letgo(f); f.guess = ''; f.push = 0; g.combo = g.sum = g.own = 0; g.ch = ''; g.que = []; for (const k of 'LHGS') g.buf[k] = 0; if (g.up > .15) { const up = g.up; this.go(g, 'down'); g.air = 9; g.up = up; g.vy = .02; g.said = 0; } else { g.up = 0; this.go(g, 'hit'); const M = this.m(g); g.hr = M.f.length / (34 * M.fps / 60); } g.push = -this.side(g) * 11; this.stop = 16; this.drag(12, .4); this.emit('burst', { i: f.i, x: f.x }); }
   over(w, how) { this.phase = 'over'; this.win = w; this.end = this.t; this.emit('over', { w, how }); }
   /* moves the picture on, and the man with it. True when the move has finished */
   play(f, rate = 1) {
@@ -149,9 +166,10 @@ export class Sim {
     if (f.push) { f.x += f.push / 60; f.push *= .86; if (Math.abs(f.push) < .05) f.push = 0; }
     if (FREE.has(f.mv) && !this.toss) this.turn(f);
     switch (f.mv) {
-      case 'toss': return;
+      case 'toss': case 'tossf': case 'tossu': case 'tossd': return;
       case 'air': case 'airkick': {
         if (f.sp) { this.run(f, g, m, f.p | 0); return; }
+        if (this.plus && f.mv === 'air' && f.buf.G && f.fly < 6) { const h = f.up; f.up = 0; f.gw = 'u'; f.behind = 0; if (this.grab(f, g)) { f.buf.G = 0; return; } f.up = h; }
         f.fly++; const q = f.fly / FLY; f.up = Math.max(0, HOP * (f.drop || 1) * 4 * q * (1 - q)); f.x += f.vx / 60;
         if (f.mv === 'air') { f.since++; f.p = Math.min(m.f.length - 1, q * m.f.length); if ((f.buf.L || f.buf.H) && f.fly > 7 && f.fly < FLY - 9) { f.buf.L = f.buf.H = 0; this.go(f, 'airkick'); } }
         else { /* the foot stays out on the way down until it has hit something, and is too high to at the top */ if (f.landed || f.p + m.fps / 60 < m.hit[1] + 1 || f.fly > FLY - 5) f.p = Math.min(m.f.length - 1, f.p + m.fps / 60); f.since++; const i = f.p | 0; if (!f.said) { f.said = 1; this.emit('swing', { i: f.i, h: 1 }); } if (!f.landed && i >= m.hit[0] && i <= m.hit[1] && f.up - g.up < .8) { this.strike(f, g, m); if (f.mv !== 'airkick') return; } }
@@ -282,7 +300,7 @@ export class Sim {
   /* ---- the meter ---- */
   gain(f, n) { if (!f.pow) { const was = f.pw; f.pw = Math.min(100, f.pw + n * LONG.FILL); if (was < 100 && f.pw >= 100) this.emit('ready', { i: f.i }); } }
   fire(f) {
-    if (!f.buf.S) return false; f.buf.S = 0; if (f.pw < 100 || f.pow || this.phase !== 'fight') return false; if (f.toS) { this.special(f); return true; } const W = POWERS[f.id]; this.emit('power', { i: f.i, x: f.x }); this.stop = 14;
+    if (!f.buf.S) return false; f.buf.S = 0; if (f.pw < 100 || f.pow || this.phase !== 'fight') return false; if (f.toS) { this.special(f); return true; } const W = POWERS[f.id]; this.emit('power', { i: f.i, x: f.x }); this.stop = 14; if (this.plus && !W.back) { const g = this.foe(f); this.drag(10, .4); if (this.gap() < 1.7 && g.mv !== 'down' && !g.up && !g.inv) { this.go(g, 'hit'); const M = this.m(g); g.hr = M.f.length / (30 * M.fps / 60); g.push = f.d * 9; } }
     if (W.back) { const g = this.foe(f), was = f.log?.[0] ?? f.hp; f.pw = 0; f.hp = f.lag = Math.min(100, f.hp + cl(was - f.hp, W.least * LONG.HURT, W.most * LONG.HURT)); f.log = null; this.stop = 22; if (g.mv !== 'down' && !g.up) { this.go(g, 'hit'); g.hr = .7; g.push = f.d * 10; } this.emit('rewind', { i: g.i, x: g.x }); return false; }
     f.pow = W.secs * 60; if (W.pose && this.m2(f, W.pose) && !this.att(f)) { this.go(f, W.pose); f.inv = 30; return true; } return false;
   }
@@ -293,24 +311,42 @@ export class Sim {
     if (this.free && caught && f.combo) { const G = g.guess; if (G === 'G') { f.key = ' throw '; this.steal(f, g, 'G', (f.x + g.x) / 2, 1.3); f.combo = 0; g.inv = 0; return this.grab(g, f), true; } if (G && G !== 'x') { g.guess = 'x'; this.emit('wrong', { i: g.i, b: 'G' }); } } else if (this.free && !f.combo) f.ch = '';
     if (this.free && !caught) { f.combo = f.sum = f.own = 0; f.ch = ''; g.guess = ''; }
     /* pulling away as he takes hold: he is swung round to the other side */
-    this.turn(f); if (f.behind && !caught) f.d = -f.d; f.behind = 0; g.d = -f.d; const T = THROW[f.id]; for (const q of [f, g]) { q.push = q.shove = q.up = q.air = 0; if (!['idle', 'hit', 'block'].includes(q.mv)) this.go(q, 'idle'); }
+    this.turn(f); const way = this.plus && !sure ? f.gw : ''; if (f.behind && !caught) f.d = -f.d; f.behind = 0; g.d = -f.d; const k = this.m2(f, 'toss' + way)?.T ? 'toss' + way : way === 'b' && !caught ? 'tossb' : 'toss', T = this.m2(f, k)?.T || THROW[f.id]; for (const q of [f, g]) { q.push = q.shove = q.up = q.air = 0; if (!['idle', 'hit', 'block'].includes(q.mv)) this.go(q, 'idle'); }
     /* a step in from the wall if he needs the room */
-    const far = T.room || Math.min(2.2, T.keys.at(-1)[1] + .6); this.toss = { by: f.i, t: T.start, n: 0, sure: sure ? 1 : 0, till: caught || sure ? CAUGHT : ESCAPE, x: cl(f.x, f.d > 0 ? -EDGE + .2 : -EDGE + far, f.d > 0 ? EDGE - far : EDGE - .2), x0: f.x, g0: g.x, o: null }; this.go(f, 'toss'); return true;
+    const far = T.k === 'f' ? 1 : T.room || Math.min(2.2, T.keys.at(-1)[1] + .6); this.toss = { by: f.i, t: T.start, n: 0, sure: sure ? 1 : 0, till: k !== 'toss' ? caught ? 18 : READ : caught || sure ? CAUGHT : ESCAPE, k, run: 0, hard: 0, x: cl(f.x, f.d > 0 ? -EDGE + .2 : -EDGE + far, f.d > 0 ? EDGE - far : EDGE - .2), x0: f.x, g0: g.x, o: null }; this.toss.room = EDGE - this.toss.x * f.d - .95; this.go(f, k === 'tossb' ? 'toss' : k); if (this.plus) this.emit('hold', { i: g.i, x: f.x, way: k.slice(4), d: f.d }); return true;
+  }
+  /* what either of them can still do about it. POWER with a full meter: the one holding throws harder and can't be shaken off, the one held is out at once. THROW, pointed the way he is about to go, breaks it, and there is one try. True when it is off */
+  grip() {
+    const P = this.toss, f = this.f[P.by], g = this.foe(f), T = thrown(P, f, this.art), late = P.t > lands(T) - 3; if (late) return false;
+    if (P.n > 2 && !P.hard && g.buf.S && g.pw >= 100 && !g.pow) { for (const q of [f, g]) q.up = 0; this.burst(g); return true; }
+    if (!P.hard && f.buf.S && f.pw >= 100 && !f.pow) { f.buf.S = 0; f.pw = 0; P.hard = 1; P.till = 0; this.stop = 14; this.emit('harder', { i: f.i, x: f.x }); }
+    if (P.n > 4 && P.n <= P.till && g.buf.G) { const k = P.k.slice(4), ok = !k || (k === 'u' ? g.gy > 0 : k === 'd' ? g.gy < 0 : g.gx === f.d); if (!ok) { g.buf.G = 0; P.till = 0; this.emit('misread', { i: g.i, x: g.x }); } } return false;
   }
   throwing() {
     /* the held man pressed throw in time: they shove each other off, and neither is hurt */
+    if (this.plus && this.grip()) return;
     { const P = this.toss, f = this.f[P.by], g = this.foe(f); if (P.n > 4 && P.n <= P.till && g.buf.G) { this.toss = null; const mid = (f.x + g.x) / 2; f.x = mid - f.d * .5; g.x = mid - g.d * .5; for (const q of [f, g]) { q.up = 0; for (const k of 'LHGS') q.buf[k] = 0; this.go(q, 'hit'); const M = this.m(q); q.hr = M.f.length / (22 * M.fps / 60); q.push = -q.d * 5; } this.stop = 8; this.emit('escape', { x: mid, i: g.i }); return; } }
-    const P = this.toss, f = this.f[P.by], g = this.foe(f), T = THROW[f.id], a = P.t, D = this.art[g.id].moves, s = v => v * v * (3 - 2 * v), k = cl(++P.n / 12, 0, 1), b = P.t += pace(T, a); const [c, on, own] = spin(T, b), D1 = f.d * c; P.c = c; P.own = own; f.x = P.x0 + (P.x - P.x0) * s(k) + f.d * on; f.p = picture(T, b); f.since++;
+    const P = this.toss, f = this.f[P.by], g = this.foe(f), T = thrown(P, f, this.art), a = P.t, D = this.art[g.id].moves, s = v => v * v * (3 - 2 * v), k = cl(++P.n / 12, 0, 1); let b = P.t += pace(T, a); if (T.run && b > T.run[0] && b <= T.run[1]) { P.run = Math.max(0, Math.min(P.room, RUN * (b - T.run[0]))); if (P.run >= P.room) b = P.t = T.run[1] + .001; } const [c, on, own] = spin(T, b), D1 = f.d * c; P.c = c; P.own = own; f.x = P.x0 + (P.x - P.x0) * s(k) + f.d * (on + P.run); f.p = picture(T, b); f.since++;
     const o = P.o = hold(T, b, this.art[g.id]), first = hold(T, T.keys[0][0], this.art[g.id]);
     /* his own middle, so the camera and what comes after know where he is. Nobody goes through the end of the street */
     const mid = q => cl(f.x + D1 * q.at([0, 0])[0], -EDGE, EDGE); if (!o) { g.x = P.g0 + (mid(first) - P.g0) * s(cl((b - T.start) / (T.keys[0][0] - T.start), 0, 1)); if (g.mv !== 'idle' && g.mv !== 'hit') this.go(g, 'idle'); g.up = 0; return; }
     o.slip = 0; const over = Math.max(0, (f.x + D1 * (c < 0 ? o.from : o.to)) * f.d - EDGE - .5); if (over) o.slip = -over / c; g.x = mid(o) + D1 * o.slip; g.up = 0; if (g.mv !== 'hit') this.go(g, 'hit'); g.p = 1;
     for (const [at, what] of T.ev) if (a < at && b >= at) {
       const x = f.x + D1 * (o.x + o.slip); if (what === 'grab') this.emit('grab', { x }); else if (what === 'swing') this.emit('swing', { i: f.i, h: 1 });
-      else if (what === 'slam') { g.hp = Math.max(0, g.hp - (14 - 4 * T.ev.filter(v => v[1] === 'thud' || v[1] === 'kick').length) * (g.pow && POWERS[g.id].soft || 1) * (P.sure ? CATCH[f.id].hurt : 1) * LONG.HURT); this.gain(f, 14); this.gain(g, 12); if (this.free) { f.combo++; f.own++; f.sum += 14; f.ch += ' throw '; f.hitT = this.t; if (f.combo > 1) this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum }); } this.stop = T.soft ? 5 : 10; f.hits++; this.emit('slam', { x: g.x, i: g.i, by: f.i, soft: T.soft }); }
+      else if (what === 'strike' || T.k && what === 'slam') {
+        const up = T.k === 'u', dmg = (up ? 8 : T.k === 'f' ? 10 : 9) * (P.hard ? 1.8 : 1) * (g.pow && POWERS[g.id].soft || 1); g.hp = Math.max(0, g.hp - dmg * LONG.HURT); this.gain(f, 12); this.gain(g, 10); f.hits++; f.combo++; f.own++; f.sum += dmg; f.ch += ' throw '; f.hitT = this.t; this.stop = P.hard ? 15 : 9;
+        if (T.k === 'd') { const n = g.pow ? 0 : Math.min(TAKES, g.pw); g.pw -= n; if (!f.pow) f.pw = Math.min(100, f.pw + n); this.emit('slam', { x: g.x, i: g.i, by: f.i, soft: 0, hard: P.hard }); } else this.emit('hit', { x: g.x - f.d * .1, y: up ? 1.3 : 1.15, h: 1, i: g.i, by: f.i, d: f.d, mv: T.by, end: up ? 'launch' : 'push', smash: P.hard ? .7 : 0 });
+        if (f.combo > 1 || T.name) this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum, name: T.name });
+      }
+      else if (what === 'slam') { g.hp = Math.max(0, g.hp - (14 - 4 * T.ev.filter(v => v[1] === 'thud' || v[1] === 'kick').length) * (g.pow && POWERS[g.id].soft || 1) * (P.sure ? CATCH[f.id].hurt : 1) * (P.hard ? 1.8 : 1) * LONG.HURT); this.gain(f, 14); this.gain(g, 12); if (this.free) { f.combo++; f.own++; f.sum += 14; f.ch += ' throw '; f.hitT = this.t; if (f.combo > 1) this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum }); } this.stop = T.soft ? 5 : 10; f.hits++; this.emit('slam', { x: g.x, i: g.i, by: f.i, soft: T.soft }); }
       else { g.hp = Math.max(1, g.hp - 4 * (g.pow && POWERS[g.id].soft || 1) * LONG.HURT); this.stop = 5; this.emit('thump', { x, y: Math.max(.15, o.up), kick: what === 'kick' }); }
     }
-    if (b < T.end) return; this.toss = null; this.go(g, 'down'); g.p = D.down.lie; g.said = 1; g.up = 0; this.go(f, 'idle'); f.landed = 1; f.post = 99; f.str = 'G';
+    if (b < T.end) return; this.toss = null;
+    if (T.k === 'u' || T.k === 'f') {
+      const B = this.m2(f, T.by), wall = T.k === 'f' && P.run >= P.room; this.go(f, T.by, B.hit[0]); f.landed = f.said = f.hitting = 1; f.str = 'G'; this.go(g, 'down'); g.said = 0; g.wall = 0; if (g.hp <= 0) { if (this.fin[f.i]) g.late = 1; else { this.over(f.i, 'throw'); } }
+      if (T.k === 'u') { g.air = 1; g.up = .05; g.vy = .09 * high(g); g.push = f.d * 2; } else if (wall) { g.p = 2; g.air = 1; g.up = .1; g.vy = .02; g.x = EDGE * f.d; g.push = f.d * 9; } else g.push = f.d * 8.5 * far(g); return;
+    }
+    this.go(g, 'down'); g.p = D.down.lie; g.said = 1; g.up = 0; this.go(f, 'idle'); f.landed = 1; f.post = 99; f.str = 'G';
     if (g.hp <= 0) { if (this.fin[f.i]) g.late = 1; else this.over(f.i, 'throw'); }
   }
   /* knocked into the rails at the end of the street: he hits them, hangs there a moment, and comes off towards the other man, who may hit him once more. Once in a combo */
@@ -334,8 +370,18 @@ export class Sim {
 /* the computer. lvl 0 to 1 */
 export class Brain {
   constructor(i, lvl = .5) { this.i = i; this.l = lvl; this.wait = 20; this.plan = 0; this.pt = 0; this.guard = 0; this.q = 0; }
+  /* what the arrows, the grabs and the choice of what to do with a full meter ask of him. True when that is all he does now */
+  more(s, u, f, g) {
+    const L = this.l, r = () => s.rnd(), way = k => { if (k === 'U') u.y = 1; else if (k === 'D') u.y = -1; else u.x = k === 'R' ? 1 : -1; };
+    if (s.phase === 'finish') { if (s.win !== this.i || s.called || s.pt < s.from) { this.next = s.pt + 14; return true; } if (s.pt >= this.next) { const C = CALL[f.id] || CALL.any; this.next = s.pt + 30 - L * 14 + r() * 16 | 0; way(r() < .05 + (1 - L) * .1 ? ARROWS[r() * 4 | 0] : C[s.note]); } return true; }
+    const P = s.toss; if (P) {
+      if (P.by === this.i) { if (P.n === 14 && f.pw >= 100 && !f.pow && r() < .2 + L * .3) u.S = 1; return true; } if (P.n === 6 && g.pw < 200 && f.pw >= 100 && !f.pow && r() < .15 + L * .3) { u.S = 1; return true; }
+      const k = P.k.slice(4); if (P.n === (k ? 21 : 9) && r() < .1 + L * .5) { u.G = 1; const ok = r() < .5 + L * .45; if (k === 'u' || k === 'd') u.y = (k === 'u') === ok ? 1 : -1; else if (k) u.x = ok ? g.d : -g.d; } return true;
+    }
+    if (f.pw >= 100 && !f.pow && s.held(f) && g.combo > 2 && f.hp < 70 && r() < .008 + L * .02) { u.S = 1; return true; } return false;
+  }
   think(s) {
-    const u = NONE(); const f = s.f[this.i], g = s.foe(f), d = s.gap(), to = s.side(f); if (s.phase === 'finish' && s.win === this.i) { const k = s.note, C = CODE[f.id]; if (k < C.length && !s.called) { if (this.nk !== s.from) { this.nk = s.from; this.at = due(s) + (s.rnd() - .5) * 8 | 0; this.miss = s.rnd() > .84 + .16 * this.l; } if (s.pt === this.at && !this.miss) u[C[k]] = 1; } return u; } this.nk = -1; const r = () => s.rnd(); if (s.toss && s.toss.by !== this.i && s.toss.n === 9 && r() < .08 + this.l * .5) u.G = 1; if (s.phase !== 'fight' || s.toss) return u; const M = s.m(g), L = this.l, mine = s.art[f.id].moves;
+    const u = NONE(); const f = s.f[this.i], g = s.foe(f), d = s.gap(), to = s.side(f); if (s.plus && this.more(s, u, f, g)) return u; if (s.phase === 'finish' && s.win === this.i) { const k = s.note, C = CODE[f.id]; if (k < C.length && !s.called) { if (this.nk !== s.from) { this.nk = s.from; this.at = due(s) + (s.rnd() - .5) * 8 | 0; this.miss = s.rnd() > .84 + .16 * this.l; } if (s.pt === this.at && !this.miss) u[C[k]] = 1; } return u; } this.nk = -1; const r = () => s.rnd(); if (s.toss && s.toss.by !== this.i && s.toss.n === 9 && r() < .08 + this.l * .5) u.G = 1; if (s.phase !== 'fight' || s.toss) return u; const M = s.m(g), L = this.l, mine = s.art[f.id].moves;
     /* on the floor: he makes up his mind once */
     if (f.mv === 'down') { this.wake ||= 1 + r() * 9 | 0; const w = this.wake; if (w < 3) u.x = -to; else if (w < 4) u.y = -1; else if (w < 4 + L * 3 && f.p >= s.m(f).lie && d < 1.8) u[w % 2 ? 'H' : 'L'] = 1; return u; } this.wake = 0;
     if (AIR.has(f.mv)) { if (f.mv === 'air' && f.fly > 16 && d < mine.airkick.reach + .25) u.H = 1; return u; }
@@ -352,7 +398,7 @@ export class Brain {
     const jab = mine.jab.reach, kick = mine.kick.reach;
     if (this.low > 0) { this.low--; u.y = -1; if (this.low === 1) u[r() < .6 ? 'H' : 'L'] = 1; return u; }
     if (d > kick + .1) { u.x = to; if (d > kick + .5 && r() < .012 + L * .02) u.dash = 1; if (d < kick + 1 && r() < .006 + L * .008) { if (r() < .55) u.y = 1; else u.H = 1; } return u; }
-    if (--this.wait <= 0) { this.wait = 14 + (1 - L) * 44 + r() * 34; const c = r(); if (g.mv === 'block' && c < .3 || c < .11) { u.G = 1; if (f.x * to < -1.6 && r() < .6) u.x = -to; } else if (c > .88 || g.mv === 'block' && c > .6) this.low = 9; else if (c > .82) { u.y = 1; u.x = to; } else if (d > jab + .05 ? c < .55 : c < .24) u.H = 1; else if (d <= jab + .2) { u.L = 1; if (r() < .25) u.x = to; } else u.x = to; return u; }
+    if (--this.wait <= 0) { this.wait = 14 + (1 - L) * 44 + r() * 34; const c = r(); if (g.mv === 'block' && c < .3 || c < .11) { u.G = 1; if (s.plus && r() < .72) { const w = r(); if (w < .36) u.x = to; else u.y = w < .7 ? 1 : -1; } else if (f.x * to < -1.6 && r() < .6) u.x = -to; } else if (c > .88 || g.mv === 'block' && c > .6) this.low = 9; else if (c > .82) { u.y = 1; u.x = to; } else if (d > jab + .05 ? c < .55 : c < .24) u.H = 1; else if (d <= jab + .2) { u.L = 1; if (r() < .25) u.x = to; } else u.x = to; return u; }
     u.x = this.plan > 0 && d > jab ? to : this.plan < 0 ? -to * .9 : 0; return u;
   }
 }
