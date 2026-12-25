@@ -1,0 +1,67 @@
+/* Plays the recorded sounds in snd/, from the right place in the arena, with a room around them. The music is in world/world.js. */
+import { LIST, SR, make } from './foley.js';
+import { MUSIC as TUNES } from '../world/world.js';
+/* the recorded sounds: snd/<name><take>.mp3, and how many takes of each */
+const CLIPS = { beat: 1, bed: 1, bell: 1, bigswing: 3, block: 4, boom: 2, chain: 2, cheer: 3, clang: 1, clatter: 2, draw: 1, drone: 1, grab: 3, heavy: 6, hey: 4, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, parry: 2, plate: 3, rail: 2, scratch: 2, slam: 4, step: 6, swing: 4, thud: 4, ui: 1 };
+let dead = false, ac, sfx, room, tune, dip, crowd, on = true, main; const raw = {}, clip = {}, bank = {}, lastTake = {}, lastAt = {}; let crowdAt = -9;
+const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });   // timers crawl in a background tab, this does not
+/* loads the recorded sounds and builds the echo while the game loads. A sound that will not load stays silent. */
+export async function prepare() {
+  const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, jobs = [], dec = C && new C(1, 1, 48000); if (!dec) { dead = true; return; }
+  for (const [k, n] of Object.entries(CLIPS)) { clip[k] = []; for (let i = 0; i < n; i++) jobs.push(async () => { try { const r = await fetch(new URL(`../snd/${k}${i}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); const d = await r.arrayBuffer(), b = await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); }); clip[k].push(k === 'bed' ? loop(dec, b) : tight(dec, b)); if (k === 'bed') murmur(); } catch (e) { console.warn('No sound', k, i, e); } }); }
+  const all = Promise.all(Array.from({ length: 8 }, async () => { while (jobs.length) await jobs.shift()(); }));
+  let t = performance.now(); for (const [k, n] of Object.entries(LIST)) { raw[k] = []; for (let i = 0; i < n; i++) { raw[k].push(make(k, i)); if (performance.now() - t > 40) { await breathe(); t = performance.now(); } } }
+  await Promise.race([all, new Promise(ok => setTimeout(ok, 2500))]);   // on a slow line the rest arrive behind the menu, punches first
+}
+/* the music. from and to: the loop inside the file, in seconds. The file runs on a little at both ends, so it is never trimmed. first: where it comes in the first time, if that is not the top */
+const song = {}; let want = null, now = null;
+/* fetch a tune before it is needed, so it is there for the bell */
+export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; return fetch(new URL(`../snd/${TUNES[name].file}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
+/* which tune should be on: a name from TUNES, or anything else for none. It fades over, and starts from the top each time */
+export function score(name) {
+  want = TUNES[name] ? name : null; if (!ac || now?.name === want) return; if (now) { now.v.gain.setTargetAtTime(0, ac.currentTime, .22); now.s.stop(ac.currentTime + 1.6); now = null; } if (!want) return;
+  const T = TUNES[want]; if (!song[want]) { ahead(want); return; }
+  if (song[want] === 1) return; const s = ac.createBufferSource(), v = gain(0, tune); s.buffer = song[want]; s.loop = true; s.loopStart = T.from; s.loopEnd = T.to; s.connect(v); s.start(0, T.first ?? T.from); v.gain.setTargetAtTime(T.g, ac.currentTime, .12); now = { name: want, s, v };
+}
+export const playing = () => now?.name || null;
+/* the crowd's murmur, from whenever both it and the speakers are ready */
+let humming = false;
+function murmur() { if (humming || !ac || !crowd || !clip.bed?.[0]) return; humming = true; const s = ac.createBufferSource(); s.buffer = clip.bed[0]; s.loop = true; s.connect(crowd); s.start(); }
+/* an mp3 starts with a sliver of silence: cut it, so a punch sounds when it lands */
+function tight(ac, b) { const x = b.getChannelData(0); let s = 0; while (s < x.length && Math.abs(x[s]) < .004) s++; s = Math.max(0, s - 24); const o = ac.createBuffer(1, Math.max(1, x.length - s), b.sampleRate); o.getChannelData(0).set(x.subarray(s)); return o; }
+/* the crowd runs round and round, so its end is blended into its start */
+function loop(ac, b) { const x = b.getChannelData(0), r = b.sampleRate, s = r * .1 | 0, f = r * 1.2 | 0, n = x.length - s * 2 - f, o = ac.createBuffer(1, n, r), y = o.getChannelData(0); for (let i = 0; i < n; i++) { const u = i / f; y[i] = u < 1 ? x[s + i] * Math.sqrt(u) + x[s + n + i] * Math.sqrt(1 - u) : x[s + i]; } return o; }
+export const muted = () => !on;
+/* another tab, or the phone put away: no music from nowhere */
+export function sleep(z) { if (ac) z ? ac.suspend() : ac.resume(); }
+export function setMute(m) { on = !m; if (main) main.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .02); }
+const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+/* the echo has to match the speaker's own rate (often 48k), unlike ordinary sounds, so it is stretched to fit */
+function echo(ch) { const k = SR / ac.sampleRate, n = Math.floor((ch[0].length - 1) / k), b = ac.createBuffer(ch.length, n, ac.sampleRate); ch.forEach((c, j) => { const o = b.getChannelData(j); for (let i = 0; i < n; i++) { const u = i * k, a = u | 0; o[i] = c[a] + ((c[a + 1] ?? 0) - c[a]) * (u - a); } }); return b; }
+/* a sound problem must never stop the fight */
+export function start() { try { open(); } catch (e) { console.warn('No sound:', e); try { ac?.close?.(); } catch { } ac = null; dead = true; } }
+function open() {
+  if (dead) return; if (ac) { ac.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C();
+  const lim = ac.createDynamicsCompressor(); Object.assign(lim.threshold, { value: -4 }); lim.ratio.value = 8; lim.knee.value = 6; lim.attack.value = .002; lim.release.value = .12; main = gain(on ? .8 : 0, ac.destination); lim.connect(main);
+  Object.assign(bank, clip); for (const k in raw) bank[k] = raw[k].map(ch => { const b = ac.createBuffer(ch.length, ch[0].length, SR); ch.forEach((c, i) => b.copyToChannel(c, i)); return b; });
+  sfx = gain(1, lim); const cv = ac.createConvolver(); cv.buffer = echo(raw.street[0]); cv.connect(gain(.55, lim)); room = gain(1, cv);
+  dip = gain(1, lim); tune = gain(1, dip); crowd = gain(.0, lim); murmur(); crowd.connect(gain(.35, room));
+ 
+}
+export function hype(h) { if (ac) crowd.gain.setTargetAtTime(.07 + h * .16, ac.currentTime, .4); }
+export function duck(v) { if (ac) { tune.gain.setTargetAtTime(v < .5 ? .33 : 1, ac.currentTime, .15); } }
+
+/* how loud, how much of the street you hear, how much the pitch can wander */
+const MIX = { lamp: [.9, .3, .05], drone: [.8, 0, 0], beat: [.9, 0, 0], draw: [.6, .3, 0], clang: [1.1, .4, 0], light: [1.2, .12, .07], heavy: [1.15, .2, .06], block: [1, .1, .08], parry: [1.1, .22, .04], grab: [.85, .08, .08], thud: [.8, .12, .07], slam: [1.3, .25, .05], rail: [1.1, .28, .05], clatter: [1, .3, .06], ko: [1.1, .4, 0], boom: [.7, .35, .04], step: [.16, .05, .15], swing: [.45, .06, .1], bigswing: [.6, .1, .08], bell: [.5, .3, 0], ui: [.4, 0, .02], ooh: [.4, .3, .05], cheer: [.36, .3, .05], hey: [.3, .3, .05], plate: [1.1, .2, .05], chain: [.9, .15, .06], scratch: [.8, 0, .04], lock: [.7, 0, .02] };
+const PEOPLE = { ooh: 1, cheer: 1, hey: 1 }, BIG = { light: .75, heavy: .5, slam: .35, rail: .35, clatter: .3, ko: .1, boom: .4, plate: .35 };
+/* k: which sound, p: how hard, x: where along the street, wait: seconds from now */
+export function play(k, p = 1, x = 0, wait = 0) {
+  if (!ac || !on || !bank[k]?.length) return; const now = ac.currentTime, t = now + wait, [g, wet, wob] = MIX[k];
+  if (t - (lastAt[k] ?? -9) < .035) return; if (PEOPLE[k]) { if (t - crowdAt < .7) return; crowdAt = t; } lastAt[k] = t;
+  const n = bank[k].length; let i = Math.random() * n | 0; if (n > 1 && i === lastTake[k]) i = (i + 1) % n; lastTake[k] = i;   // never the same take twice running
+  const s = ac.createBufferSource(), v = gain(g * p); s.buffer = bank[k][i]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wob; let end = v;
+  if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = Math.max(-.6, Math.min(.6, (x || 0) / 6)); v.connect(end); } s.connect(v); end.connect(sfx); if (wet) { const w = gain(wet, room); end.connect(w); } s.start(t);
+  if (BIG[k]) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[k], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
+}
+/* for tests: listen to what is really coming out */
+export const tap = () => { const a = ac.createAnalyser(); a.fftSize = 2048; main.connect(a); return [a, ac]; };

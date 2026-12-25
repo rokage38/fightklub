@@ -1,0 +1,14 @@
+/* The game as an app (install.js). With no browser round it, it runs under the notch and the clock, so what matters is moved clear of them. The backgrounds still go edge to edge */
+#pick,#map,#hud,#pad{border:0 solid transparent;border-width:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background-origin:border-box}
+#pick:after{left:calc(0px - env(safe-area-inset-left));right:calc(0px - env(safe-area-inset-right))}
+#hud .a .mt{left:max(26px,env(safe-area-inset-left))}#hud .b .mt{right:max(26px,env(safe-area-inset-right))}#hud .a .tag{left:max(28px,env(safe-area-inset-left))}#hud .b .tag{right:max(28px,env(safe-area-inset-right))}
+#pb,#mb,.canfull[data-at=pick] #fs,.canfull[data-at=map] #fs{margin-top:env(safe-area-inset-top)}#skip{margin-right:env(safe-area-inset-right)}
+@media(pointer:coarse){.inapp #fs{display:none!important}}
+#getapp,#note{position:fixed;z-index:4;min-height:44px;padding:0 18px;background:var(--ink);font:700 18px 'Barlow Condensed';border-bottom:4px solid var(--hot)}#getapp[hidden],#note[hidden]{display:none}
+#getapp{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:none}[data-at=title] #getapp:not([hidden]){display:block}
+#note{top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92vw;border-color:var(--lime)}
+#how{z-index:8;gap:22px;background:radial-gradient(ellipse at 50% 20%,#2450c0,#14256a 45%,#0a0d1a 95%);padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#how .top{display:flex;align-items:center;gap:18px;text-align:left;max-width:440px}#how .top img{flex:none;border-radius:24px;width:96px;height:96px}#how h2{font-size:clamp(30px,8.6vw,42px)}#how p{margin:6px 0 0;font-size:19px;line-height:1.2}
+#how ol{margin:0;padding:0;list-style:none;counter-reset:n;text-align:left;display:grid;gap:14px;font-size:23px;line-height:1.2}#how li{counter-increment:n;display:flex;gap:14px;align-items:flex-start}#how li:before{content:counter(n);flex:none;width:36px;font:900 22px/36px "Big Shoulders Display",Impact,sans-serif;text-align:center;background:var(--hot)}#how li div{padding-top:4px}#how svg{vertical-align:-6px;margin:0 2px}#how small{display:block;font-size:18px;color:#d5cdc0}#how small svg{width:20px;height:20px;vertical-align:-5px}
+#how .link{font-size:24px;user-select:all;-webkit-user-select:all}
+@media(max-height:480px){#how{grid-template-columns:minmax(0,290px) minmax(0,380px);gap:14px 36px;align-content:center}#how .top{flex-direction:column;align-items:flex-start;gap:10px;grid-row:1/3}#how .top img{width:72px;height:72px;border-radius:18px}#how h2{font-size:34px}#how ol{gap:10px;font-size:20px;justify-self:start}#how small{font-size:16px}#how .row{justify-content:flex-start;justify-self:start}#how .go1{font-size:26px;padding:10px 28px 12px}}

@@ -1,0 +1,106 @@
+/* Plays an ending from fin.js: the same cards, the large still drawings for the close-ups, and a camera that cuts, moves, tilts and slows down. */
+import * as THREE from 'three';
+import { FIN, pose, shot, together } from './fin.js';
+import { EDGE } from './sim.js';
+import { FLOORS } from './demolish.js';
+const WHITE = [.93, .97, .98], RED = [.62, .012, .02];
+const cl = (v, a, b) => v < a ? a : v > b ? b : v, look = new THREE.Vector3();
+
+/* values by frame, or by picture, straight between the ones given */
+const between = (ks, t) => { let i = 0; while (i < ks.length - 1 && t >= ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1] || a, k = cl((t - a[0]) / (b[0] - a[0] || 1), 0, 1); return a.map((v, n) => v + (b[n] - v) * k); }, grip = (ks, n) => between(ks, n).slice(1);
+const step = (ks, t) => { let v = ks[0][1]; for (const [a, b] of ks) if (t >= a) v = b; return v; };      // stays at each value until the next
+export class Film {
+  /* w, v: winner and loser from sim.js. kit: { art, cards, both, still(id), fx, snd, say, Z, flash, lights, glow, tape, ruin, snap } */
+  constructor(w, v, kit) {
+    this.k = kit; this.w = w; this.v = v; this.F = FIN[w.id + '>' + v.id] || FIN[w.id]; this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
+    this.d = w.d; this.x = cl(w.x, this.d > 0 ? -EDGE : -EDGE + 3.4, this.d > 0 ? EDGE - 3.4 : EDGE);      // room in front of him for the other man to land
+    this.big = [kit.still(w.id), kit.still(v.id)];
+  }
+  /* where a man faces: his drawing is turned round when he stands on the side it was not drawn for */
+  flip(f) { return (this.k.art[f.id].side || 1) !== f.d; }
+  at(q) { return this.x + this.d * q; }
+  /* dt in 60ths of a second of real time. Returns how fast time is running, for the dust */
+  step(dt) {
+    const F = this.F, s = shot(F, this.t); this.beat += dt; if (this.done) { this.after += dt; return .8; } const go = this.hold > 0 ? .07 : 1; this.hold -= dt; this.t += dt * s.rate * go; while (this.next < F.ev.length && this.t >= F.ev[this.next][0]) this.ev(F.ev[this.next++]);
+    if (this.t >= F.len) { this.t = F.len - .01; this.done = true; this.after = 0; } return Math.max(.25, s.rate);
+  }
+  ev([, e, q = 0, y = 1]) {
+    const { fx, snd, say, Z, flash } = this.k, x = this.at(q), z = Z + .14, dir = this.d * Math.PI / 2;
+    if (e === 'hit') { snd.play('light', 1, x); fx.burst('light', x, y, z, 1, dir); this.shake = .03; }
+    else if (e === 'jab') { this.side = !this.side; snd.play('light', this.side ? 1.12 : .98, x); fx.burst('light', x, y + (this.side ? .04 : -.03), z, 1, dir); this.shake = .035; this.hold = 1.5; }
+    else if (e === 'body') { snd.play('heavy', .9, x); snd.play('ooh', 1, x, .08); fx.burst('heavy', x, y, z, 1, dir); this.shake = .06; this.hold = 5; }
+    else if (e === 'hard') { snd.play('heavy', 1.1, x); snd.play('ooh', 1, x, .1); fx.burst('heavy', x, y, z, 1.3, dir); this.shake = .06; }
+    else if (e === 'clap') { snd.play('thud', 1.3, x); this.shake = .012; }
+    else if (e === 'lamp') { snd.play('lamp', 1, x); this.shake = .01; }
+    else if (e === 'out') { snd.duck(0); snd.play('lamp', 1.2, x); snd.play('drone', 1, x); snd.play('ooh', .8, x, .1); }
+    else if (e === 'beat') snd.play('beat', 1, x);
+    else if (e === 'whip') snd.play('swing', .8, x);
+    else if (e === 'draw') snd.play('draw', 1, x);
+    else if (e === 'cut') { snd.play('heavy', .9, x); snd.play('beat', 1, x); this.shake = .1; }
+    else if (e === 'sole') { flash(); snd.play('heavy', .7, x); snd.play('boom', 1, x); this.shake = .1; }
+    else if (e === 'iron') { snd.play('clang', 1, x); snd.play('boom', .9, x); snd.play('heavy', .8, x); this.shake = .2; }
+    else if (e === 'gust') fx.gust(x, y, z, dir, 50);
+    else if (e === 'hey') snd.play('hey', 1, x);
+    else if (e === 'stop') { snd.duck(0); snd.play('parry', .55, x); this.k.snap(); this.taken = true; }
+    else if (e === 'crack') snd.play('thud', q, this.x);
+    else if (e === 'touch') { snd.play('parry', 1.3, x); this.shake = .015; }
+    else if (e === 'floor') { const X = this.at(this.F.ruin.x); snd.play('slam', 1, x); snd.play('boom', .8, x); fx.burst('heavy', X, FLOORS[q], z, 3, 0); fx.burst('heavy', X, FLOORS[q] + .4, z, 2, 0); this.shake = .2; this.hold = 3; }
+    else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('boom', 1, x); this.shake = .1; }
+    else if (e === 'breath') { snd.duck(.15); snd.play('hey', .8, x, .1); }
+    else if (e === 'kick') { flash(); snd.play('heavy', .8, x); snd.play('boom', 1, x); fx.burst('heavy', x, y, z, 1.9, dir); this.shake = .12; this.hold = 8; }
+    else if (e === 'clang') { flash(); snd.play('plate', 1, x); snd.play('heavy', .9, x); snd.play('boom', .8, x); fx.burst('heavy', x, y, z, 1.8, dir); this.shake = .12; this.hold = 7; }
+    else if (e === 'slam') { snd.play('slam', 1.15, x); snd.play('boom', 1, x); snd.play('plate', .7, x); fx.burst('heavy', x, .12, z, 1.5, 0); fx.floor(x, Z, 2.2); this.shake = .17; this.hold = 6; }
+    else if (e === 'chain') snd.play('chain', 1, x);
+    else if (e === 'cheer') snd.play('cheer', 1, x);
+    else if (e === 'blast') { flash(); snd.play('boom', .9, x); snd.play('heavy', .8, x); fx.gust(x, y, z, dir); fx.burst('heavy', x, y, z, 1.6, dir); this.shake = .12; }
+    else if (e === 'grab') snd.play('grab', 1, x);
+    else if (e === 'rep') { snd.play('thud', 1.1, x); snd.play('hey', 1, x, .05); say(q === 99 ? 'ONE MORE' : String(q), 620); this.shake = .03; }
+    else if (e === 'swoosh') snd.play('bigswing', .8, x);
+    else if (e === 'crash') { snd.play('slam', .9, x); snd.play('thud', .9, x, .06); snd.play('cheer', 1, x, .2); fx.floor(x, Z, 3); this.shake = .14; }
+    else if (e === 'roar') { snd.duck(1); snd.play('cheer', 1, x, .1); say(this.F.name, 0, 'low'); }
+  }
+  draw(cam) {
+    const { art, cards, both, Z } = this.k, F = this.F, duo = together(F, this.t), out = [];
+    if (duo >= 0) {
+      const P = F.pair, A = art[P.id], m = A.moves.throw, turn = (A.side || 1) !== this.d, x = this.at(Math.abs(m.at[0]));
+      both.show(A, m.f[Math.min(duo, m.f.length - 1)]); both.at(x, Z, this.ry(cam, x), true, 0, turn); cards.forEach(c => c.at(0, 0, 0, false)); this.big.forEach(b => b?.at(0, 0, 0, false)); return;
+    }
+    both.at(0, 0, 0, false);
+    /* the lamps: how dark it is, and a plain colour for a blink when a blow lands */
+    const D = F.dark, dim = D ? between(D, this.t)[1] : 0, cut = F.cuts?.find(([t, w, r]) => this.t >= t && this.t < t + w + r), flash = cut ? this.t < cut[0] + cut[1] ? WHITE : RED : null;
+    [this.w, this.v].forEach((f, i) => {
+      const A = art[f.id], X = art[F.art], p = pose(F, i ? 'v' : 'a', this.t + (F.stay && this.after || 0), mv => A.moves[mv] || X.moves[mv], f.id); if (i && F.lift && this.t >= F.lift.from && this.t < F.lift.to) p.up += F.lift[f.id] || 0; const held = i && F.carry && this.t >= F.carry.from && this.t < F.carry.to; let lean = i && F.vr ? between(F.vr, this.t)[1] : 0; if (held) [p.x, p.up, lean] = grip(F.carry.hands, this.pic); else if (!i) this.pic = p.p; const hang = i && F.carry && this.t >= F.carry.from && p.mv === 'down' ? this.sag(p.up, held) : 0; if (F.pivot && lean) { p.x += Math.sin(lean) * F.pivot; p.up += F.pivot * (1 - Math.cos(lean)); } const x = this.at(p.x), c = cards[f.i], b = this.big[i], turn = this.flip(f) !== !!(F.face && step(F.face[i ? 'v' : 'a'], this.t) < 0), ry = this.ry(cam, x), large = p.mv === 'big' && b?.ready;
+      b?.at(x, Z, ry, !!large, turn, p.up, .004 + .006 * Math.sin(this.beat * .07)); const own = p.mv === 'big' || A.moves[p.mv], m = p.mv === 'big' ? A.moves.idle : p.m, n = m.f[p.p % m.f.length]; c.show(own ? A : X, n, undefined, 0, undefined, hang); c.m.renderOrder = i ? 2 : 3; c.at(x, Z + (i ? 0 : .03), ry, true, 0, turn, p.up, turn === this.d < 0 ? lean : -lean); if (large) c.m.visible = false; if (D) this.light(c, i, dim, flash, turn, x, ry); if (!i) { const Q = own ? A : X; this.top = -Q.spots[n][6] / Q.ppm; } else if (this.quaking() && !p.up) c.m.position.x += (Math.random() - .5) * .05; out.push([x, p.up]);
+    });
+    if (F.ruin) this.ruin(out);
+    const g = F.glow, lit = g && this.t >= g[0] && this.t < g[1]; this.k.glow?.(this.w.i, out[0][0], g?.[2] || 0, lit ? g[3] : null, g?.[4] || 1); if (F.tape) this.k.tape?.(this.t >= F.tape, out[0][0], 1.18, this.d, this.beat, this.ry(cam, out[0][0]));
+  }
+  /* one of them as the lamps leave him: the man under the lamp a little cold, the other black with an edge of light. b: how much of his own colours is left */
+  light(c, i, dim, flash, turn, x, ry) {
+    const U = c.mat.userData, F = this.F, s = U.shade.value; if (flash) { s.set(.006, .003, .005, 1); U.rim.value = 0; c.mat.opacity = 1; c.m.visible = true; if (i) this.k.lights.set(dim, x, this.k.Z, ry, this.beat, flash); return; }
+    if (i) { s.set(.10, .16, .30, .05 * dim); this.k.lights.set(dim, x, this.k.Z, ry, this.beat, null, F.black && this.t >= F.black[0] && this.t < F.black[1]); return; }
+    const b = between(F.lit, this.t)[1]; s.set(.004, .005, .012, (1 - b) * dim); U.rim.value = (turn ? -1 : 1) * dim * 1; c.mat.opacity = between(F.fade, this.t)[1]; if (c.mat.opacity < .02) c.m.visible = c.sh.visible = false;
+  }
+  /* he weighs something: going up his arms and legs are left behind, going down they fly up */
+  sag(up, held) {
+    const dt = Math.max(0, this.beat - (this.sagT ?? this.beat)); this.sagT = this.beat; if (dt) { const v = cl((up - (this.sagUp ?? up)) / dt, -.2, .06); this.sagUp = up; const to = (held ? .36 : up > .02 ? .12 : 0) + v * (v > 0 ? 7 : 3.2); this.hung = (this.hung ?? .3) + (to - (this.hung ?? .3)) * (1 - Math.pow(.82, dt)); }
+    return !held && up <= .001 ? 0 : this.hung ?? .3;
+  }
+  /* a flat drawing turns with the camera, but not all the way, or it would look like a cut-out on a stick */
+  ry(cam, x) { return Math.atan2(cam.position.x - x, cam.position.z - this.k.Z) * .85; }
+  /* the arena coming apart. ruin: lists by frame, see world/fighters/ro.js */
+  ruin(out) {
+    const R = this.F.ruin, r = this.k.ruin, t = this.t, A = (ks) => { let i = 0; while (i < ks.length - 1 && t >= ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1] || a; return a[1] + (b[1] - a[1]) * cl((t - a[0]) / (b[0] - a[0] || 1), 0, 1) ** (b[2] || 1); }; this.k.cards[this.v.i].mat.userData.ink.value = A(R.ink);
+    if (!r) return; if (!this.taken || t >= R.to) { r.off(); return; } const fall = t >= R.fall[0] && t < R.fall[1]; r.set({ x: fall ? this.at(R.x) : this.at(0), d: this.d, e: A(R.e), r: A(R.r), t: this.beat, drop: A(R.drop), ring: (t - R.touch[0]) / 46, rx: this.at(R.touch[1]), ry: R.touch[2], fall, down: out[1][1] }); if (fall) { this.k.cards[this.w.i].m.visible = this.k.cards[this.w.i].sh.visible = false; }
+    if (A(R.e) > .02) this.k.cards.forEach(c => { c.sh.visible = false; });
+  }
+  quaking() { const q = this.F.quake; return q && this.t >= q[0] && this.t < q[1] ? q[2] : 0; }
+  /* true on a cut */
+  camera(cam, dt, tall) {
+    const s = shot(this.F, this.t), Z = this.k.Z, far = 1 + (tall - 1) * .45; this.shake = Math.max(this.shake * Math.pow(.86, dt), this.quaking()); const j = () => (Math.random() - .5) * this.shake, drift = Math.sin(this.beat * .021) * .012;
+    cam.fov = cl(s.lens * (1 + (tall - 1) * .18), 20, 62); cam.updateProjectionMatrix(); const mx = this.at(s.look[0]);
+    cam.up.set(Math.sin(s.cam[3] * this.d), Math.cos(s.cam[3]), 0); cam.position.set(mx + (this.at(s.cam[0]) - mx) + j() + drift, s.cam[1] + j() + drift, Z + s.cam[2] * far); look.set(mx, s.look[1], Z); cam.lookAt(look);
+    const R = this.F.ruin; if (R && this.t >= R.fall[0] && this.t < R.fall[1]) { const y = between(this.F.vx, this.t)[2]; cam.position.y += y; look.y += y; cam.lookAt(look); } const cut = s.n !== this.n; this.n = s.n; return cut;
+  }
+  stop(cam) { this.k.lights?.off(); this.k.cards.forEach(c => { c.mat.userData.shade.value.w = c.mat.userData.rim.value = 0; c.mat.opacity = 1; }); this.k.glow?.(this.w.i, 0, 0, null); this.k.tape?.(false); this.k.ruin?.off(); this.k.cards.forEach(c => { c.mat.userData.ink.value = 0; }); cam.up.set(0, 1, 0); cam.fov = 30; cam.updateProjectionMatrix(); this.big.forEach(b => b?.at(0, 0, 0, false)); this.k.snd.duck(1); }
+}

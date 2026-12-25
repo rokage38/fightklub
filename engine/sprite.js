@@ -1,0 +1,87 @@
+/* A drawn fighter standing in the 3D arena: the picture is painted on to a flat card that always faces the camera. */
+import * as THREE from 'three';
+import { BLUE } from './demolish.js';
+import { mono } from './mono.js';
+/* small: the phone's set of pictures, SMALL times the size (tools/pack.py). step: told how much has arrived, 0 to 1 */
+export const PPM = 360, SMALL = .5625;
+export async function loadArt(id, base, small = false, step, late = false) {
+  const r = await fetch(new URL(`${id}.json`, base)); if (!r.ok) throw Error('No drawings for ' + id); const j = await r.json();
+  if (small) { j.ppm *= SMALL; for (const s of j.spots) for (let i = 1; i < 7; i++) s[i] *= SMALL; }
+  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const r = await fetch(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)); if (!r.ok) throw Error('No picture ' + id + k); const b = await r.blob(), t = late ? b : await sheet(b); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
+  j.id = id; if (j.big) j.still = new URL(`${id}-big.webp`, base).href; return j;
+}
+/* A sheet goes to the graphics card once, while the bar is filling, and stays there. Drawing a man is then only a matter of pointing at another part of it.
+   (It used to be painted on to a canvas and sent across again for every new picture, and the browser kept throwing the unpacked sheets away and unpacking them again in the middle of a fight.) */
+export const GPU = { gl: null };
+async function sheet(b) {
+  let img, t;
+  try { img = await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); t = new THREE.Texture(img); }
+  catch { img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); t = new THREE.Texture(img); t.premultiplyAlpha = true; }
+  t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.userData = { w: img.width, h: img.height }; t.needsUpdate = true;
+  await new Promise(q => setTimeout(q)); GPU.gl?.initTexture(t); if (img.close) img.close(); else URL.revokeObjectURL(img.src); return t;
+}
+export function drop(art) { art.tex?.forEach(t => t.dispose()); art.tex = art.opening = null; }
+/* pictures only an ending uses: unpacked when somebody is out on his feet, and put away again for the next round. All of them at once is more than a laptop should have to hold */
+export const unpack = art => art.tex || !art.packed ? null : art.opening ||= Promise.all(art.packed.map(sheet)).then(t => { if (art.opening) art.tex = t; else t.forEach(q => q.dispose()); }, () => { art.opening = null; });
+/* one picture on a card of exactly its own size, feet at 0,0 */
+const STRIPS = 14;
+const pane = (shadow, part, name = 'part') => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, STRIPS, 1), new THREE.MeshBasicMaterial({ transparent: true, premultipliedAlpha: true, alphaTest: .02, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.castShadow = shadow;
+  /* ink: 0 as he is drawn, 1 as a blueprint of himself */
+  const u = m.material.userData.ink = { value: 0 };
+  /* shade: painted over in one colour, by so much. rim: light along the edge on one side of him, + or - for which */
+  const sh = m.material.userData.shade = { value: new THREE.Vector4(0, 0, 0, 0) }, ri = m.material.userData.rim = { value: 0 }; m.material.onBeforeCompile = s => { s.uniforms.ink = u; s.uniforms.shade = sh; s.uniforms.rim = ri; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float ink, rim; uniform vec4 shade; ${BLUE}\nvoid main() {`).replace('#include <map_fragment>', '#include <map_fragment>\n if (ink > .001) diffuseColor.rgb = mix(diffuseColor.rgb, blueprint(map, vMapUv, vec2(1.6)/vec2(textureSize(map,0)))*diffuseColor.a, ink); diffuseColor.rgb = mix(diffuseColor.rgb, shade.rgb * diffuseColor.a, shade.a); if (abs(rim) > .001) { vec2 px = 1. / vec2(textureSize(map, 0)); float e = clamp(diffuseColor.a - texture2D(map, vMapUv + vec2(4.5 * sign(rim), -3.) * px).a, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .66, 1.) * diffuseColor.a, e * abs(rim)); }'); if (part) part(s); }; if (part) m.material.customProgramCacheKey = () => name; return m;      // alphaTest: his shadow is cut to his shape, not to the card's
+};
+/* hang: a man lying across somebody's hands is held in the middle, and the rest of him gives. How far, in metres at an arm's length */
+function paint(m, art, n, hang = 0) {
+  const [a, x, y, w, h, ox, oy] = art.spots[n], t = art.tex[a], p = art.ppm, { w: W, h: H } = t.userData, P = m.geometry.attributes.position, U = m.geometry.attributes.uv, l = ox / p, r = (ox + w) / p, u = -oy / p, d = -(oy + h) / p;
+  for (let i = 0; i <= STRIPS; i++) { const k = i / STRIPS, X = l + (r - l) * k, q = hang ? hang * Math.max(0, Math.abs(X) - .16) ** 1.5 * (X < 0 ? 1.15 : .85) : 0, j = i + STRIPS + 1, v = (x + w * k) / W, c = X * (1 - Math.abs(q) * .12); P.setXY(i, c, u - q); P.setXY(j, c, d - q); U.setXY(i, v, y / H); U.setXY(j, v, (y + h) / H); } P.needsUpdate = U.needsUpdate = true;
+  const was = !!m.material.map; m.material.map = t; if (!was) m.material.needsUpdate = true;
+  return { x: (ox + w / 2) / p, w: w / p, up: Math.max(0, -(oy + h) / p), top: -oy / p };
+}
+const A = new THREE.Matrix4();
+export class Card {
+  constructor(scene) {
+    this.m = pane(true); this.mat = this.m.material; this.old = pane(false); this.old.visible = false; this.m.add(this.old); this.m.visible = false; scene.add(this.m); this.key = this.was = '';
+    const s = document.createElement('canvas'); s.width = s.height = 128; const q = s.getContext('2d'), r = q.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(8,6,14,.62)'); r.addColorStop(.6, 'rgba(8,6,14,.3)'); r.addColorStop(1, 'rgba(8,6,14,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128);
+    this.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mono(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(s), transparent: true, depthWrite: false }))); this.sh.position.y = .012; this.sh.visible = false; scene.add(this.sh);
+  }
+  /* n: which picture. from: the one it is leaving, still faintly there for a moment, so a change of move reads as movement */
+  show(art, n, from, faint = 0, other = art, hang = 0) {
+    const k = art.id + ':' + n + (hang ? ':' + hang.toFixed(3) : ''); if (k !== this.key) { this.key = k; this.box = paint(this.m, art, n, hang); }
+    const o = this.old; o.visible = faint > 0 && from !== undefined; if (o.visible) { const q = other.id + ':' + from; if (q !== this.was) { this.was = q; paint(o, other, from); } o.material.opacity = faint; o.material.color.copy(this.mat.color); }
+  }
+  /* before the first fight, so nothing is built while it is going on */
+  forget() { this.key = this.was = ''; }
+  /* in another man's hands: turned and moved round the point he is held by. x: the thrower's feet. d: which way the thrower faces. o: from grip.js */
+  held(x, z, ry, d, o, side, jx = 0) {
+    const m = this.m, M = m.matrix; m.visible = true; m.matrixAutoUpdate = false; M.makeTranslation(x + jx, 0, z).multiply(A.makeRotationY(ry)).multiply(A.makeScale(d, 1, 1)).multiply(A.makeTranslation(o.x + (o.slip || 0), o.up, 0)).multiply(A.makeScale(o.q, 1, 1)).multiply(A.makeRotationZ(o.r)).multiply(A.makeScale(-1, 1, 1)).multiply(A.makeTranslation(-o.pin[0], -o.pin[1], 0)).multiply(A.makeScale(side, 1, 1)); m.matrixWorldNeedsUpdate = true;
+    const w = o.to - o.from, f = Math.max(.35, 1 - o.low * .9); this.sh.visible = true; this.sh.position.set(x + d * ((o.from + o.to) / 2 + (o.slip || 0)), .012, z); this.sh.scale.set(w * 1.05 * f, 1, .62 * f); this.sh.material.opacity = f;
+  }
+  at(x, z, ry, on = true, jx = 0, flip = false, up = 0, lean = 0) { this.m.visible = this.sh.visible = on; if (!on) return; this.m.matrixAutoUpdate = true; this.m.position.set(x + jx, up, z); this.m.rotation.y = ry; this.m.rotation.z = flip ? -lean : lean; this.m.scale.x = flip ? -1 : 1; this.old.renderOrder = this.m.renderOrder - .5; const b = this.box; if (b) { this.sh.position.set(x + (flip ? -b.x : b.x), .012, z); const f = Math.max(.35, 1 - (b.up + up) * .9); this.sh.scale.set(b.w * 1.05 * f, 1, .62 * f); this.sh.material.opacity = f; } }
+}
+/* What of the thrower comes in front of the man he holds: the same picture again, cut to his arms */
+const LINES = 8;
+export class Front {
+  constructor(scene) {
+    const l = this.l = { value: Array.from({ length: LINES }, () => new THREE.Vector4()) }, r = this.r = { value: new Float32Array(LINES) };
+    this.m = pane(false, s => { s.uniforms.lines = l; s.uniforms.radii = r; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vArm;\nvoid main() { vArm = position.xy;'); s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec4 lines[${LINES}]; uniform float radii[${LINES}]; varying vec2 vArm;\nvoid main() {`).replace('#include <map_fragment>', `#include <map_fragment>\n float arm = 0.; for (int i = 0; i < ${LINES}; i++) { if (radii[i] <= 0.) continue; vec2 a = lines[i].xy, b = lines[i].zw - a, q = vArm - a; arm = max(arm, 1. - smoothstep(radii[i] - .025, radii[i] + .005, length(q - b * clamp(dot(q, b) / max(dot(b, b), 1e-5), 0., 1.)))); } diffuseColor *= arm;`); });
+    this.m.renderOrder = 3; this.m.visible = false; scene.add(this.m); this.key = '';
+  }
+  forget() { this.key = ''; }
+  /* like: the card he is on. lines: see grip.js */
+  show(art, n, like, lines) {
+    this.m.visible = !!lines.length; if (!lines.length) return; const k = art.id + ':' + n, s = art.side || 1; if (k !== this.key) { this.key = k; paint(this.m, art, n); }
+    for (let i = 0; i < LINES; i++) { const q = lines[i]; this.r.value[i] = q ? q[4] : 0; if (q) this.l.value[i].set(q[0] * s, q[1], q[2] * s, q[3]); }
+    this.m.position.copy(like.m.position); this.m.position.z += .02; this.m.rotation.copy(like.m.rotation); this.m.scale.copy(like.m.scale); this.m.material.color.copy(like.mat.color);
+  }
+}
+/* the large still drawing, for close-ups */
+export class Still {
+  constructor(scene, art) {
+    const b = art.big, t = new THREE.TextureLoader().load(art.still, () => { GPU.gl?.initTexture(t); this.ready = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.premultiplyAlpha = true;
+    this.m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h).translate(b.x + b.w / 2, b.top - b.h / 2, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
+  }
+  /* breath: he is standing still, not frozen */
+  at(x, z, ry, on, flip, up = 0, breath = 0) { this.m.visible = on; if (!on) return; this.m.position.set(x, up, z); this.m.rotation.y = ry; this.m.scale.set(flip ? -1 : 1, 1 + breath, 1); }
+}
