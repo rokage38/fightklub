@@ -89,3 +89,12 @@ self.addEventListener('message', e => {
     e.source?.postMessage({ game: 'saved' });
   })());
 });
+
+/* a friend is calling, and the game is shut (engine/calls.js). Pressing it opens the game on the way into his room */
+self.addEventListener('push', e => {
+  let m = {}; try { m = e.data.json(); } catch { /* shown all the same: a phone stops taking calls that show nothing */ } const who = String(m.who || 'A FRIEND').slice(0, 20), url = String(m.url || '').startsWith(HOME) ? m.url : HOME;
+  e.waitUntil(self.registration.showNotification(`${who} WANTS TO FIGHT`, { body: 'Tap to get in.', tag: 'call ' + who, renotify: true, icon: HOME + 'icon-192.png', badge: HOME + 'icon-192.png', vibrate: [90, 60, 90, 60, 220], data: { url } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const { url } = e.notification.data || {}; e.waitUntil((async () => { const c = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.url.startsWith(HOME)); if (!c) return self.clients.openWindow(url || HOME); try { await c.focus(); } catch { /* not allowed */ } if (url) c.postMessage({ go: url }); })());
+});

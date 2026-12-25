@@ -3,11 +3,17 @@
    It carries the two notes a straight connection needs (link.js), and the fight itself if a straight connection can't be had. */
 /* gap: how many ms apart it will carry packets before it starts to drop or hold them (tools/servers.mjs). Good for saying hello is not always good for a fight */
 /* our own relay: its address, once somebody has put it up (relay/README.md). It is not a secret */
-export const RELAY = '';
+export const RELAY = 'wss://fightklub.fightklub-game.workers.dev';
 export const SERVERS = [...(RELAY ? [{ url: RELAY, own: true, gap: 33 }] : []), { url: 'wss://broker.hivemq.com:8884/mqtt', gap: 45 }, { url: 'wss://broker.emqx.io:8084/mqtt', gap: 110 }, { url: 'wss://public.cloud.shiftr.io:443', user: 'public', pass: 'public', gap: 400 }, { url: 'wss://mqtt.eclipseprojects.io:443/mqtt', gap: 110 }];
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec = new TextDecoder(), PULSE = 15000;
 export const CODE = /^[A-HJKMNP-Z2-9]{10}$/, code = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => LETTERS[b % LETTERS.length]).join('');
 export const word = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+
+/* something kept on the relay for a while: the name to keep it under, and how to shut and open it. All from a code only the players have */
+export async function lockbox(code) {
+  const S = crypto.subtle, name = Array.from(new Uint8Array(await S.digest('SHA-256', enc.encode('box ' + code))).subarray(0, 14), b => b.toString(16).padStart(2, '0')).join(''), key = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(name), iterations: 60000 }, await S.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return { name, shut: async t => { const iv = crypto.getRandomValues(new Uint8Array(12)); return btoa(String.fromCharCode(...iv, ...new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(t))))); }, open: async t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return dec.decode(await S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))); } };
+}
 
 /* ---- one server: just enough MQTT 3.1.1 to listen to one topic and send to another ---- */
 const text = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
