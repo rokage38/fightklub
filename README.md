@@ -93,6 +93,7 @@ The same address with `?next` on the end has the new grabs, Power and finisher, 
 - `engine/call.js`: the finisher, a code of arrows. Each fighter's is `call` in `world/fighters/`, out of U D L R.
 - `engine/grabs.js`: throws by direction. Their names are `grabs` in `world/fighters/`.
 - `engine/beam.js`: the light from the sky.
+- A Rumble with friends: `engine/party.js` gets everybody together, `engine/many.js` keeps their devices in step. Whoever opened it plays the real one and never waits. `node tools/many.mjs` tests it over bad lines.
 - `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.
 
 ## Playing online

@@ -94,7 +94,7 @@ export class Online {
   }
   hall() {
     const l = [LOBBY], me = kept('me') || 'guest', key = l.join(' '); if (this.here?.key === key && this.here.who === me) return; this.here?.close(); this.people = [];
-    this.here = new Here(l, me, { list: l => { this.people = l; for (const q of l) pals(q.who); this.show(); }, up: () => this.title(), call: m => this.rung(m), knock: async m => { if (m.mark === await mark(own('mine')) && !this.link?.host) this.rung({ ...m, knock: 1 }); }, no: m => { if (this.to?.id === m.id) { this.hang(true); this.panel('busy'); } }, drop: m => { if (this.from?.id === m.id) this.unrung(); } }); this.here.key = key; this.here.busy = this.on; this.title(); this.look();
+    this.here = new Here(l, me, { list: l => { this.people = l; for (const q of l) pals(q.who); this.show(); }, up: () => this.title(), rum: m => this.g.rum(m), call: m => this.rung(m), knock: async m => { if (m.mark === await mark(own('mine')) && !this.link?.host) this.rung({ ...m, knock: 1 }); }, no: m => { if (this.to?.id === m.id) { this.hang(true); this.panel('busy'); } }, drop: m => { if (this.from?.id === m.id) this.unrung(); } }); this.here.key = key; this.here.busy = this.on; this.title(); this.look();
   }
   /* ---- calling somebody from the list: a room for the two of them, and its code on their screen ---- */
   call(q) {
@@ -104,7 +104,7 @@ export class Online {
   hang(told) { const q = this.to; clearInterval(this.bell); this.to = null; if (!q) return; if (!told) this.here?.say('drop', { to: q.id }); this.link?.close(); this.link = null; }
   /* somebody is calling. If the two of them are calling each other, one of the calls wins, the same one on both sides */
   rung(m) {
-    if (this.on || !m.knock && !CODE.test(m.code || '')) { if (this.on && !m.knock) this.here.say('no', { to: m.id }); return; } if (this.to) { if (this.to.id === m.id && m.id < this.here.id) { this.hang(true); this.from = m; this.act('take'); } return; }
+    const on = this.on || this.here.busy; if (on || !m.knock && !CODE.test(m.code || '')) { if (on && !m.knock) this.here.say('no', { to: m.id }); return; } if (this.to) { if (this.to.id === m.id && m.id < this.here.id) { this.hang(true); this.from = m; this.act('take'); } return; }
     /* he is waiting for somebody already, on a link: no need to ask him. If both are waiting in each other's rooms, one of them goes back to his own */
     if (this.link && !this.link.host) { if (!m.knock) { this.code = m.code; this.act('join'); } else if (this.here.id < m.id && ['joining', 'asleep', 'lost'].includes(this.at)) this.act('open'); return; } if (this.no === m.code && !m.knock || this.no === m.id && m.knock) return;
     const fresh = this.from?.id !== m.id; this.from = m; clearTimeout(this.fade); this.fade = setTimeout(() => this.unrung(), HUNG); if (!fresh && this.at === 'called') return; this.them = m.who; this.g.hold(); this.panel('called'); this.g.bell();
