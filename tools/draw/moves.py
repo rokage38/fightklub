@@ -12,6 +12,7 @@ SWING = dict(clip='s', list=[9050, 9095], fps=24)      # made by swing.py
 PUN = dict(ground=1004, tall=755, h=guard('pun'), x=711, dir_x=1); PUNS = dict(ground=1004, tall=647, h=guard('pun'), x=675, dir_x=1)      # clips F, G, T and D were drawn from a smaller picture, so nothing leaves the frame
 AHM = dict(ground=1004, tall=751, h=guard('ahmz'), x=702, dir_x=1); AHMS = dict(ground=1004, tall=645, h=guard('ahmz'), x=663, dir_x=1)
 GUS = dict(ground=1003, tall=755, h=guard('gus'), x=705, dir_x=1); GUSS = dict(ground=1003, tall=649, h=guard('gus'), x=665, dir_x=1)
+YAS = dict(ground=1003, tall=755, h=guard('yas'), x=705, dir_x=1); YASS = dict(ground=1003, tall=649, h=guard('yas'), x=665, dir_x=1)
 MOVES = {
  'pun': {'clips': {'a': dict(dir='punA', **PUN), 'b': dict(dir='punB', **PUN), 'c': dict(dir='punC', **PUN), 'f': dict(dir='punF', **PUNS), 'g': dict(dir='punG', **PUNS), 't': dict(dir='punT', **PUNS), 's': dict(dir='punC', **{**PUN, 'x': 711 + 600, 'ground': 1004 + 300})}, 'moves': {
   'idle': dict(clip='a', list=two(0, 28), loop=1, fps=20, soften=22),
@@ -98,5 +99,33 @@ MOVES = {
  }},
  'gus-fin': {'clips': {'d': dict(dir='gusD', **GUSS)}, 'moves': {      # flicks them up 0 to 6, takes off 9, strikes 14, lands 19, back on his feet 27
   'bike': dict(clip='d', list=two(16, 76), fps=24),
+ }},
+ 'yas': {'clips': {'a': dict(dir='yasA', **YAS), 'b': dict(dir='yasB', **YAS), 'c': dict(dir='yasC', **YAS), 'f': dict(dir='yasF', **YASS), 'g': dict(dir='yasG', **YASS), 't': dict(dir='yasT', **YASS), 's': dict(dir='yasC', **{**YAS, 'x': 705 + 600, 'ground': 1003 + 300})}, 'moves': {
+  'idle': dict(clip='a', list=two(4, 22), loop=1, fps=22, soften=22),
+  'walk': dict(clip='b', list=two(24, 34), drift=226, fps=26, **WALK),
+  'back': dict(clip='b', list=two(56, 70), drift=-283, fps=30, **WALK),
+  'block': dict(clip='b', list=[100, 102, 104, 130, 132, 134, 136], fps=30, marks=dict(hold=104)),
+  'jolt': dict(clip='b', list=[112, 116, 120, 124], fps=22),
+  'crouch': dict(clip='g', list=[6, 8, 20], fps=26, marks=dict(hold=20)),
+  'jab': blow('a', [42, 44, 46, 48, 50, 52, 54, 56], [46, 48], 52, 1.35, 5, 1.7, fps=30),
+  'cross': blow('a', [58, 60, 62, 64, 66, 68, 70, 72, 74, 76], [64, 66], 70, 1.35, 7, 1.8),                               # swung from behind his back
+  'kick': blow('a', [78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106], [84, 86], 94, 1.2, 13, 2.0),
+  'hook': blow('f', [14, 16, 18, 20, 22, 24, 26, 28, 30], [20, 22], 26, 1.4, 8, 2.4, kind='mid', far=.12),                 # a headbutt
+  'knee': blow('f', [34, 36, 38, 42, 44, 46, 48, 50], [42, 44], 46, 1.05, 9, 2.4, kind='mid', far=.12),
+  'upper': blow('f', [54, 56, 58, 60, 62, 64, 66, 68, 70], [58, 60], 64, 1.5, 11, 2.0, kind='heavy', far=.2),
+  'lunge': blow('f', two(76, 104), [80, 84], 94, 1.35, 13, 1.6, root='move', soft=3, fps=26, far=.05),                     # the same headbutt, from a long way off
+  'low': blow('g', [8, 10, 12, 14, 16, 18, 20], [12, 12], 16, .3, 4.5, .9, fps=28),
+  'sweep': blow('g', [6, 8, 10, 12, 14, 16, 18, 20], [12, 14], 18, .2, 9, 2.2, fps=22),
+  'air': dict(clip='g', list=[24, 26, 32, 34, 36, 38], fps=20, head=1),
+  'airkick': dict(clip='g', list=[26, 28, 30, 32, 36, 38, 40], fps=20, head=1, marks=dict(hit=[28, 32], chain=40), y=1.05, dmg=10),
+  'land': dict(clip='g', list=[42, 44, 46, 48], fps=22),
+  'roar': dict(clip='g', list=two(50, 114), fps=26),                                                                      # laughs his head off
+  'hit': dict(clip='c', list=[18, 20, 22, 24, 26, 28, 30, 32], fps=26),
+  'down': dict(clip='c', list=[42, *two(46, 72), *two(86, 108)], fps=24, root='move', soft=3, marks=dict(land=58, lie=70)),
+  'toss': dict(clip='t', list=two(10, 84), fps=24),      # leaps 12 to 26, on his knees 28, fists down at 40, 48 and 58, off again at 70
+  'swing': SWING,
+ }},
+ 'yas-fin': {'clips': {'d': dict(dir='yasD', **YASS)}, 'moves': {      # giggles 0, laughs 12, headbutt 26, strains 28 to 38, bursts out 39, sleeves land 44, 48, 50 and 54, stands from 62
+  'jacket': dict(clip='d', list=[*two(0, 54), *two(58, 78), *two(82, 144)], fps=24),
  }},
 }

@@ -3,6 +3,7 @@
 import pun from './fighters/pun.js';
 import ahmz from './fighters/ahmz.js';
 import gus from './fighters/gus.js';
+import yas from './fighters/yas.js';
 import ro from './fighters/ro.js';
 import { standin } from './fighters/standin.js';
 
@@ -18,8 +19,7 @@ export const GAME = {
 export const FIGHTERS = [
   pun,
   gus,
-  standin({ id: 'yas', might: 1.1, card: 1, name: 'YAS', role: 'THE MANIAC', stats: [5, 3, 2], weight: .9, mass: .82, code: 'HLLHL', power: { name: 'UNHINGED', secs: 7, speed: 1.35, dmg: 1.08, colour: '#a97dff' },
-    special: { name: 'NO OFF SWITCH', by: [['jab', { dmg: 2, rate: 1.3 }], ['hook', { dmg: 2, rate: 1.4 }], ['low', { dmg: 2, rate: 1.4 }], ['cross', { dmg: 2, rate: 1.5 }], ['hook', { dmg: 2, rate: 1.5 }], ['jab', { dmg: 2, rate: 1.6 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] } }),
+  yas,
   standin({ id: 'mo', might: 1.06, name: 'MO', code: 'LGHLL', power: { name: 'GUARD BREAKER', secs: 7, through: 1, dmg: 1.12, colour: '#ffc04a' } }),
   standin({ id: 'aram', might: .95, card: 1, name: 'ARAM', role: 'THE MANAGER', stats: [3, 3, 3], code: 'HLHLL', power: { name: 'SHISHA BREAK', secs: 7, soft: .6, heal: 1.6, colour: '#46c4ff' },
     special: { name: 'LOST DEPOSIT', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4 }], ['lunge', { dmg: 13, end: 'floor' }]] } }),
@@ -31,7 +31,7 @@ export const FIGHTERS = [
 ];
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED. Somebody with no fighter yet is added on the end of ROWS */
 const LOCKED = ['hass', 'aram', 'bk', 'mo'];
-export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id).concat([['scribz', 'SCRIBZ']])]];
+export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id).concat([['scribz', 'SCRIBZ'], ['strapz', 'STRAPZ']])]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
 
