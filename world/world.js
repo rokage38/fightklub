@@ -6,6 +6,7 @@ import gus from './fighters/gus.js';
 import yas from './fighters/yas.js';
 import bk from './fighters/bk.js';
 import scribz from './fighters/scribz.js';
+import aram from './fighters/aram.js';
 import ro from './fighters/ro.js';
 import { standin } from './fighters/standin.js';
 
@@ -23,8 +24,7 @@ export const FIGHTERS = [
   gus,
   yas,
   standin({ id: 'mo', might: 1.06, name: 'MO', code: 'LGHLL', power: { name: 'GUARD BREAKER', secs: 7, through: 1, dmg: 1.12, colour: '#ffc04a' } }),
-  standin({ id: 'aram', might: .95, card: 1, name: 'ARAM', role: 'THE MANAGER', stats: [3, 3, 3], code: 'HLHLL', power: { name: 'SHISHA BREAK', secs: 7, soft: .6, heal: 1.6, colour: '#46c4ff' },
-    special: { name: 'LOST DEPOSIT', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4 }], ['lunge', { dmg: 13, end: 'floor' }]] } }),
+  aram,
   ro,
   bk,
   standin({ id: 'hass', might: 1.08, card: 1, name: 'HASS', role: 'THE GOONER', stats: [3, 4, 4], mass: 1.1, code: 'HHLHL', power: { name: 'NORTH LONDON', secs: 7, speed: 1.12, dmg: 1.2, colour: '#ff4b4b' },
@@ -33,7 +33,7 @@ export const FIGHTERS = [
   scribz,
 ];
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED. Somebody with no fighter yet is added on the end of ROWS */
-const LOCKED = ['hass', 'aram', 'mo'];
+const LOCKED = ['hass', 'mo'];
 export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];

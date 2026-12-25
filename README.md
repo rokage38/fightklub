@@ -37,6 +37,7 @@ What you can change without a drawing:
 | `ending.cannon` | the van with the cannon in it (`engine/cannon.js`): where the van is, how far its door is open, where the cannon is, and when it is lit and fired, all by frame. See `bk.js` |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
+| `catch` | what makes a well timed guard take hold of the arm and throw them: `cost`, seconds of power each catch uses up; `hurt`, how much of an ordinary throw it is worth |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
 A stand-in's colours and height (`cm`) are in `world/standins.json`. After changing them: `python3 tools/standins.py <id>` (needs Pillow and numpy).
