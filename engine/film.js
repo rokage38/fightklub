@@ -16,7 +16,7 @@ export class Film {
   constructor(w, v, kit) {
     this.k = kit; this.w = w; this.v = v; this.F = FIN[w.id + '>' + v.id] || FIN[w.id]; this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
     this.d = w.d; this.x = cl(w.x, this.d > 0 ? -EDGE : -EDGE + 3.4, this.d > 0 ? EDGE - 3.4 : EDGE);      // room in front of him for the other man to land
-    this.big = [kit.still(w.id), kit.still(v.id)]; kit.cards.forEach(c => c.tone(0));
+    this.big = [kit.still(w.id), kit.still(v.id)]; this.green = kit.cards[w.i].mat.userData.skin.value.w; kit.cards.forEach(c => c.tone(0));      // whoever went in with his power on keeps its colour
   }
   /* where a man faces: his drawing is turned round when he stands on the side it was not drawn for */
   flip(f) { return (this.k.art[f.id].side || 1) !== f.d; }
@@ -70,7 +70,7 @@ export class Film {
       const P = F.pair, A = art[P.id], m = A.moves.throw, turn = (A.side || 1) !== this.d, x = this.at(Math.abs(m.at[0]));
       both.show(A, m.f[Math.min(duo, m.f.length - 1)]); both.at(x, Z, this.ry(cam, x), true, 0, turn); cards.forEach(c => c.at(0, 0, 0, false)); this.big.forEach(b => b?.at(0, 0, 0, false)); return;
     }
-    both.at(0, 0, 0, false); if (F.tone) cards[this.w.i].tone(between(F.tone, this.t)[1], POWERS[this.w.id]); if (this.k.arms) this.k.arms.m.visible = false; const H = F.grip?.find(g => this.t >= g.from && this.t < g.to);
+    both.at(0, 0, 0, false); if (F.tone) cards[this.w.i].tone(Math.max(this.green, between(F.tone, this.t)[1]), POWERS[this.w.id]); if (this.k.arms) this.k.arms.m.visible = false; const H = F.grip?.find(g => this.t >= g.from && this.t < g.to);
     /* the lamps: how dark it is, and a plain colour for a blink when a blow lands */
     const D = F.dark, dim = D ? between(D, this.t)[1] : 0, cut = F.cuts?.find(([t, w, r]) => this.t >= t && this.t < t + w + r), flash = cut ? this.t < cut[0] + cut[1] ? WHITE : RED : null;
     [this.w, this.v].forEach((f, i) => {
