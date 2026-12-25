@@ -1,0 +1,43 @@
+/* Ahmz, the nak muay. Drawn, see art/ahmz.json. Elbows, knees and shins, and if you are too far away for those he throws something at you. */
+export default {
+  id: 'ahmz', name: 'AHMZ', role: 'THE NAK MUAY', tall: 1.732, stats: [4, 4, 5],
+  weight: .95, mass: .98,
+  power: { name: 'EIGHT LIMBS', secs: 7, kick: 1.45, speed: 1.12, dmg: 1.08, colour: '#ff9a3c', pose: 'roar' },
+  /* whatever is nearest first, then the leg, the elbow and the knee, and the shin to finish */
+  special: { name: 'BANGKOK RULES', by: [['lunge', { dmg: 4, hold: 5 }], ['low', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.1 }], ['knee', { dmg: 5, end: 'launch' }], ['kick', { dmg: 11, end: 'floor' }]] },
+  code: 'LHHLL',
+  combos: {
+    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HEAD KICK' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'EIGHT LIMBS' }], 'L dL': ['low'], 'L dL H': ['kick', { end: 'floor', name: 'CHOP THE TREE' }],
+    'fL L': ['hook'], 'fL L H': ['upper', { end: 'launch', name: 'ELBOW ROOM' }], 'L L fH': ['teep', { end: 'push', name: 'MIND THE GAP' }], 'dL H': ['knee', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'CATCH THIS' }],
+  },
+  /* forward and kick: he throws the next of these. hand: where his hand is in each picture until he lets go. See engine/thrown.js */
+  throws: { things: ['chair', 'shoe', 'cone', 'pad', 'bin'], hand: [[.1, 1.3], [-.05, 1.6], [-.2, 1.7], [-.22, 1.66], [-.36, 1.58], [-.2, 1.66], [.75, 1.85]] },
+  /* the clinch: both hands behind the head, a knee, another knee, and away */
+  toss: {
+    start: 14, end: 66, pace: [[14, .8], [22, .55], [36, .55], [44, .7], [54, 1]], ev: [[20, 'grab'], [29, 'kick'], [37.5, 'kick'], [51, 'swing'], [60, 'slam']], free: [54, 99],
+    keys: [[18, .84, 1.4, 'hang', 'collar', 0], [22, .7, 1.42, 'drag', 'neck', 0], [26, .56, 1.4, 'drag', 'neck', 4], [30, .5, 1.42, 'drag', 'neck', -8], [32, .5, 1.42, 'drag', 'neck', 0], [34, .6, 1.42, 'drag', 'neck', 6], [36, .56, 1.42, 'drag', 'neck', 6], [38, .48, 1.42, 'drag', 'neck', -8], [42, .5, 1.42, 'drag', 'neck', 0], [44, .7, 1.42, 'drag', 'neck', 0], [52, 1.1, 1.15, 'curl', 'waist', 0], [56, 1.6, 1.05, 'curl', 'waist', -20], [59, 1.9, .5, 'flat', 'waist', -20], [60, 2, .256, 'flat', 'waist', 0], [73, 2, .256, 'flat', 'waist', 0]],
+    over: [[22, 44, [[.3, 1.38, .6, 1.5, .1]]]],
+    pics: [14, 16, 18, 22, 24, 26, 30, 32, 34, 36, 38, 40, 42, 44, 52, 54, 56, 58, 60, 62, 64, 66, 68]
+  },
+  kneel: 23,
+  /* his arms turn into weapons, he takes his time, and one punch sends them through the sky and seven days. They come down where they left, next week. art/ahmz-fin: arms */
+  ending: {
+    name: 'NEXT WEEK', len: 640, art: 'ahmz-fin', pivot: .85, week: { from: 244, to: 420, at: .5 }, glow: [92, 236, 1.32, '#ff7a1e', 1.7],
+    vr: [[0, 0], [243, 0], [244, -1.2], [420, -14.4], [421, -2.2], [456, -.2], [462, 0], [640, 0]],
+    a: [[0, 'idle', 0, 1], [26, 'arms', 0, .36], [130, 'arms', 15, 0], [156, 'arms', 16, .5], [176, 'arms', 20, .04], [210, 'arms', 21, 1], [215, 'arms', 23, 0], [421, 'arms', 27, .36], [492, 'arms', 36, 0], [512, 'roar', 11, .7]],
+    v: [[0, 'daze', 0, 1], [215, 'down', 1, .25], [244, 'down', 3, .02], [421, 'down', 3, .1], [462, 'down', 'land', .8]],
+    ax: [[0, 0, 0], [156, 0, 0], [210, 0, 0], [640, 0, 0]], vx: [[0, 1.62, 0], [219, 1.66, .02], [222, 2.3, .3], [234, 7, 1.6], [244, 0, 40], [420, 0, 40], [421, 1.75, 6], [462, 1.75, 0], [640, 1.85, 0]],
+    ev: [[24, 'breath'], [30, 'plate'], [44, 'chain'], [56, 'plate'], [72, 'chain'], [86, 'plate'], [100, 'iron', 0], [134, 'hey', 0], [158, 'chain'], [178, 'beat', 0], [196, 'beat', 0], [209, 'swoosh', .8], [215, 'blast', 1.55, 1.42], [216, 'slam', 1.6], [222, 'gust', 1.8, 1.4],
+      [246, 'day', 0], [270, 'day', 1], [295, 'day', 2], [320, 'day', 3], [345, 'day', 4], [370, 'day', 5], [395, 'day', 6], [421, 'day', 7], [462, 'crash', 1.75, 0], [463, 'slam', 1.75], [520, 'cheer', 0], [540, 'roar']],
+    shots: [
+      [0, .9, [.8, 1.2, 3.8, 0], [.8, 1.2, 3.5, 0], [.75, 1.1], [.75, 1.1], 36],
+      [24, .8, [.55, 1.35, 2.3, .04], [.4, 1.38, 1.9, .07], [.12, 1.32], [.16, 1.34], 34],
+      [96, .8, [1.7, .45, 2.9, -.08], [1.5, .5, 2.6, -.05], [.1, 1.2], [.12, 1.25], 40],
+      [156, .75, [.9, 1.1, 4.2, 0], [.75, 1.15, 3.5, .03], [.7, 1.15], [.6, 1.2], 38],
+      [209, .5, [1.0, 1.05, 3.2, -.06], [1.3, 1.1, 3.5, -.03], [.95, 1.22], [1.15, 1.25], 40],
+      [244, .85, [.4, 41, 3.4, .1], [-.4, 41, 2.8, -.1], [0, 40.95], [0, 40.95], 44],
+      [421, .8, [.95, 1.1, 4.6, 0], [.95, 1.0, 4.4, 0], [.85, 1.15], [.85, 1.0], 42],
+      [508, .8, [.6, .75, 3.6, -.05], [.3, .95, 3.0, 0], [.35, 1.05], [.15, 1.2], 36],
+    ],
+  },
+};

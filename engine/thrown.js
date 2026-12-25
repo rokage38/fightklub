@@ -1,0 +1,33 @@
+/* Things people throw at each other. For anybody with `throws` in world/fighters and a move with throws: 1 in tools/draw/moves.py: the thing is in his hand, flies to the other man and bounces off, or goes past him. Only the picture: sim.js decides what it does. */
+import * as THREE from 'three';
+import { box, ink, toon } from './kit.js';
+const round = (a, b, h, m, y, open) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 14, 1, !!open), m); g.position.y = y; g.castShadow = true; g.add(new THREE.Mesh(g.geometry, ink(.01))); return g; };
+/* each about as big as the real one, its middle where the hand is */
+const MAKE = {
+  chair: g => { const m = toon({ color: '#e8e4da' }), l = toon({ color: '#5b6070' }); g.add(box(.36, .035, .34, m, 0, 0, 0), box(.035, .4, .34, m, -.17, .2, 0)); for (const x of [-.15, .15]) for (const z of [-.14, .14]) g.add(box(.028, .36, .028, l, x, -.19, z)); },
+  cone: g => { const o = toon({ color: '#ff6a1a' }), w = toon({ color: '#f5f1e8' }); g.add(box(.3, .03, .3, o, 0, -.2, 0), round(.03, .12, .4, o, 0), round(.062, .088, .1, w, .02)); },
+  bin: g => { const m = toon({ color: '#8b96a3' }), d = toon({ color: '#5f6874' }); g.add(round(.17, .14, .4, m, 0), round(.185, .185, .04, d, .21), round(.176, .172, .03, d, .06)); },
+  pad: g => { const r = toon({ color: '#c93a2b' }), k = toon({ color: '#17151a' }); g.add(box(.13, .42, .26, r, 0, 0, 0), box(.05, .08, .2, k, -.09, .08, 0), box(.05, .08, .2, k, -.09, -.08, 0)); },
+  shoe: g => { const w = toon({ color: '#f4f2ee' }), k = toon({ color: '#d9d6cf' }); g.add(box(.3, .035, .1, k, 0, -.05, 0), box(.27, .06, .095, w, .01, 0, 0), box(.12, .1, .09, w, -.07, .06, 0)); },
+};
+export class Thrown {
+  constructor(scene, z) { this.s = scene; this.z = z; this.made = {}; this.n = [0, 0]; this.was = [0, 0]; this.now = [null, null]; this.loose = []; }
+  get(kind, i) { const k = kind + i; if (!this.made[k]) { const g = this.made[k] = new THREE.Group(); MAKE[kind](g); this.s.add(g); } this.made[k].visible = true; this.made[k].scale.setScalar(1); return this.made[k]; }
+  still() { for (const k in this.made) this.made[k].visible = false; this.loose = []; this.now = [null, null]; this.was = [0, 0]; }
+  /* the things are made ready before the fight */
+  warm(list) { for (const i of [0, 1]) for (const k of list[i] || []) this.get(k, i).visible = false; }
+  /* m: his move, or null when it is not a throw. T: { things, hand: [[forward, up], one for each picture] }. p: how far he is through it. to: where the other man's head is */
+  hold(i, T, m, p, x, d, to, dt) {
+    if (!m) { if (this.now[i]) this.free(i); return; }
+    if (p < this.was[i] - .5 || !this.now[i] && p < m.out) { if (this.now[i]) this.free(i); this.loose = this.loose.filter(q => q.i !== i); for (const k in this.made) if (k.endsWith(i)) this.made[k].visible = false; const kind = T.things[this.n[i]++ % T.things.length]; this.now[i] = { g: this.get(kind, i), kind }; }
+    this.was[i] = p; const o = this.now[i]; if (!o) return; const h = T.hand, a = h[Math.min(h.length - 1, p | 0)], b = h[Math.min(h.length - 1, (p | 0) + 1)], k = p % 1, hit = m.hit[0];
+    if (p < m.out) { o.g.position.set(x + d * (a[0] + (b[0] - a[0]) * k), a[1] + (b[1] - a[1]) * k + .1, this.z + .05); o.g.rotation.set(0, d > 0 ? 0 : Math.PI, .25 * p - .4); o.from = o.g.position.clone(); o.at = 0; return; }
+    const q = Math.min(1, (p - m.out) / (hit - m.out)); if (!o.from) o.from = o.g.position.clone(); o.g.position.set(o.from.x + (to[0] - o.from.x) * q, o.from.y + (to[1] - o.from.y) * q + Math.sin(q * Math.PI) * .12, this.z + .05); o.g.rotation.z = d > 0 ? 1.1 - q * 5 : 1.1 - q * 5; o.v = d * .11; if (q >= 1) this.free(i);
+  }
+  /* it has got there. hit: it bounces off him, otherwise it goes on */
+  free(i) { const o = this.now[i]; if (!o) return; this.now[i] = null; this.loose.push({ i, g: o.g, vx: (o.v || .02) * .8, vy: .01, vr: -.3, t: 0 }); }
+  bounce(i) { if (this.now[i]) this.free(i); const o = this.loose.findLast(q => q.i === i); if (o) { o.vx = -Math.sign(o.vx) * (.03 + Math.random() * .02); o.vy = .075; o.vr = .28; } }
+  update(dt) {
+    this.loose = this.loose.filter(o => { o.t += dt; o.vy -= .0042 * dt; o.g.position.x += o.vx * dt; o.g.position.y += o.vy * dt; o.g.rotation.z += o.vr * dt; if (o.g.position.y < .16) { o.g.position.y = .16; if (Math.abs(o.vy) > .02) { o.vy = Math.abs(o.vy) * .4; o.vr *= .6; o.vx *= .6; } else { o.vy = 0; o.vr *= Math.pow(.7, dt); o.vx *= Math.pow(.85, dt); } } if (o.t > 110) o.g.scale.setScalar(Math.max(.01, 1 - (o.t - 110) / 20)); if (o.t > 130) { o.g.visible = false; o.g.scale.setScalar(1); return false; } return true; });
+  }
+}

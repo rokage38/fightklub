@@ -1,6 +1,7 @@
 /* The world of the game: its name, what it says, who is in it and where they fight. The engine takes everything from here, so another world is another copy of this folder and of art/.
    Colours and lettering are at the top of index.html. How to add or change a fighter: README.md at the top */
 import pun from './fighters/pun.js';
+import ahmz from './fighters/ahmz.js';
 import ro from './fighters/ro.js';
 import { standin } from './fighters/standin.js';
 
@@ -26,8 +27,7 @@ export const FIGHTERS = [
   standin({ id: 'bk', name: 'BK', code: 'LLGLH', power: { name: 'DOUBLE TAP', secs: 7, speed: 1.12, twice: 1, colour: '#b9c4e6' } }),
   standin({ id: 'hass', card: 1, name: 'HASS', role: 'THE GOONER', stats: [3, 4, 4], mass: 1.1, code: 'HHLHL', power: { name: 'NORTH LONDON', secs: 7, speed: 1.12, dmg: 1.2, colour: '#ff4b4b' },
     special: { name: 'STOPPAGE TIME', by: [['lunge', { dmg: 5 }], ['cross', { dmg: 4 }], ['hook', { dmg: 4, hold: 12 }], ['kick', { dmg: 11, end: 'floor' }]] } }),
-  standin({ id: 'ahmz', card: 1, name: 'AHMZ', role: 'THE NAK MUAY', stats: [4, 4, 3], code: 'LHHLL', power: { name: 'EIGHT LIMBS', secs: 7, kick: 1.45, dmg: 1.08, colour: '#ff9a3c' },
-    special: { name: 'BANGKOK RULES', by: [['low', { dmg: 3 }], ['sweep', { dmg: 5 }], ['kick', { dmg: 6, rate: 1.1 }], ['kick', { dmg: 10, end: 'floor' }]] } }),
+  ahmz,
 ];
 /* the select screen's rows: [heading, ids]. Somebody who is only a name so far goes in as [id, 'NAME'] and is shown locked */
 export const ROWS = [['', FIGHTERS.map(f => f.id)]];
