@@ -140,8 +140,13 @@ def make(who):
         h = min(S, -(-a.getbbox()[3] // 16) * 16); a = a.crop((0, 0, S, h)); a.save(f'{ART}/{id}-{n}.webp', quality=82, method=4); a.convert('RGBa').resize((round(S * SMALL), round(h * SMALL)), Image.LANCZOS).convert('RGBA').save(f'{ART}/s/{id}-{n}.webp', quality=80, method=4)
     big, ox, oy, _ = draw(GUARD, look, 800); big.save(f'{ART}/{id}-big.webp', quality=88, method=5); tall = round(-pics[meta['idle']['f'][0]][2] / PPM, 3)
     H = big.height * .27; W = H * 184 / 208; hx = body(GUARD)['head'][0] * 800 - ox; c = big.crop((round(hx - W / 2), round(-H * .1), round(hx + W / 2), round(H * .9))).resize((184, 208), Image.LANCZOS); b = Image.new('RGB', (184, 208), look['back']); b.paste(c, (0, 0), c); b.save(f'{ART}/{id}-face.webp', quality=84)
-    json.dump({'ppm': PPM, 'tall': tall, 'sheets': len(sheets), 'spots': spots, 'moves': meta, 'side': 1, 'big': {'x': round(ox / 800, 4), 'top': round(-oy / 800, 4), 'w': round(big.width / 800, 4), 'h': round(big.height / 800, 4)}, 'grip': grip}, open(f'{ART}/{id}.json', 'w'), separators=(',', ':'))
+    # somebody taller is the same drawing with fewer dots to the metre, so everything measured in metres grows with it
+    k = size(look); tall = round(tall * k, 3); mul = lambda l: [[round(v * k, 3) for v in p] for p in l]
+    for d in meta.values(): d['r'] = [round(v * k, 4) for v in d['r']]; d.update({q: round(d[q] * k, 3) for q in ('speed', 'tip') if q in d})
+    for g in grip.values(): g['pins'] = dict(zip(g['pins'], mul(g['pins'].values()))); g['hull'] = mul(g['hull'])
+    json.dump({'ppm': round(PPM / k, 3), 'tall': tall, 'sheets': len(sheets), 'spots': spots, 'moves': meta, 'side': 1, 'big': {'x': round(ox / 800 * k, 4), 'top': round(-oy / 800 * k, 4), 'w': round(big.width / 800 * k, 4), 'h': round(big.height / 800 * k, 4)}, 'grip': grip}, open(f'{ART}/{id}.json', 'w'), separators=(',', ':'))
     return id, len(pics), len(sheets), sum(os.path.getsize(f'{ART}/{f}') for f in os.listdir(ART) if f.startswith(id)) // 1024, tall
+def size(look): return look.get('cm', 173) / 173      # 173 cm is how tall the mannequin is drawn, next to Ro at 175
 def throw():                                # the other one goes where the hands are. The forearms come in front again while they hold
     J = [body(p) for p in MOVES['toss']['p']]; hand = lambda i: [round((J[i]['wn'][k] + J[i]['wf'][k]) / 2 + (.03 if k == 0 else .02), 3) for k in (0, 1)]; keys = []
     for i, how, by, turn in [(4, 'reel', 'collar', 0), (9, 'reel', 'collar', -3), (10, 'curl', 'belly', 8), (13, 'curl', 'belly', 26), (15, 'curl', 'belly', 56), (18, 'curl', 'belly', 86), (22, 'curl', 'belly', 90), (23, 'curl', 'belly', 110), (24, 'curl', 'belly', 150)]: keys.append([i, *hand(i), how, by, turn])
@@ -151,5 +156,6 @@ def throw():                                # the other one goes where the hands
     open(ROOT + '/world/fighters/standin-throw.js', 'w').write('/* Written by tools/standins.py. What the numbers mean is in engine/grip.js */\nexport default ' + json.dumps(T, separators=(',', ':')) + ';\n')
 if __name__ == '__main__':
     throw(); who = json.load(open(ROOT + '/world/standins.json')); L = [(k, {'skin': '#c9cfdb', 'legs': '#2b3148', 'hands': '#f3f5fa', 'back': '#1b2550', **v}) for k, v in who.items() if len(sys.argv) < 2 or k in sys.argv[1:]]
+    open(ROOT + '/world/fighters/standin-size.js', 'w').write('/* Written by tools/standins.py from the cm in world/standins.json: how much bigger than the mannequin each one is */\nexport default ' + json.dumps({k: round(size(v), 4) for k, v in who.items()}) + ';\n')
     with ProcessPoolExecutor() as ex:
         for r in ex.map(make, L): print('%s: %d pictures, %d sheets, %d KB, %.3f m' % r)

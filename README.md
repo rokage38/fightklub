@@ -28,7 +28,7 @@ What you can change without a drawing:
 | `special`, `toss`, `ending` | the full meter special, the throw and the finisher |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
-A stand-in's colours are in `world/standins.json`. After changing them: `python3 tools/standins.py <id>` (needs Pillow and numpy).
+A stand-in's colours and height (`cm`) are in `world/standins.json`. After changing them: `python3 tools/standins.py <id>` (needs Pillow and numpy).
 
 ## Replacing a stand-in with a real drawing
 
