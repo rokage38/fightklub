@@ -1,0 +1,25 @@
+"""Where somebody can be held. Which of their own pictures serves for each way of being held, where their collar, ankle, waist and hands are in it, and its outline.
+python3 grips.py [who...]   after pack.py; adds 'grip' to art/<who>.json. In metres from the point the picture hangs on, as if they faced right."""
+import json, os, sys
+import numpy as np
+from PIL import Image
+# number in the move: reel, hang and pull are in 'hit', the rest in 'down'
+POSE = {'pun': dict(reel=0, hang=1, pull=5, drag=3, curl=5, bounce=9, settle=10)}
+# each point by its place in the picture: how far across and how far down, 0 to 1. PIN is where it usually is, FIX has the ones that needed moving
+PIN = {'reel': dict(collar=(.453, .146), ankle=(.779, .846), waist=(.579, .468)), 'hang': dict(chest=(.47, .194), collar=(.4, .148), hand=(.54, .182), belly=(.611, .376)), 'pull': dict(chest=(.677, .266)), 'drag': dict(hand=(.882, .198), waist=(.233, .438), neck=(.39, .205)),
+       'curl': dict(collar=(.361, .12), waist=(.207, .456), hand=(.887, .222), belly=(.385, .383)), 'bounce': dict(collar=(.168, .848), ankle=(.983, .436), waist=(.496, .799)), 'settle': dict(ankle=(.875, .528)),
+       'flat': dict(under=(.538, .684), collar=(.187, .368), ankle=(.89, .425), waist=(.538, .397)), 'sw50': dict(hand=(.93, .167), waist=(.43, .393)), 'sw95': dict(hand=(.93, .216), waist=(.532, .509))}
+FIX = {}
+A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art')
+def hull(a):                                # sixteen points are enough to know where the floor is
+    ys, xs = np.where(a); o = []
+    for t in np.arange(16) * np.pi / 8: i = np.argmax(xs * np.cos(t) + ys * np.sin(t)); o.append((float(xs[i]), float(ys[i])))
+    return o
+if __name__ == '__main__':
+    for who in sys.argv[1:] or POSE:
+        J = json.load(open(f'{A}/{who}.json')); S = {}; side = J['side']; p = J['ppm']; G = {}; M = J['moves']
+        for k in PIN:
+            f = M['down']['f'][M['down']['lie']] if k == 'flat' else M['swing']['f'][0 if k == 'sw50' else 1] if k[:2] == 'sw' else M['hit' if k in ('reel', 'hang', 'pull') else 'down']['f'][POSE[who][k]]
+            n, x, y, w, h, ox, oy = J['spots'][f]; S[n] = S.get(n) or Image.open(f'{A}/{who}-{n}.webp').convert('RGBA'); a = np.asarray(S[n].crop((x, y, x + w, y + h)))[..., 3] > 100; X = lambda v: round((ox + v) / p * side, 3); Y = lambda v: round(-(oy + v) / p, 3)
+            pins = {**PIN[k], **FIX.get(who, {}).get(k, {})}; G[k] = {'f': f, 'pins': {q: [X(u * w if side > 0 else (1 - u) * w), Y(v * h)] for q, (u, v) in pins.items()}, 'hull': [[X(u), Y(v)] for u, v in hull(a)]}
+        J['grip'] = G; json.dump(J, open(f'{A}/{who}.json', 'w'), separators=(',', ':')); print(who, 'grips')

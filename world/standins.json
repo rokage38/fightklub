@@ -1,10 +1,9 @@
 {
-  "pun": { "cm": 181, "top": "#e5484d" },
-  "gus": { "cm": 183, "top": "#2f9e6e" },
-  "yas": { "cm": 165, "top": "#8e5cf0" },
+  "gus": { "cm": 183, "top": "#2f9e6e", "card": 1 },
+  "yas": { "cm": 165, "top": "#8e5cf0", "card": 1 },
   "mo": { "top": "#f0a020" },
-  "aram": { "cm": 178, "top": "#1f9fd1" },
+  "aram": { "cm": 178, "top": "#1f9fd1", "card": 1 },
   "bk": { "top": "#3a3f55", "legs": "#8d93a8" },
-  "hass": { "cm": 183, "top": "#f1ede4", "legs": "#23252e" },
-  "ahmz": { "cm": 175, "top": "#e0569b" }
+  "hass": { "cm": 183, "top": "#f1ede4", "legs": "#23252e", "card": 1 },
+  "ahmz": { "cm": 175, "top": "#e0569b", "card": 1 }
 }

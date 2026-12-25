@@ -26,6 +26,7 @@ What you can change without a drawing:
 | `code` | the five buttons that set off their finisher: `L` punch, `H` kick, `G` throw |
 | `combos` | the presses they are known for, and what each is called |
 | `special`, `toss`, `ending` | the full meter special, the throw and the finisher |
+| `power.skin`, `power.grow`, `power.pose` | the colour their skin turns while the power is on, how much bigger they get, and the move they do as it comes on. See `pun.js` |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
 A stand-in's colours and height (`cm`) are in `world/standins.json`. After changing them: `python3 tools/standins.py <id>` (needs Pillow and numpy).
@@ -36,7 +37,10 @@ A stand-in's colours and height (`cm`) are in `world/standins.json`. After chang
 2. Pack the pictures the way `art/ro.json` and `art/ro-*.webp` are: sheets of cut-out pictures, with where the feet are in each.
 3. Copy `world/fighters/ro.js` to `world/fighters/<id>.js` and change what is in it.
 4. In `world/world.js`, put them in place of their `standin(...)` line, and take them out of `world/standins.json`.
-5. Run the tests below.
+5. `python3 tools/joins.py <id>`: works out how each blow runs into the next, so a chain doesn't jump. Again after every repack.
+6. Run the tests below.
+
+Pun was cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and `grips.py` marks where people can hold him.
 
 ## Adding an arena
 
@@ -44,7 +48,11 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
 
 ## Music
 
-There is none yet. Put an mp3 in `snd/` and add a line to `MUSIC` at the bottom of `world/world.js`.
+`snd/music-menu.mp3` and `snd/music-fight.mp3`, set in `MUSIC` at the bottom of `world/world.js`: which part loops, and how loud.
+
+## Voices
+
+`voice` in somebody's file: what they say at the start of a round, when their power comes on, when they grab somebody, on their special and in their finisher. Each is a list of files in `snd/`, taken in turn.
 
 ## Tests
 

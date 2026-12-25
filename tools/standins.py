@@ -4,7 +4,7 @@ Writes art/<id>.json, art/<id>-N.webp, the phone set in art/s/, <id>-big.webp an
 
 A pose is where things are, in metres from the point between the feet, facing right: hip, how far the back leans, both hands, both ankles. Elbows and knees follow.
 n is the near side (the right arm, held back), f the far side (the left, in front)."""
-import json, math, os, sys
+import json, math, os, re, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
@@ -69,7 +69,7 @@ MOVES = {
     'win': dict(p=run([[0, G], [6, P(hip=(0, .91), lean=-2, head=-6, hn=(.1, 2.0), hf=(.16, 1.0), an=(-.16, .08), af=(.14, .08), tn=0)], [9, P(hip=(0, .91), lean=-2, head=-6, hn=(.1, 2.02), hf=(.16, 1.0), an=(-.16, .08), af=(.14, .08), tn=0)]], 10), fps=20),
 }
 # how somebody can be held: which picture, and which places on the body
-HELD = {'reel': ('hit', 1, 'collar ankle waist'), 'hang': ('hit', 2, 'chest collar hand belly'), 'pull': ('hit', 6, 'chest'), 'drag': ('down', 1, 'hand waist'), 'curl': ('down', 5, 'collar waist hand belly'), 'bounce': ('down', 12, 'collar ankle waist'), 'settle': ('down', 14, 'ankle'), 'flat': ('down', 18, 'under collar ankle waist'), 'sw50': ('swing', 0, 'hand waist'), 'sw95': ('swing', 1, 'hand waist')}
+HELD = {'reel': ('hit', 1, 'collar ankle waist'), 'hang': ('hit', 2, 'chest collar hand belly'), 'pull': ('hit', 6, 'chest'), 'drag': ('down', 1, 'hand waist neck'), 'curl': ('down', 5, 'collar waist hand belly'), 'bounce': ('down', 12, 'collar ankle waist'), 'settle': ('down', 14, 'ankle'), 'flat': ('down', 18, 'under collar ankle waist'), 'sw50': ('swing', 0, 'hand waist'), 'sw95': ('swing', 1, 'hand waist')}
 
 # ---- body ----
 rad = math.radians
@@ -82,7 +82,7 @@ def body(p):
     j = dict(hip=(hx, hy), waist=at(.16, .0), chest=at(BACK - .12, .0), neck=at(BACK + .04, .01), sn=at(BACK - .04, -.05), sf=at(BACK - .04, .06)); a = l + rad(p['head']); n = j['neck']; j['head'] = (n[0] + math.sin(a) * .17 + math.cos(a) * .03, n[1] + math.cos(a) * .17 - math.sin(a) * .03); j['ha'] = a
     j['en'], j['wn'] = ik(j['sn'], p['hn'], UPPER, FORE, -1); j['ef'], j['wf'] = ik(j['sf'], p['hf'], UPPER, FORE, -1)
     j['hpn'], j['hpf'] = at(0, -.035), at(0, .04); j['kn'], j['an'] = ik(j['hpn'], p['an'], THIGH, SHIN, 1); j['kf'], j['af'] = ik(j['hpf'], p['af'], THIGH, SHIN, 1); j['tn'], j['tf'] = p['tn'], p['tf']; j['front'] = at(.2, .13); j['breast'] = at(BACK - .14, .15); j['collar'] = at(BACK, .09); return j
-def pins(j): return dict(collar=j['collar'], chest=j['breast'], belly=j['front'], waist=j['waist'], hand=((j['wn'][0] + j['wf'][0]) / 2, (j['wn'][1] + j['wf'][1]) / 2), ankle=j['af'], under=(j['waist'][0], j['waist'][1] - .1))
+def pins(j): return dict(neck=j['neck'], collar=j['collar'], chest=j['breast'], belly=j['front'], waist=j['waist'], hand=((j['wn'][0] + j['wf'][0]) / 2, (j['wn'][1] + j['wf'][1]) / 2), ankle=j['af'], under=(j['waist'][0], j['waist'][1] - .1))
 
 INK = (14, 17, 32); LINE = .0105
 def mixc(c, d, t): return tuple(round(a + (b - a) * t) for a, b in zip(c, d))
@@ -134,12 +134,13 @@ def make(who):
         if not sheets or y + im.height > S: sheets.append(Image.new('RGBA', (S, S))); x = y = row = 0
         sheets[-1].paste(im, (x, y)); spots[i] = [len(sheets) - 1, x, y, im.width, im.height, round(ox, 1), round(oy, 1)]; x += im.width + PAD; row = max(row, im.height)
     for f in os.listdir(ART):
-        if f.startswith(id + '-') and f.endswith('.webp'): os.remove(f'{ART}/{f}')
+        if re.fullmatch(id + r'-\d+\.webp', f): os.remove(f'{ART}/{f}')
     os.makedirs(ART + '/s', exist_ok=True)
     for n, a in enumerate(sheets):
         h = min(S, -(-a.getbbox()[3] // 16) * 16); a = a.crop((0, 0, S, h)); a.save(f'{ART}/{id}-{n}.webp', quality=82, method=4); a.convert('RGBa').resize((round(S * SMALL), round(h * SMALL)), Image.LANCZOS).convert('RGBA').save(f'{ART}/s/{id}-{n}.webp', quality=80, method=4)
     big, ox, oy, _ = draw(GUARD, look, 800); big.save(f'{ART}/{id}-big.webp', quality=88, method=5); tall = round(-pics[meta['idle']['f'][0]][2] / PPM, 3)
-    H = big.height * .27; W = H * 184 / 208; hx = body(GUARD)['head'][0] * 800 - ox; c = big.crop((round(hx - W / 2), round(-H * .1), round(hx + W / 2), round(H * .9))).resize((184, 208), Image.LANCZOS); b = Image.new('RGB', (184, 208), look['back']); b.paste(c, (0, 0), c); b.save(f'{ART}/{id}-face.webp', quality=84)
+    H = big.height * .27; W = H * 184 / 208; hx = body(GUARD)['head'][0] * 800 - ox; c = big.crop((round(hx - W / 2), round(-H * .1), round(hx + W / 2), round(H * .9))).resize((184, 208), Image.LANCZOS); b = Image.new('RGB', (184, 208), look['back']); b.paste(c, (0, 0), c)
+    if not look.get('card'): b.save(f'{ART}/{id}-face.webp', quality=84)      # somebody drawn for the menus keeps their own face
     # somebody taller is the same drawing with fewer dots to the metre, so everything measured in metres grows with it
     k = size(look); tall = round(tall * k, 3); mul = lambda l: [[round(v * k, 3) for v in p] for p in l]
     for d in meta.values(): d['r'] = [round(v * k, 4) for v in d['r']]; d.update({q: round(d[q] * k, 3) for q in ('speed', 'tip') if q in d})
