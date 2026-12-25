@@ -20,11 +20,11 @@ export default {
   },
   bent: ['jolt', 1],
   kneel: 18,
-  /* they throw everything they have left at him and he sways round all of it with the cup in his hand. Then he stops swaying. Elbows and palms, twice round, the last of his drink, and one headbutt. Then he goes round and round on one leg until the next bell. art/scribz-fin: sway, mad, cup, butt and loll */
+  /* they throw everything they have left at him and he sways round all of it with the cup in his hand. Then he stops swaying. Elbows and palms, twice round, the last of his drink, and one headbutt. Then once round on one leg: he nearly goes over, catches himself, comes up drinking, and stands there swaying a little until the next bell. art/scribz-fin: sway, mad, cup, butt and loll */
   ending: {
-    name: 'DRUNKEN MASTER', len: 760, round: 'loll', art: 'scribz-fin', pivot: .85,
+    name: 'DRUNKEN MASTER', len: 760, calm: 1, art: 'scribz-fin', pivot: .85,
     a: [[0, 'idle', 0, 1], [26, 'sway', 0, .83], [44, 'sway', 6, .28], [64, 'sway', 8, .45], [88, 'sway', 12, .2], [106, 'sway', 13, .48], [132, 'sway', 18, .12], [152, 'sway', 19, .3], [168, 'sway', 21, .12],
-      [212, 'mad', 0, 1.6], [248, 'mad', 1, 1.7], [280, 'mad', 21, .5], [300, 'cup', 0, .7], [316, 'cup', 5, .25], [358, 'cup', 9, .7], [370, 'cup', 13, .5], [382, 'butt', 0, .32], [408, 'butt', 3, 0], [416, 'butt', 4, 1.2], [420, 'butt', 6, .3], [492, 'butt', 14, .42], [574, 'loll', 0, .92]],
+      [212, 'mad', 0, 1.6], [248, 'mad', 1, 1.7], [280, 'mad', 21, .5], [300, 'cup', 0, .7], [316, 'cup', 5, .25], [358, 'cup', 9, .7], [370, 'cup', 13, .5], [382, 'butt', 0, .32], [408, 'butt', 3, 0], [416, 'butt', 4, 1.2], [420, 'butt', 6, .3], [492, 'butt', 14, .42], [574, 'loll', 0, .92], [655, 'loll', 0, .75], [686, 'loll', 9, .22], [704, 'loll', 10, -.7], [718, 'loll', 6, .5], [732, 'loll', 8, -1.4], [746, 'butt', 8, .6], [772, 'roar', 0, .35], [836, 'roar', 11, .45], [866, 'idle', 0, 1]],
     v: [[0, 'daze', 0, 1], [18, 'jab', 0, .8], [44, 'jab', 'hit'], [52, 'idle', 0, 1], [62, 'cross', 0, .8], [86, 'cross', 'hit'], [96, 'idle', 0, 1], [102, 'kick', 0, .9], [132, 'kick', 'hit'], [142, 'idle', 0, 1],
       [217, 'hit', 1, .5], [223, 'hit', 3, .5], [231, 'hit', 1, .5], [239, 'hit', 4, .5], [245, 'hit', 2, .5], [251, 'hit', 1, .5], [257, 'hit', 3, .5], [264, 'hit', 1, .5], [271, 'hit', 4, .5], [277, 'hit', 1, .1], [306, 'daze', 0, .8], [418, 'down', 1, .3], [462, 'down', 'land', .8]],
     ax: [[0, 0, 0], [212, 0, 0], [217, .16, 0], [224, .06, 0], [231, .24, 0], [245, .14, 0], [251, .3, 0], [264, .34, 0], [278, .22, 0], [382, .22, 0], [412, .16, 0], [418, .3, 0], [573.9, .3, 0], [574, .1, 0], [760, .1, 0]],
