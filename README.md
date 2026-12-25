@@ -4,7 +4,7 @@ A fighting game about a circle of friends, played in the browser. The name lives
 
 - `world/` is what makes it this game: the name, the fighters, the arenas. Start with `world/world.js`.
 - `engine/` is the fight itself: rules, camera, drawing, sound, menus. It names nobody.
-- `art/` holds the drawings, `snd/` the sounds, `img/` a picture of each arena.
+- `art/` holds the drawings, `snd/` the sounds, `img/` the arenas: the street behind, the people, the vehicles and a picture for the select screen.
 - `app/` makes it installable on a phone.
 - `tools/` holds the tests, the stand-in maker and the publish step.
 
@@ -52,7 +52,7 @@ Pun, Gus, Yas and Ahmz were cut out of blue screen clips with `tools/draw`: `key
 
 ## Adding an arena
 
-One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img/arena-<id>.webp`. Cars, a bus, lamp posts, trees and street signs are in `engine/street.js`.
+One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img/arena-<id>.webp`. The street behind is one drawing, `img/back-<id>.webp`, stood up with `backdrop()` from `engine/scenery.js`; the bus, the taxi and the cars are drawings too (`vehicle()`, `img/car-*.webp`, with the hub of each wheel written down in `CARS` so it can turn). The people watching are in `img/crowd-<id>.webp`, everybody standing in the top row and cheering underneath, and who stands where is `crowd` in `PLACES`. `tools/draw/place.py` cuts all of them out of a drawing on a plain background. Lamp posts, trees and street signs are in `engine/street.js`.
 
 ## Music
 

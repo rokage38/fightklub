@@ -75,7 +75,7 @@ function fresh() {
 }
 let busy = false; async function begin() {
   if (busy) return; busy = true; snd.start(); snd.play('grab'); const go = $('#fight'); go.disabled = true; go.textContent = 'LOADING'; body.classList.add('busy');
-  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)';
+  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)';
 }
 const tuneOf = () => here().music;
 function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); thrown.warm(sim.f.map(f => THROWS[f.id]?.things)); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
