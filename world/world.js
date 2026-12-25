@@ -30,7 +30,7 @@ export const FIGHTERS = [
   ahmz,
 ];
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED */
-const LOCKED = ['hass', 'aram'];
+const LOCKED = ['hass', 'aram', 'bk'];
 export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
