@@ -1,0 +1,62 @@
+# The Circle
+
+A fighting game about a circle of friends, played in the browser. **The Circle is a working name.** It lives in one place: `name` at the top of `world/world.js` (and the `<title>` in `index.html` and `app/app.webmanifest`).
+
+- `world/` is what makes it this game: the name, the fighters, the arenas. Start with `world/world.js`.
+- `engine/` is the fight itself: rules, camera, drawing, sound, menus. It names nobody.
+- `art/` holds the drawings, `snd/` the sounds, `img/` a picture of each arena.
+- `app/` makes it installable on a phone.
+- `tools/` holds the tests, the stand-in maker and the publish step.
+
+To play it on a computer: `python3 -m http.server` in this folder, then open http://localhost:8000
+
+## Changing a fighter
+
+Everybody is one entry in `FIGHTERS` in `world/world.js`. Somebody drawn has a file of their own in `world/fighters`, like `ro.js`. Somebody not drawn yet is a **stand-in**: a mannequin that can already fight.
+
+What you can change without a drawing:
+
+| | |
+|---|---|
+| `name`, `role` | what the select screen says |
+| `stats` | speed, power, reach, out of five. Only for show |
+| `weight` | how long their blows take. 1 is the middle, higher is slower |
+| `mass` | how hard they are to knock about. 1 is the middle |
+| `power` | what a full meter does (all the kinds are listed above `POWERS` in `engine/sim.js`) |
+| `code` | the five buttons that set off their finisher: `L` punch, `H` kick, `G` throw |
+| `combos` | the presses they are known for, and what each is called |
+| `special`, `toss`, `ending` | the full meter special, the throw and the finisher |
+| `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
+
+A stand-in's colours are in `world/standins.json`. After changing them: `python3 tools/standins.py <id>` (needs Pillow and numpy).
+
+## Replacing a stand-in with a real drawing
+
+1. Draw them from the side, facing right, head to toe, and film or animate each move: idle, walk, back, block, crouch, jab, cross, low, kick, sweep, air, airkick, hit, down, win, and a throw.
+2. Pack the pictures the way `art/ro.json` and `art/ro-*.webp` are: sheets of cut-out pictures, with where the feet are in each.
+3. Copy `world/fighters/ro.js` to `world/fighters/<id>.js` and change what is in it.
+4. In `world/world.js`, put them in place of their `standin(...)` line, and take them out of `world/standins.json`.
+5. Run the tests below.
+
+## Adding an arena
+
+One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img/arena-<id>.webp`.
+
+## Music
+
+There is none yet. Put an mp3 in `snd/` and add a line to `MUSIC` at the bottom of `world/world.js`.
+
+## Tests
+
+    node tools/defence.mjs
+    node tools/specials.mjs
+    node tools/combos.mjs
+    node tools/chains.mjs
+
+Each ends with PASS or FAIL.
+
+## Publishing
+
+    sh tools/publish.sh /tmp/site
+
+What is in that folder goes on the `gh-pages` branch.
