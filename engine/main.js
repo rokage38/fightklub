@@ -279,7 +279,7 @@ $('#mb').onclick = () => { snd.setMute(!snd.muted()); $('#mb').style.opacity = s
 /* ---- somebody somewhere else ---- */
 const out = at => { if (sim) leave(at); else { state = at; lobby.show(at); } };
 const online = new Online({
-  opt, lobby, begin, round, rematch, sim: () => sim, state: () => state, wake: () => { full(true); snd.start(); snd.score('menu'); }, leave: () => out('pick'), travel: place => { if (PLACES.some(p => p.id === place) && place !== opt.place) { opt.place = place; stage.go(place); crowd.go(place); } snd.ahead(tuneOf()); },
+  opt, lobby, begin, round, rematch, sim: () => sim, state: () => state, wake: () => { full(true); snd.start(); snd.score('menu'); }, leave: () => out('pick'), hold: () => pause(true), bell: () => snd.play('bell', 1, 0, 1.6), travel: place => { if (PLACES.some(p => p.id === place) && place !== opt.place) { opt.place = place; stage.go(place); crowd.go(place); } snd.ahead(tuneOf()); },
   enter() { net = lobby.net = online; opt.mode = 'net'; lobby.turn = 0; out('pick'); }, exit() { net = lobby.net = null; opt.mode = 'cpu'; if (busy) asked++; out('title'); },
 });
 document.title = GAME.name; camera(1); frame(0); gl.compile(scene, cam); $('#load').remove(); if (!still0) (function loop(ms) { requestAnimationFrame(loop); if (ms) frame(ms); })(); else last = 0;
