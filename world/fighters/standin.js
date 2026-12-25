@@ -1,6 +1,7 @@
 /* A stand-in: a plain mannequin (tools/standins.py) with a full set of moves, so everybody can be picked before they are drawn.
    Its blows: jab, cross, low, hook (light), kick, sweep, lunge, upper (heavy). When somebody's own drawings are in, give them a file of their own like ro.js and take them out of world/standins.json. */
 import toss from './standin-throw.js';
+import SIZE from './standin-size.js';
 
 const combos = {
   'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'FOUR PIECE' }], 'L H': ['upper', { end: 'launch', name: 'LIFT OFF' }], 'L dL': ['low'], 'L dL H': ['upper', { end: 'launch', name: 'LOW THEN HIGH' }],
@@ -23,4 +24,6 @@ const ending = {
     [212, .8, [.7, .7, 3.4, -.05], [.45, .95, 2.9, -.02], [.15, 1.05], [.1, 1.25], 34],
   ],
 };
-export const standin = own => ({ role: 'NOT DRAWN YET', tall: 1.691, stats: [3, 3, 3], weight: 1, mass: 1, code: 'LLHLH', kneel: 28, combos, special, toss, ending, ...own });
+/* a taller thrower holds the other one higher and further out */
+const reach = k => ({ ...toss, keys: toss.keys.map(([p, x, up, ...how]) => [p, x * k, up * k, ...how]), over: toss.over.map(([a, b, l]) => [a, b, l.map(q => q.map(v => v * k))]) });
+export const standin = own => { const k = SIZE[own.id] || 1; return { role: 'NOT DRAWN YET', tall: 1.691 * k, stats: [3, 3, 3], weight: 1, mass: 1, code: 'LLHLH', kneel: 28, combos, special, toss: reach(k), ending, ...own }; };
