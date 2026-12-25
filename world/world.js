@@ -4,8 +4,8 @@ import ro from './fighters/ro.js';
 import { standin } from './fighters/standin.js';
 
 export const GAME = {
-  id: 'circle',                       // where settings are kept in the browser. Change it once, when the name is settled
-  name: 'THE CIRCLE',                 // a working name
+  id: 'fightklub',                    // where settings are kept in the browser. Don't change it: everyone's settings would start again
+  name: 'FIGHT KLUB',
   finish: 'FINISH IT',                // what comes up when somebody is out on their feet
   tape: 'FINISH LINE',                // on the tape, for an ending that has tape: 1
 };
