@@ -14,7 +14,17 @@ AHM = dict(ground=1004, tall=751, h=guard('ahmz'), x=702, dir_x=1); AHMS = dict(
 GUS = dict(ground=1003, tall=755, h=guard('gus'), x=705, dir_x=1); GUSS = dict(ground=1003, tall=649, h=guard('gus'), x=665, dir_x=1)
 YAS = dict(ground=1003, tall=755, h=guard('yas'), x=705, dir_x=1); YASS = dict(ground=1003, tall=649, h=guard('yas'), x=665, dir_x=1)
 BK = dict(ground=1003, tall=755, h=guard('bk'), x=711, dir_x=1); BKS = dict(ground=1003, tall=649, h=guard('bk'), x=712, dir_x=1)
+# Ro was packed before this game had its own tools. Only his crouching and jumping is drawn here (clip G, loafers painted over as white trainers); merge.py adds it to what he has
+ROG = dict(ground=1005, tall=641, h=round(guard('ro') * .99, 3), x=721, dir_x=1, key='g')
 MOVES = {
+ 'ro-low': {'clips': {'g': dict(dir='roW', **ROG)}, 'moves': {
+  'crouch': dict(clip='g', list=[6, 7, 8, 10], fps=26, marks=dict(hold=10)),
+  'low': blow('g', [14, 17, 18, 19, 20, 24, 28, 30, 32], [19, 20], 28, .9, 4.5, .6, far=.25),
+  'sweep': blow('g', [44, 46, 47, 48, 49, 50, 52, 54, 56], [48, 50], 54, .2, 9, 1.2, fps=22, far=.15),
+  'air': dict(clip='g', list=[74, 75, 76, 84, 86, 87], fps=20, head=1),
+  'airkick': dict(clip='g', list=[76, 77, 78, 79, 80, 82, 83, 84], fps=20, head=1, marks=dict(hit=[78, 80], chain=82), y=1.1, dmg=10),
+  'land': dict(clip='g', list=[90, 92, 94, 95, 96], fps=22),
+ }},
  'pun': {'clips': {'a': dict(dir='punA', **PUN), 'b': dict(dir='punB', **PUN), 'c': dict(dir='punC', **PUN), 'f': dict(dir='punF', **PUNS), 'g': dict(dir='punG', **PUNS), 't': dict(dir='punT', **PUNS), 's': dict(dir='punC', **{**PUN, 'x': 711 + 600, 'ground': 1004 + 300})}, 'moves': {
   'idle': dict(clip='a', list=two(0, 28), loop=1, fps=20, soften=22),
   'walk': dict(clip='b', list=two(18, 30), drift=191, fps=30, **WALK),
