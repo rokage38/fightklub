@@ -1,6 +1,7 @@
 {
-  "name": "fightklub-relay",
-  "main": "src/index.js",
+  /* The relay (relay/README.md), and nothing else: Cloudflare puts it up again by itself whenever main changes here. The game is on GitHub Pages */
+  "name": "fightklub",
+  "main": "relay/src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
