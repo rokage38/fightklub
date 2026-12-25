@@ -12,14 +12,15 @@ def parts(rgb, a):
     clean = lambda m, o, c: cv2.morphologyEx(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, el(o)), cv2.MORPH_CLOSE, el(c)) > 0
     return clean(skin, 2, 5), clean(shirt, 3, 7), clean(black, 5, 3)
 def heads(clip):
-    """where his hair is in every picture: the top black thing in the first, then whichever is nearest to where it was"""
-    was, l = None, []
+    """where his hair is in every picture: the top black thing in the first, then whichever is nearest to where it was. Not a fold in the shirt, and not half of him at once"""
+    was, l, lost = None, [], 0
     for f in clip:
-        im = cv2.cvtColor(cv2.imread(f, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); b = [q for q in blobs(parts(im[..., :3].copy(), im[..., 3])[2], 900) if q[0] < 5000]
+        im = cv2.cvtColor(cv2.imread(f, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); _, shirt, black = parts(im[..., :3].copy(), im[..., 3]); far = cv2.distanceTransform((~shirt).astype(np.uint8), cv2.DIST_L2, 5)
+        b = [q for q in blobs(black, 700) if q[0] < 5000 and far[q[1]].mean() > 25]
         if b:
             q = min(b, key=lambda q: q[2][1] if was is None else np.hypot(*(q[2] - was)))
-            if was is None or np.hypot(*(q[2] - was)) < 110: was = q[2]
-        l.append(was)
+            if was is None or np.hypot(*(q[2] - was)) < 60 + 25 * lost: was, lost = q[2], -1
+        l.append(was); lost += 1
     return l
 def swell(mask, weight, k, out):
     """how far each place looks inwards for its picture: most at the edge, nothing in the middle of the limb or `out` px away from it"""
