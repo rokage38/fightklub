@@ -27,6 +27,7 @@ What you can change without a drawing:
 | `code` | the five buttons that set off their finisher: `L` punch, `H` kick, `G` throw |
 | `combos` | the presses they are known for, and what each is called |
 | `special`, `toss`, `ending` | the full meter special, the throw and the finisher |
+| `power.shot` | a free kick in place of a power that lasts: the move `shot` in `art/`, and the ball in `engine/shot.js`. See `gus.js` |
 | `special.tone`, and `leap` and `smash` on one of its blows | he turns his power's colour for it; he jumps for that blow, this high; the ground cracks under it, 1 is the most. See `pun.js` |
 | `power.skin`, `power.grow`, `power.pose` | the colour their skin turns while the power is on, how much bigger they get, and the move they do as it comes on. See `pun.js` |
 | `throws` | for somebody who throws things: `things` (the kinds are in `engine/thrown.js`) and `hand`, where the hand is in each picture of the throwing move. That move needs `throws=1` and `out` in `tools/draw/moves.py`. See `ahmz.js` |
@@ -87,7 +88,7 @@ Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round l
 
 ## The test version
 
-The same address with `?next` on the end has the new grabs, Power and finisher. Everywhere else they are off (`sim.plus` is 0) and the rules are the ones above. It has its own lobby, so nobody on it meets somebody playing by the other rules.
+The same address with `?next` on the end has the new grabs, Power and finisher, and the Royal Rumble. Everywhere else they are off (`sim.plus` is 0) and the rules are the ones above. It has its own lobby, so nobody on it meets somebody playing by the other rules.
 
 - `engine/call.js`: the finisher, a code of arrows. Each fighter's is `call` in `world/fighters/`, out of U D L R.
 - `engine/grabs.js`: throws by direction. Their names are `grabs` in `world/fighters/`.
@@ -105,6 +106,10 @@ Who can see each other: everybody. There is one room for the whole game, `LOBBY`
 - `engine/net.js`: one fight on two devices. Only button presses travel. Late ones are guessed, and if the guess was wrong the fight goes back a few steps and is put right.
 - `engine/here.js`: who is on, and calling them.
 - `engine/online.js`: the screens, who picked whom, and starting every round together.
+
+The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
+
+An ending with `round` (see `scribz.js`) goes on playing that move until the next round.
 
 Rules for `engine/sim.js`, or the two fights drift apart: no sines, cosines or powers without `even()`, no randomness, and everything a fighter carries has to be a plain value. After any change to it run `node tools/online.mjs`, and the same with Bun, which has Safari's kind of engine. The number on the last line must be the same in both. Both players have to be on the same build.
 

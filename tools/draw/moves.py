@@ -111,6 +111,9 @@ MOVES = {
   'toss': dict(clip='t', list=[*two(10, 34), 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62], fps=24),
   'swing': SWING,
  }},
+ 'gus-shot': {'clips': {'k': dict(dir='gusK', **GUSS)}, 'moves': {      # feet apart from 16, breathes in to 42, out to 60, runs from 62, foot through the ball at 87
+  'shot': dict(clip='k', list=[3, 6, 8, 10, 12, 15, 18, 24, 30, 36, 40, 43, 46, 49, 52, 55, 58, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 86, 87, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108], fps=24, root='move', soft=3),
+ }},
  'gus-fin': {'clips': {'d': dict(dir='gusD', **GUSS)}, 'moves': {      # flicks them up 0 to 6, takes off 9, strikes 14, lands 19, back on his feet 27
   'bike': dict(clip='d', list=two(16, 76), fps=24),
  }},
@@ -171,7 +174,8 @@ MOVES = {
   'wait': dict(clip='d', list=two(0, 70), fps=24),      # one finger 5 to 14, stay there 16 to 22, off he goes from 27
   'light': dict(clip='e', list=[20, 24, 26, 28, 42, 44, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120], fps=24),      # smokes 1, hand on the fuse 6 to 9, fingers in his ears 12 to 19, smokes 21 on
  }},
- 'scribz-fin': {'clips': {'d': dict(dir='scribzD', **SCRS), 'e': dict(dir='scribzE', **SCRS)}, 'moves': {
+ 'scribz-fin': {'clips': {'d': dict(dir='scribzD', **SCRS), 'e': dict(dir='scribzE', **SCRS), 'l': dict(dir='scribzS', **{**SCR, 'x': 568})}, 'moves': {
+  'loll': dict(clip='l', list=two(0, 58), fps=24, loop=1),      # right round on one leg, over and over: 60 is 0 again
   'sway': dict(clip='d', list=[4, 8, 12, 16, *two(20, 52), 56, 64, 72, 80], fps=24),      # leans back 6 to 8, ducks 10 to 14, right back 18, stops dead from 20
   'mad': dict(clip='d', list=[84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 97, 98, 99, 100, 102, 103, 104, 105, 107, 108, 109, 110, 111, 112, 114, 116, 118], fps=24),      # elbow 3, palm 7, elbow 12, elbow 17, palm 21
   'cup': dict(clip='e', list=[3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 38, 42, 44, 46], fps=24),      # drinks 5 to 9, flicks it away 11
