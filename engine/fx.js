@@ -51,5 +51,10 @@ export class FX {
   }
   /* a body lands: dust pushed out low along the ground */
   floor(x, z, r = 2.4) { this.dust(x, .14, z, Math.round(6 + r * 2.6), .42 + r * .1, r * .85, .12, .25); }
+  /* made ready before the fight, and kept: a kind of effect with nobody left using it is thrown away by the graphics card, and making it again takes a moment, right as a blow lands */
+  warm(gl) {
+    this.keep ||= [new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, transparent: true, depthWrite: false })), new THREE.InstancedMesh(this.dropG, this.dropM, 1), new THREE.Mesh(this.dropG, this.dropM)];
+    this.s.add(...this.keep); gl.compile(this.s, this.cam); for (const t of [this.glow, ...this.clouds]) gl.initTexture(t); this.s.remove(...this.keep);
+  }
   update(dt) { this.p = this.p.filter(o => { o.t += dt; const k = o.t / o.d; o.m.visible = k >= 0; if (k >= 1) { this.s.remove(o.m); if (o.m.isInstancedMesh) o.m.dispose(); if (![this.bitM, this.greyM, this.doorM, this.dropM, this.wetM, this.foamM].includes(o.m.material)) o.m.material.dispose(); return false; } if (k >= 0) o.f(o, k, dt); return true; }); }
 }
