@@ -252,4 +252,23 @@ MOVES = {
   'toss': dict(clip='t', list=two(8, 86), fps=24),      # takes the collar 12, body 22, 30 and 38, winds up 46 to 50, hook 54, tucks his fists away 66 on
   'swing': SWING,
  }},
+ 'aram-fin': {'clips': {'d': dict(dir='aramD', **ARMS), 'w': dict(dir='crewW', ground=996, tall=640, h=guard('aram'), x=895, dir_x=1), 'k': dict(dir='crewK', ground=996, tall=640, h=guard('aram'), x=1140, dir_x=1)}, 'moves': {      # w and k: all five of the cousins in one picture. x in k is the gap between them
+  'call': dict(clip='d', list=[0, 4, 8, 12, 14, 17, 20, 24, 26, 28, 30, 32, 38, 44, 50, 56, 60, 62, 64, 66], fps=12),      # wait 14 to 22, phone out 28, talks 32 to 56, puts it away 62
+  'leave': dict(clip='d', list=[68, 72, 74, 78, *two(80, 112)], fps=12),                                                  # shakes his jacket straight 72, turns 84, and strolls off to the left
+  'crew': dict(clip='w', list=two(24, 46), fps=12, loop=1),
+  'round': dict(clip='k', list=[20, 26, 30, 36, 42, 44], fps=12),                                                          # they lean in
+  'boot': dict(clip='k', list=two(46, 86), fps=12, loop=1),
+  'done': dict(clip='k', list=[88, 90, 92, 96, 100, 104, 108, 112, 116, 120], fps=12),
+ }},
+ 'hass-fin': {'clips': {'d': dict(dir='hassD', **HASS), 'r': dict(dir='hassR', ground=972, tall=835, h=guard('hass'), x=900, dir_x=1), 's': dict(dir='hassS', **HASS), 'm': dict(dir='hassM', **HASS), 'b': dict(dir='hassB', **HASS)}, 'moves': {      # m and b: clip S from where he lets go of the bike, him and the bike apart
+  'rock': dict(clip='d', list=[0, 2, 4, 6, 8, 10, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32], fps=24),                # the hook lands 15
+  'off': dict(clip='d', list=[34, 40, *two(42, 86)], fps=12),                                                             # shrugs 42 to 52, turns 56, and strolls off to the left
+  'pedal': dict(clip='r', list=two(6, 40), fps=12, loop=1),
+  'wheelie': dict(clip='r', list=two(42, 88), fps=12),                                                                    # up from 44, highest 56 to 70, down 80
+  'stop': dict(clip='r', list=[90, 92, 94, 96, 98, 100, 102, 105, 108, 112, 116, 120], fps=12),
+  'lift': dict(clip='s', list=[0, 4, 8, 10, 12, 14, 16, 18, 20, 22, 24, 25], fps=24),
+  'let': dict(clip='m', list=[27, 29, 31, 33, 35, 37, 39, 41], fps=12),
+  'dust': dict(clip='m', list=[43, 46, 50, 56, 60, *two(62, 110)], fps=12),                                                # dusts his hands off 64 to 80, turns 84, strolls off 92
+  'drop': dict(clip='b', list=[27, 29, 31, 33, 35, 37, 39, 41], fps=12),                                                   # the bike on its own: hits the ground 29 and lies there from 41
+ }},
 }

@@ -3,7 +3,7 @@ import { LIST, SR, make } from './foley.js';
 import { MUSIC as TUNES } from '../world/world.js';
 import { of } from './cast.js';
 /* the recorded sounds: snd/<name><take>.mp3, and how many takes of each */
-const CLIPS = { beat: 1, bed: 1, bell: 1, bigswing: 3, block: 4, boom: 2, chain: 2, cheer: 3, clang: 1, clatter: 2, draw: 1, drone: 1, grab: 3, heavy: 6, hey: 4, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, parry: 2, plate: 3, rail: 2, scratch: 2, slam: 4, step: 6, swing: 4, thud: 4, ui: 1 };
+const CLIPS = { alarm: 1, beat: 1, bed: 1, bell: 1, bigswing: 3, block: 4, boom: 2, chain: 2, cheer: 3, clang: 1, clatter: 2, draw: 1, drone: 1, grab: 3, heavy: 6, hey: 4, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, parry: 2, plate: 3, rail: 2, scratch: 2, slam: 4, step: 6, swing: 4, thud: 4, tick: 1, ui: 1 };
 /* what somebody says, and when: voice in world/fighters, { start, power, grab, special, end }, each a list of files in snd/ */
 const LINES = of('voice'), said = {}, talk = new Set(Object.values(LINES).filter(Boolean).flatMap(v => Object.values(v).flat())); let quiet = 0;
 let dead = false, ac, crowd2, hits, mouth, under, sfx, room, tune, dip, crowd, on = true, main; const raw = {}, clip = {}, bank = {}, lastTake = {}, lastAt = {}; let crowdAt = -9;
@@ -61,7 +61,7 @@ export function hype(h) { if (ac) crowd.gain.setTargetAtTime(.07 + h * .16, ac.c
 export function duck(v) { if (ac) { tune.gain.setTargetAtTime(v < .5 ? .33 : 1, ac.currentTime, .15); } }
 
 /* how loud, how much of the street you hear, how much the pitch can wander */
-const MIX = { lamp: [.9, .3, .05], drone: [.8, 0, 0], beat: [.9, 0, 0], draw: [.6, .3, 0], clang: [1.1, .4, 0], light: [1.2, .12, .07], heavy: [1.15, .2, .06], block: [1, .1, .08], parry: [1.1, .22, .04], grab: [.85, .08, .08], thud: [.8, .12, .07], slam: [1.3, .25, .05], rail: [1.1, .28, .05], clatter: [1, .3, .06], ko: [1.1, .4, 0], boom: [.7, .35, .04], step: [.16, .05, .15], swing: [.45, .06, .1], bigswing: [.6, .1, .08], bell: [.5, .3, 0], ui: [.4, 0, .02], ooh: [.4, .3, .05], cheer: [.36, .3, .05], hey: [.3, .3, .05], plate: [1.1, .2, .05], chain: [.9, .15, .06], scratch: [.8, 0, .04], lock: [.7, 0, .02] };
+const MIX = { alarm: [.34, .3, 0], tick: [.5, .15, .03], lamp: [.9, .3, .05], drone: [.8, 0, 0], beat: [.9, 0, 0], draw: [.6, .3, 0], clang: [1.1, .4, 0], light: [1.2, .12, .07], heavy: [1.15, .2, .06], block: [1, .1, .08], parry: [1.1, .22, .04], grab: [.85, .08, .08], thud: [.8, .12, .07], slam: [1.3, .25, .05], rail: [1.1, .28, .05], clatter: [1, .3, .06], ko: [1.1, .4, 0], boom: [.7, .35, .04], step: [.16, .05, .15], swing: [.45, .06, .1], bigswing: [.6, .1, .08], bell: [.5, .3, 0], ui: [.4, 0, .02], ooh: [.4, .3, .05], cheer: [.36, .3, .05], hey: [.3, .3, .05], plate: [1.1, .2, .05], chain: [.9, .15, .06], scratch: [.8, 0, .04], lock: [.7, 0, .02] };
 const PEOPLE = { ooh: 1, cheer: 1, hey: 1 }, BIG = { light: .75, heavy: .5, slam: .35, rail: .35, clatter: .3, ko: .1, boom: .4, plate: .35 };
 /* k: which sound, p: how hard, x: where along the street, wait: seconds from now */
 export function play(k, p = 1, x = 0, wait = 0) {

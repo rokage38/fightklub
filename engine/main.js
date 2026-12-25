@@ -15,6 +15,7 @@ import { Rails } from './rails.js';
 import { Thrown } from './thrown.js';
 import { Props } from './props.js';
 import { Cannon } from './cannon.js';
+import { Motor } from './motor.js';
 import { Week } from './week.js';
 import { Vault } from './vault.js';
 import { Cell } from './cell.js';
@@ -47,7 +48,7 @@ const base = new URL('../art/', import.meta.url), art = {};
 let asked = 0; const get = (id, step) => art[id] || loadArt(id, base, small, step, id.endsWith('-fin')).then(a => art[id] = a);
 async function dress(told) {
   const S = sides(), [l, r] = S, F = S.map((id, i) => FIN[id + '>' + S[1 - i]] || FIN[id]), first = [...new Set([...S, ...F.map(q => q.art), ...F.map(q => q.pair?.id)].filter(Boolean))], me = ++asked;
-  for (const k in art) if (!first.includes(k)) { drop(art[k]); delete art[k]; [...cards, both, arms].forEach(c => c.forget()); }
+  for (const k in art) if (!first.includes(k)) { drop(art[k]); delete art[k]; [...cards, ...third, both, arms].forEach(c => c.forget()); }
   /* the endings load with the men: anyone can need his after the first round */
   const got = Object.fromEntries(first.filter(k => art[k]).map(k => [k, 1])); await Promise.all(first.map(id => get(id, q => { got[id] = q; told?.(first.reduce((a, k) => a + (got[k] || 0), 0) / first.length); }))); if (me !== asked) return false;
   if (F.some(q => q.ruin)) { ruin ||= new Demolish(scene, Z); await ruin.warm(gl); if (me !== asked) return false; }
@@ -58,7 +59,7 @@ const finArt = i => art[(FIN[sim.f[i].id + '>' + sim.f[1 - i].id] || FIN[sim.f[i
 const ready = (w, v) => { const F = FIN[w + '>' + v] || FIN[w]; return (!F.art || !!art[F.art]) && (!F.pair || !!art[F.pair.id]); };
 await tick(); const crowd = buildCrowd(scene); crowd.go(opt.place); await Promise.all([snd.prepare(), Promise.race([crowd.ready, new Promise(r => setTimeout(r, 6000))])]); const fx = new FX(scene, cam);
 const shared = new Set(scene.children), scenery = () => scene.children.filter(o => shared.has(o) || o.userData.arena);      // the arena, its lights and its people: what goes when it is taken apart
-const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), vault = new Vault(scene), cell = new Cell(scene), props = new Props(scene), cannon = new Cannon(scene), THROWS = of('throws');
+const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), vault = new Vault(scene), cell = new Cell(scene), props = new Props(scene), cannon = new Cannon(scene), motor = new Motor(scene), third = [0, 1].map(() => new Card(scene)), THROWS = of('throws');
 const stills = {}, still = id => { const A = art[id]; if (!A?.big) return null; const S = stills[id] ||= new Still(scene, A); S.m.material.color.set(here().tint); return S; };
 /* light behind a man, for a full meter being spent, and for shoes on fire */
 const aura = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffffffc0'); r.addColorStop(.45, '#ffffff50'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 1; scene.add(m); return m; });
@@ -76,7 +77,7 @@ const Q0 = new URLSearchParams(location.search), CHAINS = Q0.has('chains') || 'c
 function fresh() {
   film?.stop(cam); film = null; body.classList.remove('film', 'coding'); sim = new Sim(art, (Math.random() * 1e9) | 0, sides()); sim.free = CHAINS ? 1 : 0; if (net) { sim.fin = [true, true]; net.session(sim, mine(), hear); } else sim.wait = w => { const A = finArt(w.i); if (A) unpack(A); return A && !A.tex; }; for (const i of [0, 1]) { const A = finArt(i); if (A) drop(A); } both.forget(); cards.forEach(c => c.forget()); aura.forEach(m => { m.visible = false; }); green.fill(0);
   sim.f.forEach((f, i) => { f.pw = match.pw[i]; still(f.id); $(i ? '.b .nm' : '.a .nm').innerHTML = NAMES[f.id] + (net && f.id === opt.who ? ' <small>YOU</small>' : ''); $(i ? '.b .pips' : '.a .pips').innerHTML = [0, 1].map(k => `<s${k < match.wins[i] ? ' class="y"' : ''}></s>`).join(''); });      // the still pictures are fetched now, so the close-ups are there when the ending starts
-  brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); thrown.still(); $('#ask').textContent = ''; for (const c of [...cards, both]) c.mat.color.set(here().tint);
+  brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); thrown.still(); $('#ask').textContent = ''; for (const c of [...cards, ...third, both]) c.mat.color.set(here().tint);
 }
 /* a blow the whole street feels. k: how big, 1 is as big as it gets. owed: he was hit in the air, and it happens when he reaches the ground */
 let owed = 0;
@@ -86,7 +87,7 @@ function smash(x, y, z, k) {
 }
 let busy = false; async function begin() {
   if (busy) return false; let ok = false; busy = true; snd.start(); snd.play('grab'); const go = $('#fight'); go.disabled = true; go.textContent = 'LOADING'; body.classList.add('busy');
-  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; ok = true; if (net) net.next(); else round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)'; return ok;
+  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); for (const id of sides()) if (FIN[id].motor) motor.build(FIN[id].motor.kind); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; ok = true; if (net) net.next(); else round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)'; return ok;
 }
 const tuneOf = () => here().music;
 function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); thrown.warm(sim.f.map(f => THROWS[f.id]?.things)); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
@@ -182,7 +183,7 @@ function rematch() { match = { wins: [0, 0], n: 1, pw: [0, 0] }; snd.play('ui');
 /* the ending: the screen goes wide and the film takes the camera */
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('coding'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
-  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, cannon, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, cannon, motor, third, rails, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
 }
 /* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
 const back = [0, 0], faced = [1, -1];      // how far he still has to turn back to face the other man
