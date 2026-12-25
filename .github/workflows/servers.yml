@@ -1,10 +1,7 @@
-# Checks that the public servers two players meet on are up. Runs when the list or the check changes, or by hand from the Actions tab.
+# Checks that the public servers two players meet on are up. Run it by hand from the Actions tab.
 name: Online servers
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [engine/meet.js, tools/servers.mjs, .github/workflows/servers.yml]
 permissions:
   contents: read
 jobs:
