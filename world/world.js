@@ -21,7 +21,7 @@ export const FIGHTERS = [
   ro,
   standin({ id: 'bk', name: 'BK', code: 'LLGLH', power: { name: 'DOUBLE TAP', secs: 7, speed: 1.12, twice: 1, colour: '#b9c4e6' } }),
   standin({ id: 'hass', name: 'HASS', code: 'HHLHL', power: { name: 'HEAVY LEGS', secs: 7, speed: 1.1, kick: 1.5, colour: '#ff9a5c' } }),
-  standin({ id: 'ahmz', name: 'AHMZ', code: 'LHHLL', power: { name: 'OVERTIME', secs: 9, dmg: 1.2, speed: 1.08, colour: '#ff7ad1' } }),
+  standin({ id: 'ahmz', name: 'AHMZ', code: 'LHHLL', power: { name: 'EIGHT LIMBS', secs: 7, kick: 1.45, dmg: 1.08, colour: '#ff7ad1' } }),
 ];
 /* the select screen's rows: [heading, ids]. Somebody who is only a name so far goes in as [id, 'NAME'] and is shown locked */
 export const ROWS = [['', FIGHTERS.map(f => f.id)]];
