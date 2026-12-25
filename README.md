@@ -72,8 +72,20 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
     node tools/chains.mjs
     node tools/rounds.mjs
     node tools/smooth.mjs
+    node tools/online.mjs
 
 Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round lasts and who wins how often. `LONG` in `engine/sim.js` sets the length.
+
+## Playing online
+
+FIGHT A MATE ONLINE on the title opens a room and gives a link. Whoever opens the link is in. There is no server of our own and nothing to sign up for.
+
+- `engine/meet.js`: where the two find each other. Free public message servers, all of them at once, locked with a key made from the room's code. They come with no promises: if one closes, put another in `SERVERS`.
+- `engine/link.js`: the line. Straight from one device to the other if the networks allow it. If not, after about seven seconds, everything goes by way of whichever message server answers quickest.
+- `engine/net.js`: one fight on two devices. Only button presses travel. Late ones are guessed, and if the guess was wrong the fight goes back a few steps and is put right.
+- `engine/online.js`: the screens, who picked whom, and starting every round together.
+
+Rules for `engine/sim.js`, or the two fights drift apart: no sines, cosines or powers without `even()`, no randomness, and everything a fighter carries has to be a plain value. After any change to it run `node tools/online.mjs`, and the same with Bun, which has Safari's kind of engine. The number on the last line must be the same in both. Both players have to be on the same build.
 
 ## Publishing
 
