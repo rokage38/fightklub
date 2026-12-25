@@ -49,6 +49,10 @@ export class Film {
     else if (e === 'tap') { snd.play('step', 3, x); snd.play('light', .5, x); }
     else if (e === 'nutmeg') { say('NUTMEG', 800, 'low'); snd.play('ooh', 1.3, x); snd.play('cheer', 1, x, .75); }
     else if (e === 'flint') { snd.play('ui', 1.4, x); snd.play('draw', .5, x, .05); }
+    else if (e === 'skid') { snd.play('scratch', .7, x); fx.gust(x, .1, z, dir, 40); this.shake = .05; }
+    else if (e === 'door') { snd.play('chain', .8, x); snd.play('lock', .8, x, .22); }
+    else if (e === 'fuse') { snd.play('draw', .6, x); snd.play('scratch', 1.6, x, .1); }
+    else if (e === 'bang') { flash(); snd.play('boom', .6, x); snd.play('boom', .9, x, .03); snd.play('slam', .7, x); snd.play('clang', .7, x); fx.gust(x, y, z, dir, 90); fx.burst('heavy', x, y, z, 3, dir); fx.floor(x, Z, 3.4); this.shake = .3; this.hold = 4; }
     else if (e === 'hey') snd.play('hey', 1, x);
     else if (e === 'stop') { snd.duck(0); snd.play('parry', .55, x); this.k.snap(); this.taken = true; }
     else if (e === 'crack') snd.play('thud', q, this.x);
@@ -88,6 +92,7 @@ export class Film {
     if (F.ruin) this.ruin(out); if (F.week && this.k.week) { const W = F.week, on = this.t >= W.from && this.t < W.to, q = (this.t - W.from) / (W.to - W.from); this.k.week.set(on ? W.at + q * 7 : null, this.beat * .05, this.d, out[1][0], out[1][1] + .9, Z, cam); if (on) { const c = cards[this.w.i]; c.m.visible = c.sh.visible = cards[this.v.i].sh.visible = false; } }
     if (F.vault && this.k.vault) { const V = F.vault, on = this.t >= V.from && this.t < V.to, n = ks => between(ks, this.t)[1]; this.k.vault.set(on ? n(V.open) : null, n(V.spin), n(V.bolts), this.at(0), this.d, Z); if (on) cards[this.v.i].sh.visible = false; if (this.t >= V.shut) cards[this.v.i].m.visible = cards[this.v.i].sh.visible = false; }
     if (F.cell && this.k.cell) this.cell(F.cell, out);
+    if (F.cannon && this.k.cannon) this.cannon(F.cannon);
     if (F.props && this.k.props) this.props(F.props, out);
     const g = F.glow, lit = g && this.t >= g[0] && this.t < g[1]; this.k.glow?.(this.w.i, out[0][0], g?.[2] || 0, lit ? g[3] : null, g?.[4] || 1); if (F.tape) this.k.tape?.(this.t >= F.tape, out[0][0], 1.18, this.d, this.beat, this.ry(cam, out[0][0]));
   }
@@ -95,6 +100,11 @@ export class Film {
   cell(C, out) {
     const on = this.t >= C.from && this.t < C.to, n = ks => between(ks, this.t)[1], k = on ? n(C.lamp) : null; if (!on && !this.inside) return; this.inside = on; this.k.cell.set(k, on ? n(C.sway) : 0, this.beat, this.x, this.d, this.k.Z, out.map(q => (q[0] - this.x) * this.d));
     for (const c of this.k.cards) { const s = c.mat.userData.shade.value; if (on) { s.set(.012 * k, .01 * k, .014 * k, cl(1 - k, 0, 1)); c.sh.visible = false; } else s.w = 0; }
+  }
+  /* the van and what is in it. cannon: { from, to, van: [[frame, where its middle is, tipped forward]], door: [[frame, how far open]], gun: [[frame, left end, height, size, how dark]], lit: when the fuse is, fire: the bang, ball: [[frame, forward, up]], char: from when the loser is black with soot } */
+  cannon(C) {
+    const t = this.t, on = t >= C.from && t < C.to, n = ks => between(ks, t).slice(1); this.k.cannon.set(on ? { van: n(C.van), door: n(C.door)[0], gun: t >= C.gun[0][0] ? n(C.gun) : null, fuse: t >= C.lit && t < C.fire ? (t - C.lit) / (C.fire - C.lit) : -1, shot: t - C.fire, ball: t >= C.ball[0][0] && t < C.ball[C.ball.length - 1][0] ? n(C.ball) : null } : null, this.at(0), this.d, this.k.Z, this.beat);
+    if (t >= C.char) this.k.cards[this.v.i].mat.userData.shade.value.set(.012, .011, .014, .8);
   }
   /* things in the film. ball: { keys: [[frame, forward, up]], to } rolls as it goes. smoke: a cigarette in the winner's mouth from a frame on, flame: how long the lighter is held to it, at: { move: [[forward, up], by picture] } */
   props({ ball, smoke }, out) {
@@ -134,5 +144,5 @@ export class Film {
     cam.up.set(Math.sin(s.cam[3] * this.d), Math.cos(s.cam[3]), 0); cam.position.set(mx + (this.at(s.cam[0]) - mx) + j() + drift, s.cam[1] + j() + drift, Z + s.cam[2] * far); look.set(mx, s.look[1], Z); cam.lookAt(look);
     const R = this.F.ruin; if (R && this.t >= R.fall[0] && this.t < R.fall[1]) { const y = between(this.F.vx, this.t)[2]; cam.position.y += y; look.y += y; cam.lookAt(look); } const cut = s.n !== this.n; this.n = s.n; return cut;
   }
-  stop(cam) { this.k.lights?.off(); this.k.week?.set(null); this.k.vault?.set(null); this.k.cell?.set(null); this.k.props?.off(); this.k.ruin?.pit(null); if (this.k.arms) this.k.arms.m.visible = false; this.k.cards.forEach(c => c.tone(0)); this.k.cards.forEach(c => { c.mat.userData.shade.value.w = c.mat.userData.rim.value = 0; c.mat.opacity = 1; }); this.k.glow?.(this.w.i, 0, 0, null); this.k.tape?.(false); this.k.ruin?.off(); this.k.cards.forEach(c => { c.mat.userData.ink.value = 0; }); cam.up.set(0, 1, 0); cam.fov = 30; cam.updateProjectionMatrix(); this.big.forEach(b => b?.at(0, 0, 0, false)); this.k.snd.duck(1); }
+  stop(cam) { this.k.lights?.off(); this.k.week?.set(null); this.k.vault?.set(null); this.k.cell?.set(null); this.k.cannon?.set(null); this.k.props?.off(); this.k.ruin?.pit(null); if (this.k.arms) this.k.arms.m.visible = false; this.k.cards.forEach(c => c.tone(0)); this.k.cards.forEach(c => { c.mat.userData.shade.value.w = c.mat.userData.rim.value = 0; c.mat.opacity = 1; }); this.k.glow?.(this.w.i, 0, 0, null); this.k.tape?.(false); this.k.ruin?.off(); this.k.cards.forEach(c => { c.mat.userData.ink.value = 0; }); cam.up.set(0, 1, 0); cam.fov = 30; cam.updateProjectionMatrix(); this.big.forEach(b => b?.at(0, 0, 0, false)); this.k.snd.duck(1); }
 }

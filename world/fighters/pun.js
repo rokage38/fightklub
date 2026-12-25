@@ -1,13 +1,13 @@
 /* Pun, the unit. Drawn, see art/pun.json. Heavy and slow, and once he has hold of somebody it is over. When he gets angry he changes colour. */
 export default {
   id: 'pun', name: 'PUN', role: 'THE UNIT', tall: 1.791, stats: [2, 5, 3],
-  weight: 1.12, mass: 1.35,
+  weight: 1.12, mass: 1.35, might: .83,
   power: { name: 'SEEING GREEN', secs: 8, armour: 1, soft: .75, dmg: 1.3, colour: '#5fe05a', skin: '#5a9a3e', grow: 1.1, pose: 'roar' },
-  /* a shoulder that knocks the wind out of him, one to the ribs, and both arms up through his chin */
-  special: { name: 'PUN SMASH', by: [['lunge', { dmg: 7, end: 'stun' }], ['hook', { dmg: 5, rate: .9 }], ['upper', { dmg: 12, end: 'floor' }]] },
+  /* he goes green, puts his shoulder into him, knocks him up in the air, jumps after him and drives him into the ground with both fists. tone: his power's colour for as long as it lasts */
+  special: { name: 'PUN SMASH', tone: 1, by: [['lunge', { dmg: 6, end: 'stun', run: 1.2 }], ['upper', { dmg: 6, end: 'launch', hold: 12, smash: .3 }], ['airkick', { dmg: 16, leap: .95, bounce: 1, smash: 1, rate: .8 }]] },
   code: 'LLHLH',
   combos: {
-    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HAMMER TIME' }], 'L H': ['upper', { end: 'launch', name: 'UP YOU GET' }], 'L dL': ['hook'], 'L dL H': ['butt', { end: 'stun', name: 'USE YOUR HEAD' }],
+    'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'HAMMER TIME', smash: .45 }], 'L H': ['upper', { end: 'launch', name: 'UP YOU GET' }], 'L dL': ['low'], 'L dL H': ['butt', { end: 'stun', name: 'USE YOUR HEAD' }],
     'fL L': ['butt'], 'fL L H': ['lunge', { end: 'floor', name: 'COMING THROUGH' }], 'L L fH': ['lunge', { end: 'push', name: 'MOVE' }], 'dL H': ['upper', { end: 'launch' }],
   },
   /* a headlock: he pulls him in under his arm, squeezes, and throws him over his hip */
