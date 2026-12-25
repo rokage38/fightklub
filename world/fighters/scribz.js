@@ -16,6 +16,7 @@ export default {
     keys: [[12, .84, 1.42, 'reel', 'collar', 0], [14, .66, 1.42, 'reel', 'collar', 0], [16, .52, 1.42, 'reel', 'collar', 0], [20, .5, 1.42, 'reel', 'collar', 4], [24, .4, 1.42, 'reel', 'collar', -8], [28, .5, 1.42, 'reel', 'collar', 0], [32, .7, 1.38, 'reel', 'collar', 9], [36, .7, 1.38, 'reel', 'collar', 9], [40, .5, 1.42, 'reel', 'collar', 0], [44, .32, 1.42, 'reel', 'collar', -8], [46, .34, 1.5, 'curl', 'waist', 40], [48, .16, 1.7, 'curl', 'waist', 62], [50, .22, 1.84, 'curl', 'waist', 48], [52, .95, 1.42, 'curl', 'waist', -15], [54, 1.45, .8, 'curl', 'waist', -45], [56, 1.75, .42, 'flat', 'waist', -10], [58, 1.85, .256, 'flat', 'waist', 0], [92, 1.85, .256, 'flat', 'waist', 0]],
     pics: [6, 8, 10, 12, 14, ...Array.from({ length: 39 }, (_, i) => 16 + i * 2)]
   },
+  bent: ['jolt', 1],
   kneel: 18,
   /* they throw everything they have left at him and he sways round all of it with the cup in his hand. Then he stops swaying. Elbows and palms, twice round, the last of his drink, and one headbutt. art/scribz-fin: sway, mad, cup and butt */
   ending: {

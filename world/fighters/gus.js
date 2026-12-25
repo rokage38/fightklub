@@ -20,6 +20,7 @@ export default {
     over: [[14, 22, [[.5, 1.3, .74, 1.34, .1]]], [23, 34, [[.16, 1.6, .3, 1.8, .11]]]],
     pics: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62]
   },
+  bent: ['down', 0],
   kneel: 27,
   /* the ball through their legs, round them, and back through the other way. Then he flicks them up like a loose ball, overhead kick, straight into the vault of his bank, and the door shuts. He lights a roll-up. art/gus-fin: bike. The bank is engine/vault.js, 40 up */
   ending: {

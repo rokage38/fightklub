@@ -17,6 +17,7 @@ export default {
     over: [[14, 19, [[.05, 1.5, .3, 1.5, .09]]], [20, 37, [[-.05, 1.28, .02, 1.15, .1], [.02, 1.15, .3, 1.3, .1], [.32, 1.44, .46, 1.22, .13]]], [38, 39, [[-.25, 1.3, -.1, 1.2, .1], [-.1, 1.35, .15, 1.45, .08]]]],
     pics: [4, 6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 47, 50, 52, 54, 56, 58, 60, 62, 64, 68]
   },
+  bent: ['down', 1],
   kneel: 22,
   voice: { start: ['pun-tosser0', 'pun-cheeky0', 'pun-cheeky1'], power: ['pun-gomad0', 'pun-gomad1'], grab: ['pun-gotyou0'], special: ['pun-getover0'], end: ['pun-gomad1'] },
   /* the headlock again, but this time he does not let go. He squeezes until he goes green, picks the other one up over his head, and puts them through the floor, and the one below, and the one below that. art/pun-fin: lift */
