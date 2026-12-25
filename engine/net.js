@@ -4,7 +4,7 @@
    A step's number is the same on both sides. Your own buttons count a few steps after you press them (delay), which gives them time to get there. */
 import { NONE } from './sim.js';
 
-export const MOST = 9, AHEAD = 12;      // how many steps the fight may run on without hearing from him
+export const MOST = 9, AHEAD = 18;      // how many steps the fight may run on without hearing from him
 const KEEP = 64, SAME = 60, NEUTRAL = 0;      // SAME: how often both compare notes
 const BITS = ['block', 'L', 'H', 'G', 'S'];
 export const pack = u => (u.x > .2 ? 1 : u.x < -.2 ? 2 : 0) | (u.y > .3 ? 4 : u.y < -.3 ? 8 : 0) | BITS.reduce((a, k, i) => a | (u[k] ? 16 << i : 0), 0);
@@ -22,7 +22,7 @@ export function put(s, k) { const c = keep(k); for (const q of Object.keys(s)) i
 /* the same number on both sides, or they are not watching the same fight */
 export function mark(k) {
   let h = 2166136261; const add = v => { const t = String(v); for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); };
-  for (const v of [k.t, k.phase, k.stop, k.clock, k.win, k.note, k.bad, k.toss?.t]) add(v); for (const f of k.f) for (const v of [f.mv, f.p, f.x, f.hp, f.up, f.pw, f.pow, f.str, f.combo, f.push, f.wall, f.ch, f.guess, f.sp, f.pose]) add(v); return h >>> 0;
+  for (const v of [k.t, k.phase, k.stop, k.clock, k.win, k.note, k.bad, k.toss?.t]) add(v); for (const f of k.f) for (const v of [f.mv, f.p, f.x, f.d, f.hp, f.up, f.pw, f.pow, f.str, f.combo, f.push, f.wall, f.ch, f.guess, f.sp, f.pose]) add(v); return h >>> 0;
 }
 /* slow motion, from the fight itself, so both sides slow down at the same step */
 export function pace(s, slam) {
@@ -86,4 +86,4 @@ export class Session {
   get rate() { return this.lead > .75 ? 1 - Math.min(.12, this.lead * .03) : 1; }
 }
 /* how long to hold his own buttons back, from the time there and back in ms */
-export const delayFor = ms => Math.max(2, Math.min(5, Math.round(ms / 50)), Math.min(MOST, Math.ceil(ms / 33.3) - AHEAD + 2));      // on a very long line, as much as it takes not to stand still
+export const delayFor = ms => Math.max(2, Math.min(3, Math.round(ms / 50)), Math.min(MOST, Math.ceil(ms / 33.3) - AHEAD + 8));      // no more than three on an ordinary line: a late punch is felt more than a correction is seen. On a very long one, as much as it takes not to stand still

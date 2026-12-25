@@ -3,17 +3,17 @@
    Either way there are two ways to send: sure, in order and never lost, for who picked whom and when to start, and quick and careless, for button presses (net.js makes good what gets lost).
    The guest makes the offer: whoever opened the room leaves the page to send the link, and an offer made before that would have gone stale by the time anyone came. */
 import { CODE, Meet, code as fresh, word } from './meet.js';
-const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], SILENT = 9000, DIRECT = 7000, wait = ms => new Promise(r => setTimeout(r, ms));
+const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], SILENT = 9000, DIRECT = 5000, wait = ms => new Promise(r => setTimeout(r, ms));
 export { CODE };
-/* every way to reach this device, in one note. Two seconds is plenty: the last ones are the slow ones */
-const all = pc => pc.iceGatheringState === 'complete' ? null : Promise.race([wait(2000), new Promise(r => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r()))]);
+/* every way to reach this device, in one note. Once the outside world has told him his address there is nothing more worth waiting for, and two seconds is plenty in any case */
+const all = pc => pc.iceGatheringState === 'complete' ? null : Promise.race([wait(2000), new Promise(r => { pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r()); pc.addEventListener('icecandidate', e => / typ srflx/.test(e.candidate?.candidate || '') && setTimeout(r, 250)); })]);
 
 export class Link {
   /* on: { state(what), open(), lost(), say(message), quick(packet) }. state: opening, waiting, joining, asleep, calling, round, gone, down, blocked */
   constructor(on) { this.on = on; this.host = false; this.live = false; this.ms = 80; this.shut = false; this.turn = 0; this.way = ''; }
   get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', this.code); return u.href; }
   tell(s) { if (!this.shut) this.on.state(s); }
-  room(host) { this.meet = new Meet(this.code, host, { up: () => this.came(), say: (m, s) => this.hear(m, s), bytes: (b, s) => { if (this.live && s === this.via) this.got(b); } }); }
+  room(host) { this.meet = new Meet(this.code, host, { up: () => this.came(), say: (m, s) => this.hear(m, s), bytes: b => { if (this.live && this.via) this.got(b); } }); }
   came() { if (!this.met) { this.met = true; if (this.host) this.tell('waiting'); } if (this.host && !this.live) this.meet.say({ t: 'here' }); }
   /* nobody to meet through: say so instead of waiting for ever */
   async doubt(me) { await wait(14000); if (!this.met && !this.shut && me === this.turn) { this.tell('down'); return; } }
@@ -23,14 +23,14 @@ export class Link {
   async answer(m) {
     if (m.id === this.id) { if (this.note) this.meet.say(this.note); return; } if (this.live && performance.now() - this.heard < 4000) return; if (this.live) this.cut();
     this.id = m.id; this.note = null; this.tell('calling'); const pc = this.peer(); if (!pc) return; pc.ondatachannel = e => this.channel(e.channel);
-    try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await all(pc); if (pc !== this.pc) return; this.note = { t: 'answer', id: m.id, sdp: pc.localDescription.sdp }; this.meet.say(this.note); } catch (e) { console.warn('No straight line', e); }
+    try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await all(pc); if (pc !== this.pc) return; this.sdp = pc.localDescription.sdp; this.note = { t: 'answer', id: m.id, sdp: this.sdp }; this.meet.say(this.note); } catch (e) { console.warn('No straight line', e); }
   }
 
   /* ---- whoever follows the link ---- */
   async join(code) {
     this.code = code; const me = ++this.turn, on = () => !this.shut && me === this.turn, late = () => on() && !this.live; if (!this.meet) { this.room(false); this.doubt(me); } this.tell('joining');
     for (let n = 0; late(); n++) {
-      const id = this.id = word(); this.reply = null; this.pongs = new Map(); let sdp = ''; const pc = this.peer(); if (pc) try { this.channel(pc.createDataChannel('sure')); this.channel(pc.createDataChannel('quick', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); await all(pc); sdp = pc.localDescription.sdp; } catch (e) { console.warn('No straight line', e); }
+      const id = this.id = word(); this.reply = null; this.pongs = new Map(); let sdp = ''; const pc = this.peer(); if (pc) try { this.channel(pc.createDataChannel('sure')); this.channel(pc.createDataChannel('quick', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); await all(pc); sdp = this.sdp = pc.localDescription.sdp; } catch (e) { console.warn('No straight line', e); }
       /* he may be a while: he is still in the chat he sent the link from. A new offer now and then, because an old one stops working */
       this.ask = () => this.meet.say({ t: 'offer', id, sdp }); for (let i = 0; i < 200 && late() && !this.reply; i++) { if (i % 6 === 0) this.ask(); if (i === 28) this.tell('asleep'); await wait(250); } this.ask = null; if (!late()) return; if (!this.reply) continue;
       this.tell('calling'); let tried = false; if (sdp) try { await pc.setRemoteDescription({ type: 'answer', sdp: this.reply.sdp }); tried = true; } catch (e) { console.warn('No straight line', e); }
@@ -63,11 +63,13 @@ export class Link {
     c.onmessage = ({ data }) => { if (pc !== this.pc || this.via) return; if (typeof data !== 'string') { this.got(data); return; } this.heard = performance.now(); let m; try { m = JSON.parse(data); } catch { return; } this.on.say(m); };
   }
   /* ---- by way of a server. Once one of them has said so both go round, even if the straight way has just opened for one: they must not end up on different lines ---- */
-  around(s) { if (!s) return; this.live = false; this.via = s; this.pc?.close(); this.pc = null; this.n = 0; this.next = 0; this.early = new Map(); this.owed = new Map(); this.sent = 0; this.begin('relay'); }
+  around(s) { if (!s) return; this.live = false; this.via = s; this.pc?.close(); this.pc = null; this.n = 0; this.next = 0; this.early = new Map(); this.owed = new Map(); this.begin('relay'); }
 
+  /* what this device knows about why there is no straight line: if the outside world never told it its address, the network it is on does not let that kind of traffic through */
+  get seen() { return / typ srflx/.test(this.sdp || ''); }
   begin(way) { this.way = way; this.live = true; this.heard = performance.now(); this.beat(++this.pulse || (this.pulse = 1)); this.on.open(); }
   got(b) {
-    this.heard = performance.now(); const d = new DataView(b), k = b.byteLength && d.getUint8(0); if (k === 1) this.on.quick(b); else if (b.byteLength === 9 && k === 2) { d.setUint8(0, 3); this.fast(b, true); } else if (b.byteLength === 9 && k === 3) { const ms = performance.now() - d.getFloat64(1); if (ms >= 0 && ms < 5000) this.ms = this.clocked ? this.ms + (ms - this.ms) * .15 : ms; this.clocked = true; }
+    this.heard = performance.now(); const d = new DataView(b), k = b.byteLength && d.getUint8(0); if (k === 1) this.on.quick(b); else if (b.byteLength === 9 && k === 2) { d.setUint8(0, 3); this.fast(b, true); } else if (b.byteLength === 9 && k === 3) { const at = d.getFloat64(1), ms = performance.now() - at; if (at === this.echo) return; this.echo = at; if (ms >= 0 && ms < 5000) this.ms = this.clocked ? this.ms + (ms - this.ms) * .15 : ms; this.clocked = true; }
   }
   /* how long there and back, twice a second, and whether he is still there at all */
   async beat(me) {
@@ -79,7 +81,8 @@ export class Link {
   send(m) { if (this.via) { const n = this.n++; this.owed.set(n, { m, at: performance.now() }); this.meet.say({ t: 'sure', id: this.id, n, m }); } else if (this.sure?.readyState === 'open') this.sure.send(JSON.stringify(m)); }
   /* no queue: every packet says again whatever he has not said he has. now: there is a new press in it. By way of a server, the ones with nothing new are thinned out */
   fast(b, now) {
-    if (this.via) { const t = performance.now(); if (!now && t - this.sent < (this.via.at.gap || 45)) return; if (!now || b.byteLength > 9) this.sent = t; this.meet.bytes(b, this.via); return; }
+    /* it goes by every server that can keep up, and whichever gets it there first counts. The same packet twice does no harm */
+    if (this.via) { const t = performance.now(); for (const s of this.meet.up) { const gap = s.at.gap || 45; if (s !== this.via && gap > 200 || t - (s.sent || 0) < (now ? s === this.via ? 0 : gap / 2 : gap)) continue; if (!now || b.byteLength > 9) s.sent = t; this.meet.bytes(b, s); } return; }
     const q = this.quick; if (q?.readyState === 'open' && q.bufferedAmount < 4000) try { q.send(b); } catch { /* closing */ }
   }
   cut() { this.live = false; this.pulse++; this.via = null; this.owed = null; this.pc?.close(); this.pc = null; this.on.lost(); }
