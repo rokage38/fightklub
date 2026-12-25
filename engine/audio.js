@@ -58,6 +58,8 @@ function open() {
  
 }
 export function hype(h) { if (ac) crowd.gain.setTargetAtTime(.07 + h * .16, ac.currentTime, .4); }
+/* everything goes quiet but the hits: just before an ending lands */
+export function hush(on) { if (!ac || !dip || !!on === hushed) return; hushed = !!on; dip.gain.cancelScheduledValues(ac.currentTime); dip.gain.setTargetAtTime(on ? .02 : 1, ac.currentTime, on ? .05 : .02); crowd2.gain.setTargetAtTime(on ? .02 : 1, ac.currentTime, on ? .05 : .02); } let hushed = false;
 export function duck(v) { if (ac) { tune.gain.setTargetAtTime(v < .5 ? .33 : 1, ac.currentTime, .15); } }
 
 /* how loud, how much of the street you hear, how much the pitch can wander */
@@ -70,7 +72,7 @@ export function play(k, p = 1, x = 0, wait = 0) {
   const n = bank[k].length; let i = Math.random() * n | 0; if (n > 1 && i === lastTake[k]) i = (i + 1) % n; lastTake[k] = i;   // never the same take twice running
   const s = ac.createBufferSource(), v = gain(g * p); s.buffer = bank[k][i]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wob; let end = v;
   if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = Math.max(-.6, Math.min(.6, (x || 0) / 6)); v.connect(end); } s.connect(v); end.connect(sfx); if (wet) { const w = gain(wet, room); end.connect(w); } s.start(t);
-  if (BIG[k]) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[k], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
+  if (BIG[k] && !hushed) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[k], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
 }
 /* one of his lines, unless somebody is still talking. The music steps back while he says it */
 export const speaks = (id, when) => LINES[id]?.[when]?.length || 0;

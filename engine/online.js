@@ -8,19 +8,21 @@ import { MOST, Session, delayFor } from './net.js';
 import { NAMES } from './sim.js';
 import { CAST, SHADOW } from './lobby.js';
 import { FIGHTERS, GAME, ROWS } from '../world/world.js';
-/* what is kept on this device. pals: the faces he has met. id and calls: this phone on his crews' boards (calls.js), if he asked for it. me: which of the faces this is. crew: the codes of the rooms where his friends see each other (here.js), his first one goes with his links. mine: the code of his own room, always the same, so a link he has sent goes on working. open: he had it open when the page was loaded again, which a phone does when you go off to send the link. back: the room he was in with somebody, to walk back into the same way */
-const store = (box, k, v) => { try { const b = globalThis[box]; if (v === undefined) return b[k] || ''; if (v) b[k] = v; else delete b[k]; } catch { /* not allowed here */ } return v || ''; }, kept = (k, v) => store('localStorage', 'fk' + k, v), tab = (k, v) => store('sessionStorage', 'fk' + k, v), own = k => CODE.test(kept(k)) ? kept(k) : kept(k, code());
-const crews = () => kept('crew').split(' ').filter(c => CODE.test(c)), crew = c => { const l = crews(); if (c && CODE.test(c) && !l.includes(c)) kept('crew', [...l, c].slice(-4).join(' ')); return crews()[0] || kept('crew', code()); }, pals = w => { const l = kept('pals').split(' ').filter(Boolean); if (w && w !== 'guest' && !l.includes(w)) kept('pals', [...l, w].join(' ')); return l; }, inApp = navigator.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+/* LOBBY: the one room everybody who has the game open is in, and sees everybody else in. Its code is here for anyone to read, so it keeps nobody out. The game is only for friends, and all that is said in it is which face somebody is and whether they are fighting.
+   The test page (?next) keeps to itself: its own lobby, its own codes, and links that lead back to it, so nobody on it meets somebody playing by the other rules.
+   What is kept on this device. pals: the faces he has met. id and calls: this phone on his crews' boards (calls.js), if he asked for it. me: which of the faces this is. crew: codes from when friends saw each other only after opening a link. Phones that were put on a list then can still be called. mine: the code of his own room, always the same, so a link he has sent goes on working. open: he had it open when the page was loaded again, which a phone does when you go off to send the link. back: the room he was in with somebody, to walk back into the same way */
+const store = (box, k, v) => { try { const b = globalThis[box]; if (v === undefined) return b[k] || ''; if (v) b[k] = v; else delete b[k]; } catch { /* not allowed here */ } return v || ''; }, NEXT = 'next' in document.body.dataset, BOX = NEXT ? 'fk+' : 'fk', kept = (k, v) => store('localStorage', BOX + k, v), tab = (k, v) => store('sessionStorage', BOX + k, v), own = k => CODE.test(kept(k)) ? kept(k) : kept(k, code());
+const LOBBY = NEXT ? 'TESTFGHTKB' : 'FGHTKBHERE', crews = () => [LOBBY, ...kept('crew').split(' ').filter(c => CODE.test(c) && c !== LOBBY)], crew = c => { const l = crews(); if (CODE.test(c) && !l.includes(c)) kept('crew', [...l.slice(1), c].slice(-3).join(' ')); }, pals = w => { const l = kept('pals').split(' ').filter(Boolean); if (w && w !== 'guest' && !l.includes(w)) kept('pals', [...l, w].join(' ')); return l; }, inApp = navigator.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
 const $ = s => document.querySelector(s), BUILD = document.querySelector('meta[name=build]')?.content || 'dev', OUT = ['CLOSE', 'out'], el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
-const EVERYBODY = ROWS.flatMap(([, l]) => l.map(w => typeof w === 'string' ? [w, NAMES[w]] : w)), FACE = new Set(FIGHTERS.map(f => f.id)), called = id => EVERYBODY.find(q => q[0] === id)?.[1] || 'A FRIEND';
+const EVERYBODY = ROWS.flatMap(([, l]) => l.map(w => typeof w === 'string' ? [w, NAMES[w]] : w)), FACE = new Set(FIGHTERS.map(f => f.id)), called = id => EVERYBODY.find(q => q[0] === id)?.[1] || 'SOMEONE';
 const THING = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? 'PHONE' : 'DEVICE', CAN = 'PushManager' in globalThis && 'serviceWorker' in navigator && 'Notification' in globalThis, APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 /* what the panel says: heading, a line under it, what goes in the middle (faces: everybody, on: his friends, whoever is on first), and the buttons. THEM: whoever it is about */
 const SEND = [['LET FRIENDS CALL THIS ' + THING, 'calls'], ['SEND ON WHATSAPP', 'whatsapp'], ['COPY LINK', 'copy'], ['SHARE', 'share'], ['I\'VE BEEN SENT ONE', 'paste'], ['TURN CALLS OFF', 'silence'], OUT];
 const SAYS = {
   home: ['PUT IT ON YOUR HOME SCREEN FIRST', 'An iPhone only lets a game call you once it\'s on your home screen. Add it, open it from its icon, and press the button again.', 0, ['SHOW ME HOW', 'how'], ['BACK', 'open']], barred: ['NOTIFICATIONS ARE BLOCKED', 'This ' + THING.toLowerCase() + ' has been told not to show any from here. Allow them for this game in its settings, then press the button again.', 0, ['BACK', 'open']],
-  me: ['WHO ARE YOU?', 'So your friends can see it\'s you.', 'faces', OUT],
-  opening: ['FIGHT A FRIEND', 'Looking for who\'s on.', 'on', ...SEND], waiting: ['FIGHT A FRIEND', '', 'on', ...SEND],
-  ringing: ['CALLING THEM', 'It\'s coming up on their screen.', 0, ['STOP', 'hang']], called: ['THEM WANTS TO FIGHT', '', 0, ['FIGHT', 'take'], ['NOT NOW', 'no']], silent: ['NO ANSWER', 'They didn\'t pick up.', 0, ['BACK', 'open'], OUT], busy: ['NOT NOW', 'THEM can\'t fight right now.', 0, ['BACK', 'open'], OUT],
+  me: ['WHO ARE YOU?', 'So everybody can see it\'s you.', 'faces', OUT],
+  opening: ['INVITE A FRIEND', 'Looking for who\'s on.', 'on', ...SEND], waiting: ['INVITE A FRIEND', '', 'on', ...SEND],
+  ringing: ['CALLING THEM', 'It\'s coming up on their screen.', 0, ['STOP', 'hang']], called: ['THEM WANTS TO FIGHT', '', 0, ['FIGHT', 'take'], ['NOT NOW', 'no']], silent: ['NO ANSWER', 'They didn\'t pick up.', 0, ['OK', 'out']], busy: ['NOT NOW', 'THEM can\'t fight right now.', 0, ['OK', 'out']],
   paste: ['PASTE THE LINK', 'The app on your home screen can\'t open links by itself, so paste it here. Once is enough.', 'box', ['GO', 'pasted'], ['BACK', 'open']],
   joining: ['GETTING YOU IN', '', 0, OUT], asleep: ['WAITING FOR THEM', 'Still trying. The game has to be open on their screen, so if they went back to the chat, tell them to open it again.', 0, OUT], calling: ['CONNECTING', '', 0, OUT], round: ['CONNECTING', 'The quick way is blocked where one of you is. Going another way.', 0, OUT],
   blocked: ['COULDN\'T CONNECT', 'You can both be reached, but the fight won\'t go through. Try the other network, wifi or phone data, on either side.', 0, ['TRY AGAIN', 'retry'], OUT], down: ['NO CONNECTION', 'Couldn\'t reach any of the places players meet. Check your internet, or try the other network, wifi or phone data.', 0, ['TRY AGAIN', 'retry'], OUT], lost: ['LOST THEM', 'The connection dropped. If they come back to the game, so will this.', 0, OUT],
@@ -32,7 +34,7 @@ const RING = 45000, HUNG = 9000;
 export class Online {
   /* game: what main.js lets this do. { opt, lobby, wake, enter, exit, leave, hold, begin, round, state, sim } */
   constructor(game) {
-    this.g = game; this.on = false; this.people = []; this.phones = []; this.asked = {}; this.boards = new Map(); this.reset(); $('#onb').onclick = () => { game.wake(); this.act('open'); };
+    this.g = game; this.on = false; this.people = []; this.phones = []; this.asked = {}; this.boards = new Map(); $('#you').onclick = () => { game.wake(); this.then = 1; this.panel('me'); }; this.reset(); $('#onb').onclick = () => { game.wake(); this.act('open'); };
     /* a link carries the code of the room it was sent from, and of the crew whoever opens it is in from then on */
     const back = tab('back'); if (back) { game.wake(); if (back[0] === 'g') { this.code = back.slice(1); this.act('join'); } else { tab('room', back.slice(1)); this.act('open'); } addEventListener('pointerup', () => game.wake(), { once: true }); } else if (this.link1(location.href)) { addEventListener('pointerup', () => game.wake(), { once: true }); } else if (tab('open') && kept('me')) this.act('open'); this.hall();
     setInterval(() => this.watch(), 250);
@@ -46,7 +48,7 @@ export class Online {
   reset() { this.k = 0; this.ready = this.his = false; this.want = this.hisWant = 0; this.more = this.hisMore = false; this.s = null; }
   get host() { return !!this.link?.host; }
   get open() { return !$('#room').hidden; }
-  get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', own('mine')); u.searchParams.set('crew', crew()); return u.href; }
+  get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; if (NEXT) u.searchParams.set('next', ''); u.searchParams.set('room', own('mine')); return u.href; }
   /* ---- the panel ---- */
   panel(k) {
     if (k === 'joining' && this.was && !this.on) k = 'lost'; if (this.to && (k === 'opening' || k === 'waiting')) k = 'ringing'; const R = $('#room'); this.at = k; if (!k) { R.hidden = true; return; } const [h, p, mid, ...b] = SAYS[k], them = called(this.them), put = t => t.replace('THEM', () => them); R.hidden = false;
@@ -56,10 +58,17 @@ export class Online {
   line1(t) { const p = $('#room p'); p.textContent = t; p.hidden = !t; }
   face(id, name, press, more = '') { const b = el('button', 'mate', `${FACE.has(id) && id !== 'mo' ? `<img src="${new URL(`../art/${id}-face.webp`, import.meta.url).href}" alt="">` : SHADOW}<b>${name}</b>${more}`); b.onclick = press; return b; }
   faces() { $('#mates').className = 'small'; $('#mates').replaceChildren(...EVERYBODY.map(([id, name]) => this.face(id, name, () => this.iam(id))), this.face('', 'SOMEONE ELSE', () => this.iam('guest'))); }
-  iam(id) { const { opt, lobby } = this.g; kept('me', id); if (CAST.includes(id) && id !== opt.who) { if (opt.foe === id) opt.foe = opt.who; opt.who = id; lobby.fill(); } this.g.wake(); this.hall(); this.act(this.code ? 'join' : 'open'); }
+  iam(id) { const { opt, lobby } = this.g; kept('me', id); if (CAST.includes(id) && id !== opt.who) { if (opt.foe === id) opt.foe = opt.who; opt.who = id; lobby.fill(); } this.g.wake(); this.hall(); if (this.then) { this.then = 0; this.panel(null); this.title(); } else this.act(this.code ? 'join' : 'open'); }
+  /* on the title screen: this one, and everybody else who has the game open. Press a face and it comes up on their screen. Then the phones that can be called */
+  title() {
+    const me = kept('me'), L = this.people, here = new Set([me, ...L.map(q => q.who)]), off = [...new Set(this.phones.map(q => q.who))].filter(w => w && w !== 'guest' && !here.has(w)), y = $('#you');
+    y.replaceChildren(...this.face(me, me ? called(me) : 'WHO ARE YOU?', null, '<i>YOU</i>').childNodes); y.setAttribute('aria-label', me ? `You are ${called(me)}. Change` : 'Say who you are');
+    $('#ons').replaceChildren(...L.map(q => { const b = this.face(q.who, called(q.who), () => this.call(q), `<i>${q.busy ? 'IN A FIGHT' : 'FIGHT'}</i>`); b.disabled = q.busy; return b; }), ...off.map(w => { const b = this.face(w, called(w), async () => { await this.act('open'); if (this.at !== 'me') this.invite(w); }, '<i>CALL PHONE</i>'); b.classList.add('off'); return b; }));
+    const n = L.length; $('#hall h3').textContent = n ? `${n} ${n > 1 ? 'OTHERS' : 'OTHER'} ON. TAP TO FIGHT` : this.here?.up ? 'NOBODY ELSE ON RIGHT NOW' : 'LOOKING FOR WHO\'S ON';
+  }
   /* his friends: whoever is on, then whoever can be called on their phone, then the rest of the faces he has met, who can be sent the link */
   show() {
-    if (this.at !== 'waiting' && this.at !== 'opening') return; const L = this.people, me = kept('me'), here = new Set(L.map(q => q.who)), phones = new Set(this.phones.map(q => q.who).filter(w => w !== me && !here.has(w))), rest = pals().filter(w => w !== me && !here.has(w) && !phones.has(w));
+    this.title(); if (this.at !== 'waiting' && this.at !== 'opening') return; const L = this.people, me = kept('me'), here = new Set(L.map(q => q.who)), phones = new Set(this.phones.map(q => q.who).filter(w => w !== me && !here.has(w))), rest = pals().filter(w => w !== me && !here.has(w) && !phones.has(w));
     const on = L.map(q => { const b = this.face(q.who, called(q.who), () => this.call(q), `<i>${q.busy ? 'IN A FIGHT' : 'FIGHT'}</i>`); b.disabled = q.busy; return b; }), away = [...phones].map(w => { const b = this.face(w, called(w), () => this.invite(w), `<i>${{ 1: 'CALLING', 2: 'CALLED', 3: 'NO LUCK' }[this.asked[w]] || 'INVITE'}</i>`); b.classList.add('off'); b.disabled = !!this.asked[w]; return b; }), link = rest.map(w => { const b = this.face(w, called(w), () => this.act('whatsapp'), '<i>SEND LINK</i>'); b.classList.add('off'); return b; });
     const part = (t, l) => l.length ? [el('h3', '', t), ...l] : []; $('#mates').replaceChildren(...part('ON NOW', on), ...part('NOT ON', [...away, ...link]), ...kept('last') ? [el('small', 'last', 'Last fight: ' + kept('last'))] : []);
     this.line1(L.some(q => !q.busy) ? 'Tap them and it comes up on their screen.' : Object.values(this.asked).includes(2) ? 'It\'s on their phone. Keep this open: they come straight in.' : phones.size ? 'Nobody\'s on. Tap a friend and their phone gets a notification.' : L.length || this.here?.up || this.at === 'waiting' ? 'Nobody\'s on right now. Send them the link and keep this open. After the first time you\'ll see each other here.' : 'Looking for who\'s on.');
@@ -73,8 +82,8 @@ export class Online {
   /* who can be called, and is this one still on the list itself */
   async look() {
     const l = crews(); if (!l.length || !this.board(l[0]).on) return; const all = [], id = kept('id') || kept('id', word()), sub = CAN && Notification.permission === 'granted' && kept('calls') ? await (await this.worker())?.pushManager.getSubscription().catch(() => null) : null;
-    for (const c of l) try { const { key, phones } = await this.board(c).read(); this.key = key; const own = phones.find(q => q.id === id); all.push(...phones.filter(q => q.id !== id && q.sub?.endpoint).map(q => ({ ...q, crew: c }))); if (sub && (own?.who !== kept('me') || own.sub?.endpoint !== sub.endpoint)) await this.board(c).put(id, kept('me'), sub.toJSON()); } catch { /* the relay is not there: nobody can be called */ }
-    this.mine = !!sub; this.phones = all; this.again();
+    for (const c of l) try { const { key, phones } = await this.board(c).read(); this.key = key; const own = phones.find(q => q.id === id); all.push(...phones.filter(q => q.id !== id && q.sub?.endpoint).map(q => ({ ...q, crew: c }))); if (sub && (own?.who !== (kept('me') || 'guest') || own.sub?.endpoint !== sub.endpoint)) await this.board(c).put(id, kept('me') || 'guest', sub.toJSON()); } catch { /* the relay is not there: nobody can be called */ }
+    this.mine = !!sub; this.phones = all.filter((q, i) => all.findIndex(p => p.id === q.id) === i); this.title(); this.again();
   }
   /* what is on the panel has changed: the buttons too, if he is not in the middle of something */
   again() { if (this.at === 'waiting' || this.at === 'opening') this.panel(this.at); }
@@ -84,10 +93,9 @@ export class Online {
     try { let sub = await w.pushManager.getSubscription(); if (on) { sub ||= await w.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: this.key }); kept('calls', '1'); } else { kept('calls', ''); await sub?.unsubscribe(); for (const c of crews()) await this.board(c).drop(kept('id')).catch(() => {}); } } catch (e) { console.warn('No calls', e); this.line1('That didn\'t work. Try again in a minute.'); return; } await this.look();
   }
   hall() {
-    const l = crews(), key = l.join(' '); if (!kept('me') || !l.length || this.here?.key === key && this.here.who === kept('me')) return; this.here?.close(); this.people = [];
-    this.here = new Here(l, kept('me'), { list: l => { this.people = l; for (const q of l) pals(q.who); this.show(); this.count(); }, call: m => this.rung(m), knock: async m => { if (m.mark === await mark(own('mine')) && !this.link?.host) this.rung({ ...m, knock: 1 }); }, no: m => { if (this.to?.id === m.id) { this.hang(true); this.panel('busy'); } }, drop: m => { if (this.from?.id === m.id) this.unrung(); } }); this.here.key = key; this.here.busy = this.on; this.count(); this.look();
+    const l = [LOBBY], me = kept('me') || 'guest', key = l.join(' '); if (this.here?.key === key && this.here.who === me) return; this.here?.close(); this.people = [];
+    this.here = new Here(l, me, { list: l => { this.people = l; for (const q of l) pals(q.who); this.show(); }, up: () => this.title(), call: m => this.rung(m), knock: async m => { if (m.mark === await mark(own('mine')) && !this.link?.host) this.rung({ ...m, knock: 1 }); }, no: m => { if (this.to?.id === m.id) { this.hang(true); this.panel('busy'); } }, drop: m => { if (this.from?.id === m.id) this.unrung(); } }); this.here.key = key; this.here.busy = this.on; this.title(); this.look();
   }
-  count() { const n = this.people.filter(q => !q.busy); $('#onb small').textContent = !n.length ? '' : n.length > 1 ? n.length + ' ARE ON' : called(n[0].who) + ' IS ON'; }
   /* ---- calling somebody from the list: a room for the two of them, and its code on their screen ---- */
   call(q) {
     this.g.wake(); this.link?.close(); this.to = q; this.them = q.who; const c = code(), at = Date.now(); this.link = this.line(); this.link.open(c); this.panel('ringing');
@@ -105,18 +113,18 @@ export class Online {
   async act(a, b) {
     if (a === 'whatsapp') globalThis.open('https://wa.me/?text=' + encodeURIComponent(`Fight me on ${GAME.name}: ${this.url}`), '_blank', 'noopener'); else if (a === 'share') try { await navigator.share({ text: `Fight me on ${GAME.name}`, url: this.url }); } catch { /* changed his mind */ }
     else if (a === 'copy') try { await navigator.clipboard.writeText(this.url); b.textContent = 'COPIED'; } catch { const L = el('div', 'link', this.url.replace('&', '&amp;')); $('#mates').replaceChildren(L); getSelection().selectAllChildren(L); b.textContent = 'HOLD THE LINK TO COPY'; }
-    else if (a === 'open') { if (!kept('me')) { this.panel('me'); return; } this.hang(); crew(); this.hall(); this.link?.close(); this.code = null; this.link = this.line(); this.link.open(tab('room') || own('mine')); tab('room', ''); tab('open', '1'); this.here?.say('who'); this.look(); }
+    else if (a === 'open') { if (!kept('me')) { this.panel('me'); return; } this.hang(); this.hall(); this.link?.close(); this.code = null; this.link = this.line(); this.link.open(tab('room') || own('mine')); tab('room', ''); tab('open', '1'); this.here?.say('who'); this.look(); }
     else if (a === 'calls' || a === 'silence') { b.disabled = true; await this.calls(a === 'calls'); b.disabled = false; } else if (a === 'how') { this.quit(); $('#getapp')?.click(); }
     else if (a === 'join') { this.g.wake(); this.link?.close(); this.link = this.line(); this.link.join(this.code); this.knock(); }
     else if (a === 'take') { const m = this.from; clearTimeout(this.fade); this.from = null; this.g.wake(); if (!m) { this.panel(null); return; } if (m.knock) this.act('open'); else { this.code = m.code; this.act('join'); } }
-    else if (a === 'no') { const m = this.from; if (m) { this.no = m.knock ? m.id : m.code; this.here.say('no', { to: m.id }); } this.unrung(); } else if (a === 'hang') { this.hang(); this.act('open'); }
+    else if (a === 'no') { const m = this.from; if (m) { this.no = m.knock ? m.id : m.code; this.here.say('no', { to: m.id }); } this.unrung(); } else if (a === 'hang') this.quit();
     else if (a === 'retry') this.act(this.code ? 'join' : 'open'); else if (a === 'out') this.quit(); else if (a === 'shut') this.panel(null); else if (a === 'reload') location.reload(); else if (a === 'paste') this.panel('paste'); else if (a === 'pasted') { if (!this.link1($('#mates input').value)) this.line1('That isn\'t a link to a fight. Copy the whole message and paste it again.'); }
   }
   /* he has followed a link. Whoever sent it may be in the game without having the room open, so it comes up on their screen too */
   async knock() { const l = this.link, m = await mark(this.code); for (let i = 0; i < 20 && l === this.link && !this.on && !l.reply; i++) { this.here?.say('knock', { mark: m }); await new Promise(r => setTimeout(r, 3000)); } }
   line() { const l = new Link({ state: s => { if (l === this.link) this.panel(s); }, open: () => l === this.link && this.met(), lost: () => l === this.link && this.lost(), say: m => l === this.link && this.take(m), quick: p => l === this.link && this.s?.take(p, l.ms / 33.3) }); return l; }
   /* ---- together, and apart ---- */
-  met() { this.on = this.was = true; tab('back', (this.host ? 'h' : 'g') + this.link.code); clearInterval(this.bell); this.to = this.from = null; this.reset(); this.top = 0; this.word = ''; this.panel(null); this.here?.set(true); this.g.enter(); this.send({ m: 'hello', v: BUILD, who: this.g.opt.who, me: kept('me'), crew: crews() }); }
+  met() { this.on = this.was = true; tab('back', (this.host ? 'h' : 'g') + this.link.code); clearInterval(this.bell); this.to = this.from = null; this.reset(); this.top = 0; this.word = ''; this.panel(null); this.here?.set(true); this.g.enter(); this.send({ m: 'hello', v: BUILD, who: this.g.opt.who, me: kept('me') }); }
   lost() { this.on = false; this.here?.set(false); this.reset(); this.g.exit(); this.panel('lost'); }
   quit(told) {
     if (this.on && !told) this.send({ m: 'bye' }); this.hang(); const l = this.link, was = this.on; this.on = this.was = false; this.here?.set(false); this.link = null; tab('open', ''); tab('back', ''); setTimeout(() => l?.close(), 200); this.reset(); this.code = null; this.panel(null);
@@ -141,7 +149,7 @@ export class Online {
   back(told) { if (!told) this.send({ m: 'back' }); this.reset(); this.g.leave(); }
   take(m) {
     const { opt, lobby } = this.g;
-    if (m.m === 'hello') { if (m.v !== BUILD) { this.renew(); return; } this.theirs(m.who); if (Array.isArray(m.crew) && !this.host && !m.crew.some(c => crews().includes(c))) { crew(String(m.crew[0] || '')); this.hall(); } }
+    if (m.m === 'hello') { if (m.v !== BUILD) { this.renew(); return; } this.theirs(m.who); }
     else if (m.m === 'pick') this.theirs(m.who);
     else if (m.m === 'ready') { this.his = !!m.on; this.both(); }
     else if (m.m === 'start' && !this.host) { if (!NAMES[m.who] || !NAMES[m.foe] || m.who === m.foe) return; opt.foe = m.who; opt.who = m.foe; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.travel(m.place); this.fight(); }
@@ -161,7 +169,7 @@ export class Online {
   }
   /* how the line did, on the last screen */
   report() { return this.word || ''; }
-  /* kept, so it can still be read once the fight is over: FIGHT A FRIEND shows it */
+  /* kept, so it can still be read once the fight is over: INVITE A FRIEND shows it */
   noted() {
     const s = this.s?.stats, l = this.link; if (!s || !l || s.steps < 300) return; const ms = Math.round(l.ms); this.top = Math.max(this.top || 0, ms);
     this.word = `${l.way === 'relay' ? `By way of a server (${l.seen ? 'your two networks wouldn\'t join up' : 'your network blocks straight connections'})` : 'Straight to each other'}, ${ms} ms there and back, ${this.top} at worst, froze for ${(s.waits / 60).toFixed(1)} s`; kept('last', this.word);

@@ -6,6 +6,8 @@ export default {
   power: { name: 'UNHINGED', secs: 7, armour: 1, soft: 1.15, speed: 1.25, dmg: 1.08, colour: '#a97dff', pose: 'roar' },
   special: { name: 'NO OFF SWITCH', by: [['jab', { dmg: 2, rate: 1.3 }], ['hook', { dmg: 2, rate: 1.4 }], ['low', { dmg: 2, rate: 1.4 }], ['knee', { dmg: 2, rate: 1.4 }], ['cross', { dmg: 2, rate: 1.5 }], ['hook', { dmg: 2, rate: 1.5 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },
   code: 'HLLHL',
+  call: 'LRLRUD',
+  grabs: { f: ['GET OUT', 'cross'], u: ['CEILING', 'knee'], d: ['STAY THERE', 'low'] },
   combos: {
     'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'SCREW LOOSE' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'LOST THE PLOT' }], 'L dL': ['low'], 'L dL H': ['knee', { end: 'launch', name: 'OFF HIS HEAD' }],
     'fL L': ['hook'], 'fL L H': ['upper', { end: 'launch', name: 'NO CHILL' }], 'L L fH': ['lunge', { end: 'push', name: 'HEAD FIRST' }], 'dL H': ['upper', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'PERSONAL SPACE' }],

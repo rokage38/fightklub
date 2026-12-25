@@ -7,6 +7,8 @@ export default {
   /* he stops them, touches three places without any hurry, and then all of it arrives at once */
   special: { name: 'STRESS TEST', by: [['cross', { dmg: 1, hang: 1 }], ['jab', { dmg: 1, hang: 1, rate: .9 }], ['cross', { dmg: 1, hang: 1, rate: .9 }], ['jab', { dmg: 1, hang: 1, rate: .9, hold: 16 }], ['kick', { dmg: 23, end: 'floor' }]] },
   code: 'GLHLL',
+  call: 'LLDURU',
+  grabs: { f: ['MOVE', 'cross'], u: ['LIFT OFF', 'kick'], d: ['SIT DOWN', 'low'] },
   combos: {
 'L L L': ['cross'], 'L L L H': ['kick', { end: 'floor', name: 'LOAD BEARING' }], 'L H': ['kick', { end: 'push' }], 'fL L': ['jab', { rate: 1.1 }], 'fL L H': ['kick', { end: 'floor', name: 'FINAL DRAFT' }],
     'L fH': ['cross', { end: 'launch', big: 1, name: 'GROUND UP' }], 'L L fH': ['cross', { end: 'stun', big: 1, name: 'CUT THE POWER' }], 'dL L': ['jab'], 'dL L H': ['cross', { end: 'launch', big: 1, name: 'FOUNDATIONS' }]
