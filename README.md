@@ -109,7 +109,7 @@ Who can see each other: everybody. There is one room for the whole game, `LOBBY`
 
 The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
 
-An ending with `round` (see `scribz.js`) goes on playing that move until the next round.
+An ending with `calm` (see `scribz.js`) drifts back and forth through its last move until the next round, never twice the same way, so it doesn't look like a loop.
 
 Rules for `engine/sim.js`, or the two fights drift apart: no sines, cosines or powers without `even()`, no randomness, and everything a fighter carries has to be a plain value. After any change to it run `node tools/online.mjs`, and the same with Bun, which has Safari's kind of engine. The number on the last line must be the same in both. Both players have to be on the same build.
 

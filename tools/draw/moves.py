@@ -175,7 +175,7 @@ MOVES = {
   'light': dict(clip='e', list=[20, 24, 26, 28, 42, 44, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120], fps=24),      # smokes 1, hand on the fuse 6 to 9, fingers in his ears 12 to 19, smokes 21 on
  }},
  'scribz-fin': {'clips': {'d': dict(dir='scribzD', **SCRS), 'e': dict(dir='scribzE', **SCRS), 'l': dict(dir='scribzS', **{**SCR, 'x': 568})}, 'moves': {
-  'loll': dict(clip='l', list=two(0, 58), fps=24, loop=1),      # right round on one leg, over and over: 60 is 0 again
+  'loll': dict(clip='l', list=two(0, 58), fps=24, loop=1),      # right round on one leg, once: 60 is 0 again
   'sway': dict(clip='d', list=[4, 8, 12, 16, *two(20, 52), 56, 64, 72, 80], fps=24),      # leans back 6 to 8, ducks 10 to 14, right back 18, stops dead from 20
   'mad': dict(clip='d', list=[84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 97, 98, 99, 100, 102, 103, 104, 105, 107, 108, 109, 110, 111, 112, 114, 116, 118], fps=24),      # elbow 3, palm 7, elbow 12, elbow 17, palm 21
   'cup': dict(clip='e', list=[3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 38, 42, 44, 46], fps=24),      # drinks 5 to 9, flicks it away 11
