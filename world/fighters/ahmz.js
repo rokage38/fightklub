@@ -11,15 +11,15 @@ export default {
     'fL L': ['hook'], 'fL L H': ['upper', { end: 'launch', name: 'ELBOW ROOM' }], 'L L fH': ['teep', { end: 'push', name: 'MIND THE GAP' }], 'dL H': ['knee', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'CATCH THIS' }],
   },
   /* forward and kick: he throws the next of these. hand: where his hand is in each picture until he lets go. See engine/thrown.js */
-  throws: { things: ['chair', 'shoe', 'cone', 'pad', 'bin'], hand: [[.1, 1.3], [-.05, 1.6], [-.2, 1.7], [-.22, 1.66], [-.36, 1.58], [-.2, 1.66], [.75, 1.85]] },
+  throws: { things: ['chair', 'shoe', 'cone', 'pad', 'bin'], hand: [[.42, 1.3], [.12, 1.64], [-.17, 1.74], [-.3, 1.62], [-.32, 1.58], [-.36, 1.5], [.82, 1.76]] },
   /* the clinch: both hands behind the head, a knee, another knee, and away */
   toss: {
-    start: 14, end: 66, pace: [[14, .8], [22, .55], [36, .55], [44, .7], [54, 1]], ev: [[20, 'grab'], [29, 'kick'], [37.5, 'kick'], [51, 'swing'], [60, 'slam']], free: [54, 99],
-    keys: [[18, .84, 1.4, 'hang', 'collar', 0], [22, .7, 1.42, 'drag', 'neck', 0], [26, .56, 1.4, 'drag', 'neck', 4], [30, .5, 1.42, 'drag', 'neck', -8], [32, .5, 1.42, 'drag', 'neck', 0], [34, .6, 1.42, 'drag', 'neck', 6], [36, .56, 1.42, 'drag', 'neck', 6], [38, .48, 1.42, 'drag', 'neck', -8], [42, .5, 1.42, 'drag', 'neck', 0], [44, .7, 1.42, 'drag', 'neck', 0], [52, 1.1, 1.15, 'curl', 'waist', 0], [56, 1.6, 1.05, 'curl', 'waist', -20], [59, 1.9, .5, 'flat', 'waist', -20], [60, 2, .256, 'flat', 'waist', 0], [73, 2, .256, 'flat', 'waist', 0]],
-    over: [[22, 44, [[.3, 1.38, .6, 1.5, .1]]]],
-    pics: [14, 16, 18, 22, 24, 26, 30, 32, 34, 36, 38, 40, 42, 44, 52, 54, 56, 58, 60, 62, 64, 66, 68]
+    start: 6, end: 66, pace: [[6, 1], [14, .8], [42, 1], [52, 1]], ev: [[10, 'grab'], [20, 'kick'], [34, 'kick'], [50, 'swing'], [60, 'slam']], free: [52, 99],
+    keys: [[6, .78, 1.42, 'hang', 'collar', 0], [10, .56, 1.5, 'drag', 'neck', 0], [14, .5, 1.52, 'drag', 'neck', 4], [16, .6, 1.48, 'drag', 'neck', 6], [18, .55, 1.4, 'drag', 'neck', 0], [20, .5, 1.36, 'drag', 'neck', -8], [24, .54, 1.42, 'drag', 'neck', 0], [28, .54, 1.5, 'drag', 'neck', 6], [32, .56, 1.42, 'drag', 'neck', 0], [34, .5, 1.35, 'drag', 'neck', -8], [38, .52, 1.42, 'drag', 'neck', 0], [42, .56, 1.44, 'drag', 'neck', 0], [46, .6, 1.42, 'drag', 'neck', 0], [50, .72, 1.42, 'drag', 'neck', 0], [52, 1.1, 1.15, 'curl', 'waist', 0], [56, 1.6, 1.05, 'curl', 'waist', -20], [59, 1.9, .5, 'flat', 'waist', -20], [60, 2, .256, 'flat', 'waist', 0], [73, 2, .256, 'flat', 'waist', 0]],
+    over: [[10, 42, [[.22, 1.4, .55, 1.56, .1]]]],
+    pics: [6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 46, 50, 52, 54, 56, 58, 60, 62, 64, 66]
   },
-  kneel: 23,
+  kneel: 24,
   /* his arms turn into weapons, he takes his time, and one punch sends them through the sky and seven days. They come down where they left, next week. art/ahmz-fin: arms */
   ending: {
     name: 'NEXT WEEK', len: 640, art: 'ahmz-fin', pivot: .85, week: { from: 244, to: 420, at: .5 }, glow: [92, 236, 1.32, '#ff7a1e', 1.7],
