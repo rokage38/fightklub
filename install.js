@@ -37,20 +37,22 @@ if (build && 'serviceWorker' in navigator) (async () => {
 
 /* ---- on to the home screen ----
    On a phone this comes up by itself once, on the first visit, and stays behind a button on the title after that. Android hands over its own question, so there it is one press. An iPhone has none, so it gets the steps.
+   On a computer it comes up once as well, wherever the browser can do it: one press in Chrome and Edge, two steps in Safari on a Mac.
    Inside a chat app's own browser neither works, and the way on is out to Safari or Chrome first */
-const UA = navigator.userAgent, ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, ios = /iPhone|iPad|iPod/.test(UA) || ipad, android = /Android/.test(UA), phone = ios || android;
+const UA = navigator.userAgent, ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, ios = /iPhone|iPad|iPod/.test(UA) || ipad, android = /Android/.test(UA), phone = ios || android, dock = !phone && /Macintosh/.test(UA) && /Version\/(\d+)/.exec(UA)?.[1] >= 17 && !/Chrome|Firefox|Edg/.test(UA);
 const boxed = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|musical_ly|TikTok|BytedanceWebview|Twitter|Line\/|LinkedInApp|GSA\//.test(UA) || /; wv\)/.test(UA) || /iPhone|iPad|iPod/.test(UA) && !/Safari\//.test(UA), browser = ios ? 'Safari' : 'Chrome';
 const seen = { get: () => { try { return localStorage[KEEP]; } catch { } }, set: () => { try { localStorage[KEEP] = '1'; } catch { } } };
 const DOTS = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" role="img" aria-label="three dots"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></svg>', UPDOTS = DOTS.replace('<svg', '<svg style="transform:rotate(90deg)"');
 const SHARE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" role="img" aria-label="Share"><path d="M8 9H5v12h14V9h-3M12 15V2.5M7.5 6.5 12 2l4.5 4.5"/></svg>';
 let ask = null;
-const get = el('button', '', 'GET THE APP'); get.id = 'getapp'; get.hidden = !phone || inApp;
+const get = el('button', '', 'GET THE APP'); get.id = 'getapp'; get.hidden = !phone && !dock || inApp;
 const how = el('div', 'over'); how.id = 'how'; how.hidden = true; how.setAttribute('role', 'dialog'); how.setAttribute('aria-label', `Put ${GAME} on your phone`); body.append(get, how);
 const steps = () => boxed ? [`Tap ${ios ? DOTS : UPDOTS} or the menu at the edge of this screen`, `Tap <b>Open in ${browser}</b><small>It may say Open in browser.</small>`, `Then add it to your home screen from there`]
   : ios ? [`Tap Share ${SHARE}<small>Not showing? Tap ${DOTS} first.</small>`, 'Tap <b>Add to Home Screen</b><small>Scroll down to find it. Not there? Open this page in Safari.</small>', `Tap <b>Add</b>, then open ${GAME} from its icon`]
+  : dock ? [`Click Share ${SHARE} at the top of Safari`, 'Click <b>Add to Dock</b>', `Open ${GAME} from its icon`]
   : [`Tap ${UPDOTS} in your browser`, 'Tap <b>Add to Home screen</b><small>It may say Install app.</small>', `Open ${GAME} from its icon`];
 function fill() {
-  how.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="112" height="112"><div><h2>${boxed ? `OPEN IT IN ${browser.toUpperCase()}` : `PUT IT ON YOUR ${phone ? 'PHONE' : 'COMPUTER'}`}</h2><p>${boxed ? 'You are inside another app. Get out of it to play full screen.' : 'Full screen, faster to open, and no browser in the way.'}</p></div></div>${ask ? '' : `<ol>${steps().map(s => `<li><div>${s}</div></li>`).join('')}</ol>`}<div class="row">${ask ? '<button class="go1" data-do="add">ADD THE GAME</button>' : boxed ? '<button class="go1" data-do="copy">COPY THE LINK</button>' : ''}<button class="opt" data-do="shut">${ask || boxed ? 'Play here instead' : 'Close and play here'}</button></div>`;
+  how.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="112" height="112"><div><h2>${boxed ? `OPEN IT IN ${browser.toUpperCase()}` : `PUT IT ON YOUR ${phone ? 'PHONE' : dock ? 'MAC' : 'COMPUTER'}`}</h2><p>${boxed ? 'You are inside another app. Get out of it to play full screen.' : 'Full screen, faster to open, and no browser in the way.'}</p></div></div>${ask ? '' : `<ol>${steps().map(s => `<li><div>${s}</div></li>`).join('')}</ol>`}<div class="row">${ask ? '<button class="go1" data-do="add">ADD THE GAME</button>' : boxed ? '<button class="go1" data-do="copy">COPY THE LINK</button>' : ''}<button class="opt" data-do="shut">${ask || boxed ? 'Play here instead' : 'Close and play here'}</button></div>`;
 }
 function open() { fill(); how.hidden = false; seen.set(); how.querySelector('.row button').focus({ preventScroll: true }); }
 const shut = () => { how.hidden = true; };
@@ -59,8 +61,9 @@ how.onclick = async e => {
   const b = e.target.closest('button'); if (!b) return; if (b.dataset.do === 'add') add(); else if (b.dataset.do === 'shut') shut();
   else { try { await navigator.clipboard.writeText(location.origin + location.pathname); b.textContent = 'COPIED'; } catch { b.outerHTML = `<b class="link">${location.host}</b>`; } }
 };
-get.onclick = () => ask && !phone ? add() : open();
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; get.hidden = inApp; if (!how.hidden) fill(); }); addEventListener('appinstalled', () => { ask = null; get.hidden = true; shut(); });
+get.onclick = open;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; get.hidden = inApp; if (!how.hidden) fill(); else if (!phone) first(); }); addEventListener('appinstalled', () => { ask = null; get.hidden = true; shut(); });
 /* the title starts the game on any key: not while this is up */
 addEventListener('keydown', e => { if (how.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') shut(); }, true);
-if (phone && !inApp && !seen.get()) (async () => { while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (at() === 'title') open(); })();
+async function first() { if (inApp || seen.get()) return; while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (at() === 'title' && how.hidden) open(); }
+if (phone || dock) first();

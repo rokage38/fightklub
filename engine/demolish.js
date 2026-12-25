@@ -41,6 +41,10 @@ export class Demolish {
       const l = []; for (let x = -3.6; x < 3.6; x += .22) l.push(x, -SLAB / 2, .01, x + .3, SLAB / 2, .01); l.push(-3.6, SLAB / 2, .01, 3.6, SLAB / 2, .01, -3.6, -SLAB / 2, .01, 3.6, -SLAB / 2, .01); b.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(l, 3)), new THREE.LineBasicMaterial({ color: '#6f98d8', fog: false })));
       const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 9).scale(1.05, .5, 1), new THREE.MeshBasicMaterial({ color: '#050914', fog: false })); hole.position.set(0, y - HIGH - SLAB / 2, -1.17); hole.visible = false; this.shaft.add(m, b, hole); return { t, hole }; });
     this.back = new THREE.Color(NAVY);
+    /* what is left where somebody went through the floor */
+    const jag = (n, r, w) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, q = r * (1 - w * rnd()); p.push(new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q * .62)); } return new THREE.ShapeGeometry(new THREE.Shape(p)); }, flat = (g, c, o, y) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, fog: false, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; return m; };
+    const h = this.hollow = new THREE.Group(), cr = []; h.add(flat(jag(26, 1.12, .5), '#1a1513', .55, .014), flat(jag(17, .82, .22), '#060507', 1, .018)); for (let i = 0; i < 13; i++) { let a = i / 13 * 6.283 + rnd() * .3, r = .7; for (let j = 0; j < 3; j++) { const b = a + (rnd() - .5) * .4, s = r + .2 + rnd() * .25; cr.push(Math.cos(a) * r, .02, Math.sin(a) * r * .62, Math.cos(b) * s, .02, Math.sin(b) * s * .62); a = b; r = s; } }
+    h.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(cr, 3)), new THREE.LineBasicMaterial({ color: '#0b090a', fog: false }))); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + rnd() * .4, m = new THREE.Mesh(new THREE.TetrahedronGeometry(.05 + rnd() * .09), new THREE.MeshStandardMaterial({ color: '#6b6460', roughness: 1 })); m.position.set(Math.cos(a) * (.8 + rnd() * .35), .04, Math.sin(a) * (.5 + rnd() * .2)); m.rotation.set(rnd() * 6, rnd() * 6, 0); h.add(m); } h.visible = false; scene.add(h);
   }
   /* everything sent to the graphics card before the match, not in the middle of it */
   warm(gl) { return Promise.all(this.pics.map(({ t }) => new Promise(r => { let n = 0; (function w() { if (t.image?.complete || n++ > 80) { if (t.image?.complete) gl.initTexture(t); r(); } else setTimeout(w, 50); })(); }))); }
@@ -58,5 +62,7 @@ export class Demolish {
     this.rings.forEach((m, i) => { const q = ring - i * .16; m.visible = q > 0 && q < 1; if (m.visible) { m.position.set(rx, ry, z + .2); m.scale.setScalar(.1 + q ** .7 * 1.7); m.material.opacity = 1 - q; } });
     this.shaft.position.set(x, 0, z); this.pics.forEach((p, i) => { p.hole.visible = fall && down <= FLOORS[i] + .3; });
   }
+  /* x: where the hole is, nothing to take it away */
+  pit(x) { this.hollow.visible = x !== null; if (x !== null) this.hollow.position.set(x, 0, this.z); }
   off() { this.g.visible = this.on = false; }
 }

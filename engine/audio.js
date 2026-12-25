@@ -1,14 +1,18 @@
 /* Plays the recorded sounds in snd/, from the right place in the arena, with a room around them. The music is in world/world.js. */
 import { LIST, SR, make } from './foley.js';
 import { MUSIC as TUNES } from '../world/world.js';
+import { of } from './cast.js';
 /* the recorded sounds: snd/<name><take>.mp3, and how many takes of each */
 const CLIPS = { beat: 1, bed: 1, bell: 1, bigswing: 3, block: 4, boom: 2, chain: 2, cheer: 3, clang: 1, clatter: 2, draw: 1, drone: 1, grab: 3, heavy: 6, hey: 4, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, parry: 2, plate: 3, rail: 2, scratch: 2, slam: 4, step: 6, swing: 4, thud: 4, ui: 1 };
+/* what somebody says, and when: voice in world/fighters, { start, power, grab, special, end }, each a list of files in snd/ */
+const LINES = of('voice'), said = {}, talk = new Set(Object.values(LINES).filter(Boolean).flatMap(v => Object.values(v).flat())); let quiet = 0;
 let dead = false, ac, sfx, room, tune, dip, crowd, on = true, main; const raw = {}, clip = {}, bank = {}, lastTake = {}, lastAt = {}; let crowdAt = -9;
 const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });   // timers crawl in a background tab, this does not
 /* loads the recorded sounds and builds the echo while the game loads. A sound that will not load stays silent. */
 export async function prepare() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, jobs = [], dec = C && new C(1, 1, 48000); if (!dec) { dead = true; return; }
   for (const [k, n] of Object.entries(CLIPS)) { clip[k] = []; for (let i = 0; i < n; i++) jobs.push(async () => { try { const r = await fetch(new URL(`../snd/${k}${i}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); const d = await r.arrayBuffer(), b = await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); }); clip[k].push(k === 'bed' ? loop(dec, b) : tight(dec, b)); if (k === 'bed') murmur(); } catch (e) { console.warn('No sound', k, i, e); } }); }
+  for (const k of talk) jobs.push(async () => { try { const r = await fetch(new URL(`../snd/${k}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); const d = await r.arrayBuffer(); said[k] = tight(dec, await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); })); } catch (e) { console.warn('No voice', k, e); } });
   const all = Promise.all(Array.from({ length: 8 }, async () => { while (jobs.length) await jobs.shift()(); }));
   let t = performance.now(); for (const [k, n] of Object.entries(LIST)) { raw[k] = []; for (let i = 0; i < n; i++) { raw[k].push(make(k, i)); if (performance.now() - t > 40) { await breathe(); t = performance.now(); } } }
   await Promise.race([all, new Promise(ok => setTimeout(ok, 2500))]);   // on a slow line the rest arrive behind the menu, punches first
@@ -62,6 +66,12 @@ export function play(k, p = 1, x = 0, wait = 0) {
   const s = ac.createBufferSource(), v = gain(g * p); s.buffer = bank[k][i]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wob; let end = v;
   if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = Math.max(-.6, Math.min(.6, (x || 0) / 6)); v.connect(end); } s.connect(v); end.connect(sfx); if (wet) { const w = gain(wet, room); end.connect(w); } s.start(t);
   if (BIG[k]) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[k], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
+}
+/* one of his lines, unless somebody is still talking. The music steps back while he says it */
+export const speaks = (id, when) => LINES[id]?.[when]?.length || 0;
+export function voice(id, when, x = 0) {
+  const L = LINES[id]?.[when]; if (!ac || !on || !L) return; const t = ac.currentTime, turn = L.turn = ((L.turn ?? -1) + 1) % L.length, b = said[L[turn]]; if (!b || t < quiet) return; quiet = t + b.duration;
+  const s = ac.createBufferSource(), v = gain(1.15, sfx), w = gain(.12, room); s.buffer = b; s.connect(v); v.connect(w); s.start(t); dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(.5, t, .03); dip.gain.setTargetAtTime(1, t + b.duration, .2);
 }
 /* for tests: listen to what is really coming out */
 export const tap = () => { const a = ac.createAnalyser(); a.fftSize = 2048; main.connect(a); return [a, ac]; };
