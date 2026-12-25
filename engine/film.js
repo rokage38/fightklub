@@ -106,10 +106,10 @@ export class Film {
     const t = this.t, on = t >= C.from && t < C.to, n = ks => between(ks, t).slice(1); this.k.cannon.set(on ? { van: n(C.van), door: n(C.door)[0], gun: t >= C.gun[0][0] ? n(C.gun) : null, fuse: t >= C.lit && t < C.fire ? (t - C.lit) / (C.fire - C.lit) : -1, shot: t - C.fire, ball: t >= C.ball[0][0] && t < C.ball[C.ball.length - 1][0] ? n(C.ball) : null } : null, this.at(0), this.d, this.k.Z, this.beat);
     if (t >= C.char) this.k.cards[this.v.i].mat.userData.shade.value.set(.012, .011, .014, .8);
   }
-  /* things in the film. ball: { keys: [[frame, forward, up]], to } rolls as it goes. smoke: a cigarette in the winner's mouth from a frame on, flame: how long the lighter is held to it, at: { move: [[forward, up], by picture] } */
+  /* things in the film. ball: { keys: [[frame, forward, up]], to } rolls as it goes. smoke: a cigarette in the winner's mouth from a frame on, flame: how long the lighter is held to it, at: { move: [[forward, up], by picture] }, drawn: he already holds one in his pictures, so only its smoke is added */
   props({ ball, smoke }, out) {
     const P = this.k.props, t = this.t; if (ball) { const on = t < ball.to, q = between(ball.keys, t); P.ball(on, this.at(q[1]), q[2], this.k.Z - .14, -this.d * q[1] / .11); }
-    if (smoke) { const p = this.pic, l = smoke.at[this.mv], on = t >= smoke.from && l, m = on && l[Math.min(l.length - 1, p)]; P.smoke(!!m, m ? this.at(m[0]) + out[0][0] - this.at(0) : 0, m ? m[1] + out[0][1] : 0, this.k.Z + .06, this.d, this.beat, t < smoke.from + smoke.flame, t > smoke.from + smoke.flame * .6); }
+    if (smoke) { const p = this.pic, l = smoke.at[this.mv], on = t >= smoke.from && l, m = on && l[Math.min(l.length - 1, p)]; P.smoke(!!m, m ? this.at(m[0]) + out[0][0] - this.at(0) : 0, m ? m[1] + out[0][1] : 0, this.k.Z + .06, this.d, this.beat, t < smoke.from + smoke.flame, t > smoke.from + smoke.flame * .6, !!smoke.drawn); }
   }
   /* the loser where the winner's hands are, the way a throw does it. grip: [{ from, to, keys, over }], numbers as in grip.js, keys by the pictures of the move he is in. Without keys it is his own throw */
   held(H, cam) {
