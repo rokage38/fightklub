@@ -12,6 +12,8 @@ import { Card, Front, Still, loadArt, drop, unpack, GPU } from './sprite.js';
 import { sitting } from './chains.js';
 import { named } from './combos.js';
 import { Rails } from './rails.js';
+import { Thrown } from './thrown.js';
+import { Week } from './week.js';
 import { CAST, Lobby } from './lobby.js';
 import { GAME, PLACES, START } from '../world/world.js';
 import { of } from './cast.js';
@@ -48,7 +50,7 @@ const finArt = i => art[(FIN[sim.f[i].id + '>' + sim.f[1 - i].id] || FIN[sim.f[i
 const ready = (w, v) => { const F = FIN[w + '>' + v] || FIN[w]; return (!F.art || !!art[F.art]) && (!F.pair || !!art[F.pair.id]); };
 await tick(); const crowd = buildCrowd(scene); crowd.go(opt.place); await Promise.all([snd.prepare(), Promise.race([crowd.ready, new Promise(r => setTimeout(r, 6000))])]); const fx = new FX(scene, cam);
 const shared = new Set(scene.children), scenery = () => scene.children.filter(o => shared.has(o) || o.userData.arena);      // the arena, its lights and its people: what goes when it is taken apart
-const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z);
+const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), THROWS = of('throws');
 const stills = {}, still = id => { const A = art[id]; if (!A?.big) return null; const S = stills[id] ||= new Still(scene, A); S.m.material.color.set(here().tint); return S; };
 /* light behind a man, for a full meter being spent, and for shoes on fire */
 const aura = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffffffc0'); r.addColorStop(.45, '#ffffff50'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 1; scene.add(m); return m; });
@@ -66,17 +68,17 @@ const Q0 = new URLSearchParams(location.search), CHAINS = Q0.has('chains') || 'c
 function fresh() {
   film?.stop(cam); film = null; body.classList.remove('film', 'coding'); sim = new Sim(art, (Math.random() * 1e9) | 0, sides()); sim.free = CHAINS ? 1 : 0; sim.wait = w => { const A = finArt(w.i); if (A) unpack(A); return A && !A.tex; }; for (const i of [0, 1]) { const A = finArt(i); if (A) drop(A); } both.forget(); cards.forEach(c => c.forget()); aura.forEach(m => { m.visible = false; }); green.fill(0);
   sim.f.forEach((f, i) => { f.pw = match.pw[i]; still(f.id); $(i ? '.b .nm' : '.a .nm').textContent = NAMES[f.id]; $(i ? '.b .pips' : '.a .pips').innerHTML = [0, 1].map(k => `<s${k < match.wins[i] ? ' class="y"' : ''}></s>`).join(''); });      // the still pictures are fetched now, so the close-ups are there when the ending starts
-  brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); $('#ask').textContent = ''; for (const c of [...cards, both]) c.mat.color.set(here().tint);
+  brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); thrown.still(); $('#ask').textContent = ''; for (const c of [...cards, both]) c.mat.color.set(here().tint);
 }
 let busy = false; async function begin() {
   if (busy) return; busy = true; snd.start(); snd.play('grab'); const go = $('#fight'); go.disabled = true; go.textContent = 'LOADING'; body.classList.add('busy');
   try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)';
 }
 const tuneOf = () => here().music;
-function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
+function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); thrown.warm(sim.f.map(f => THROWS[f.id]?.things)); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
 /* the camera and the people who step out of its way start where they should be */
 function settle() { C.d = 0; for (let i = 0; i < 40; i++) { camera(3); crowd.update(time, .3, cam, aim); } }
-function leave(at = 'pick') { state = at; film?.stop(cam); film = null; sim = null; body.classList.remove('film', 'play', 'coding'); $('#hud').classList.remove('on'); $('#won').hidden = $('#pause').hidden = true; clearTimeout(sayT); $('#big').className = ''; both.at(0, 0, 0, false); cards.forEach(c => c.at(0, 0, 0, false)); aura.forEach(m => { m.visible = false; }); code = null; night.visible = false; for (const k in stills) stills[k].m.visible = false; snd.duck(1); snd.score('menu'); lobby.show(at); C.d = 0; }
+function leave(at = 'pick') { state = at; film?.stop(cam); film = null; sim = null; thrown.still(); body.classList.remove('film', 'play', 'coding'); $('#hud').classList.remove('on'); $('#won').hidden = $('#pause').hidden = true; clearTimeout(sayT); $('#big').className = ''; both.at(0, 0, 0, false); cards.forEach(c => c.at(0, 0, 0, false)); aura.forEach(m => { m.visible = false; }); code = null; night.visible = false; for (const k in stills) stills[k].m.visible = false; snd.duck(1); snd.score('menu'); lobby.show(at); C.d = 0; }
 function pause(on = state === 'play') { if (on ? state !== 'play' : state !== 'pause') return; state = on ? 'pause' : 'play'; $('#pause').hidden = !on; body.classList.toggle('play', !on); if (on) { moveList(); $('#res').focus(); } for (const k in held) held[k] = 0; snd.play('ui'); }
 let sayT; function say(t, ms = 900, cls = '') { const b = $('#big'); b.textContent = t; b.className = ''; void b.offsetWidth; b.className = 'go ' + cls; clearTimeout(sayT); if (ms) sayT = setTimeout(() => { b.className = ''; }, ms); }
 
@@ -111,10 +113,10 @@ function hear(e) {
   else if (e.k === 'land') { snd.play('step', 3, x); fx.floor(x, Z, .8); }
   else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power'); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
   else if (e.k === 'swing') snd.play(e.h ? 'bigswing' : 'swing', 1, x);
-  else if (e.k === 'hit') { snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
+  else if (e.k === 'hit') { swung(e.i, e.h); if (art[sim.f[e.by].id].moves[e.mv]?.throws) { thrown.bounce(e.by); snd.play('clatter', .9, x, .03); } snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
   else if (e.k === 'rewind') { inkT[e.i] = 40; snd.play('parry', .6, x); snd.play('swing', .5, x, .1); shake = .03; }
   else if (e.k === 'combo') { count(e); if (CHAINS) lies(e.i); if (e.name) { snd.play('ooh', 1, x); crowdUp = 1; } }
-  else if (e.k === 'block') { snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
+  else if (e.k === 'block') { if (sim.m(sim.f[1 - e.i])?.throws) { thrown.bounce(1 - e.i); snd.play('clatter', .7, x, .03); } snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
   else if (e.k === 'parry') { snd.play('parry', 1.1, x); fx.burst('parry', x, e.y, z, 1.2, 0); shake = .03; zoom = 1; note(e.i, 'PARRY'); }
   else if (e.k === 'steal') { snd.play('parry', 1.2, x); snd.play('boom', .6, x); snd.play('ooh', 1, x, .1); fx.burst('parry', x, e.y, z, 1.8, 0); inkT[1 - e.i] = 26; shake = .06; zoom = 1.4; crowdUp = 1; note(1 - e.i, ''); say('STOLEN', 750, 'low lime'); reading(e.i, ''); slow = .45; slowT = 24; }
   else if (e.k === 'slip') { snd.play('swing', .8, x); fx.floor(x, Z, .7); note(e.i, 'SLIPPED OUT'); }
@@ -163,7 +165,7 @@ function rematch() { match = { wins: [0, 0], n: 1, pw: [0, 0] }; snd.play('ui');
 /* the ending: the screen goes wide and the film takes the camera */
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('coding'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
-  film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
 }
 /* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
 const back = [0, 0];      // how far he still has to turn back to face the other man
@@ -177,12 +179,16 @@ let crowdUp = 0;
 const glide = (a, b) => b === undefined || Math.abs(a - b) > .6 ? a : b + (a - b) * cl(acc, 0, 1);
 /* over backwards, tucked up: his crouching picture turned round its own middle */
 const tumble = (c, f, A, x, ry) => { const q = cl((f.since + acc) / ROLL, 0, 1), a = q * Math.PI * 2, h = c.box.top * .5, flip = (A.side || 1) !== f.d, s = f.d > 0 ? 1 : -1; c.at(x + s * Math.sin(a) * h, Z, ry, true, 0, flip, Math.max(0, h - h * Math.cos(a) - Math.max(0, h - c.box.w / 2) * Math.abs(Math.sin(a))), flip ? -s * a : s * a); };
+/* a man kept up in the air is swung round a little by every blow, one way and then the other, about his own middle */
+const swing = [0, 1].map(() => ({ a: 0, v: 0, s: 1 })), swung = (i, big) => { const q = swing[i]; q.s = -q.s; q.v += q.s * (big ? .075 : .05); };
+function rock(f, dt) { const q = swing[f.i]; if (f.mv !== 'down' || !f.air) { q.v = 0; q.a *= Math.pow(.7, dt); if (Math.abs(q.a) < .01) q.a = 0; return q.a; } if (sim.stop > 0) dt *= .35; q.a = cl(q.a + q.v * dt, -.5, .5); q.v = (q.v - q.a * .012 * dt) * Math.pow(.93, dt); return q.a * cl(f.up / .35, 0, 1); }
 function draw(dt) {
   const P = sim.toss, ry = Math.atan2(cam.position.x - C.x, cam.position.z - Z) * .6, sh = sim.stop > 0;
   both.at(0, 0, 0, false);
   for (const f of sim.f) {
     const A = art[f.id], m = sim.m(f), n = through(f, A, m) ?? m.f[sim.pic(f)], c = cards[f.i], hurt = f.mv === 'hit' || f.mv === 'down'; let from, faint = 0; if (f.was && f.since < 4 && !A.moves[f.mv]?.hit && !/hit|down|jolt|daze/.test(f.mv)) { const w = A.moves[f.was[0]] || A.moves.idle; from = w.f[Math.min(w.f.length - 1, f.was[1])]; faint = [.6, .5, .3, .15][f.since] ?? 0; }
-    c.tone(green[f.i] = cl(green[f.i] + (f.pow > 0 ? dt : -dt) / 24, 0, 1), POWERS[f.id]); c.show(A, n, from, faint); const top = sim.att(f), fx0 = glide(f.x, f.x0), up = glide(f.up, f.up0) > 0 ? glide(f.up, f.up0) : m.sink ? -m.sink[sim.pic(f)] : 0; c.m.renderOrder = top ? 3 : 2; c.at(fx0, Z + (top ? .03 : 0), ry, true, sh && hurt ? Math.sin(time * 2.6) * .016 : 0, (A.side || 1) !== (f.pose === 'turn' ? -f.d : f.d), up); if (f.pose === 'turn') back[f.i] = 1; else if (back[f.i] > 0 && f.mv !== 'down') { back[f.i] = f.mv === 'hit' || top ? 0 : back[f.i] - dt / 5; const q = 1 - 2 * cl(back[f.i], 0, 1); c.m.scale.x *= (q < 0 ? -1 : 1) * Math.max(.45, Math.abs(q)); } else back[f.i] = 0; if (f.mv === 'roll') tumble(c, f, A, fx0, ry);
+    c.tone(green[f.i] = cl(green[f.i] + (f.pow > 0 ? dt : -dt) / 24, 0, 1), POWERS[f.id]); c.show(A, n, from, faint); const top = sim.att(f), fx0 = glide(f.x, f.x0), up = glide(f.up, f.up0) > 0 ? glide(f.up, f.up0) : m.sink ? -m.sink[sim.pic(f)] : 0; c.m.renderOrder = top ? 3 : 2; c.at(fx0, Z + (top ? .03 : 0), ry, true, sh && hurt ? Math.sin(time * 2.6) * .016 : 0, (A.side || 1) !== (f.pose === 'turn' ? -f.d : f.d), up); if (f.pose === 'turn') back[f.i] = 1; else if (back[f.i] > 0 && f.mv !== 'down') { back[f.i] = f.mv === 'hit' || top ? 0 : back[f.i] - dt / 5; const q = 1 - 2 * cl(back[f.i], 0, 1); c.m.scale.x *= (q < 0 ? -1 : 1) * Math.max(.45, Math.abs(q)); } else back[f.i] = 0; if (f.mv === 'roll') tumble(c, f, A, fx0, ry); else { const a = rock(f, dt); if (a) { c.m.rotation.z += a; const h = (c.box?.up || 0) + .6; c.m.position.x += Math.sin(a) * h; c.m.position.y += h - h * Math.cos(a); } }
+    { const T = THROWS[f.id], g = sim.foe(f); if (T) thrown.hold(f.i, T, m.throws ? m : null, f.p + (sh ? 0 : acc * .5), fx0, f.d, [g.x - f.d * .12, (sim.art[g.id].tall || 1.8) * .84 + g.up], dt); }
     c.mat.userData.ink.value = cl((inkT[f.i] = Math.max(0, inkT[f.i] - dt)) / 18, 0, 1); const W = POWERS[f.id]; glow(f.i, f.x, .95 + f.up, f.pow || f.sp ? W.colour : null, 1.5);
   }
   { const on = sim.f.some(f => f.sp), o = night.material; o.opacity += ((on ? .74 : 0) - o.opacity) * (1 - Math.pow(on ? .78 : .86, dt)); night.visible = o.opacity > .01; if (night.visible) { night.quaternion.copy(cam.quaternion); night.position.set(cam.position.x, cam.position.y, Z - .5); } if (on) zoom = Math.max(zoom, 1.3); }
@@ -226,7 +232,7 @@ export function frame(ms) {
   while (acc >= .999 && n++ < 6) { acc -= 1; if (!sim) continue; if (state === 'play') { for (const f of sim.f) { f.x0 = f.x; f.up0 = f.up; sim.fin[f.i] = ready(f.id, sim.foe(f).id); } sim.step(hands()); } for (const e of sim.ev) hear(e); sim.ev = []; guessing(); const P = sim?.toss; if (P && slow === 1 && !P.slowed && P.t > slamAt(P) - 3) { P.slowed = 1; slow = .42; slowT = 26; } } if (acc > 1) acc = 0; acc = Math.max(0, acc);
   crowdUp *= Math.pow(.985, dt); let fr = Math.max(.4, slow);
   if (film) { const was = film.done; fr = film.step(dt); if (film.done && !was) { film.end = film.beat; scored(); } if (film.camera(cam, dt, tall)) for (let i = 0; i < 12; i++) crowd.update(time, .6, cam, aim); aim.set(film.at(1), 1, Z); film.draw(cam); crowdUp = Math.max(crowdUp, .5); } else { camera(dt); if (sim) draw(dt); }
-  rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim) hud(); else lobby.pad(); ease(raw); show();
+  thrown.update(dt * fr * (sim?.stop > 0 ? 0 : slow)); rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim) hud(); else lobby.pad(); ease(raw); show();
 }
 /* with the arena taken apart there is only what is left of it to draw */
 function show() {
