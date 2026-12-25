@@ -1,6 +1,6 @@
-# The Circle
+# Fight Klub
 
-A fighting game about a circle of friends, played in the browser. **The Circle is a working name.** It lives in one place: `name` at the top of `world/world.js` (and the `<title>` in `index.html` and `app/app.webmanifest`).
+A fighting game about a circle of friends, played in the browser. The name lives in one place: `name` at the top of `world/world.js` (and the `<title>` in `index.html` and `app/app.webmanifest`).
 
 - `world/` is what makes it this game: the name, the fighters, the arenas. Start with `world/world.js`.
 - `engine/` is the fight itself: rules, camera, drawing, sound, menus. It names nobody.
