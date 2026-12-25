@@ -11,8 +11,8 @@ const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1
 /* loads the recorded sounds and builds the echo while the game loads. A sound that will not load stays silent. */
 export async function prepare() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, jobs = [], dec = C && new C(1, 1, 48000); if (!dec) { dead = true; return; }
-  for (const [k, n] of Object.entries(CLIPS)) { clip[k] = []; for (let i = 0; i < n; i++) jobs.push(async () => { try { const r = await fetch(new URL(`../snd/${k}${i}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); const d = await r.arrayBuffer(), b = await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); }); clip[k].push(k === 'bed' ? loop(dec, b) : tight(dec, b)); if (k === 'bed') murmur(); } catch (e) { console.warn('No sound', k, i, e); } }); }
-  for (const k of talk) jobs.push(async () => { try { const r = await fetch(new URL(`../snd/${k}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); const d = await r.arrayBuffer(); said[k] = tight(dec, await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); })); } catch (e) { console.warn('No voice', k, e); } });
+  for (const [k, n] of Object.entries(CLIPS)) { clip[k] = []; for (let i = 0; i < n; i++) jobs.push(async () => { try { const d = await get(k + i), b = await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); }); clip[k].push(k === 'bed' ? loop(dec, b) : tight(dec, b)); if (k === 'bed') murmur(); } catch (e) { console.warn('No sound', k, i, e); } }); }
+  for (const k of talk) jobs.push(async () => { try { const d = await get(k); said[k] = tight(dec, await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); p?.then?.(ok, no); })); } catch (e) { console.warn('No voice', k, e); } });
   const all = Promise.all(Array.from({ length: 8 }, async () => { while (jobs.length) await jobs.shift()(); }));
   let t = performance.now(); for (const [k, n] of Object.entries(LIST)) { raw[k] = []; for (let i = 0; i < n; i++) { raw[k].push(make(k, i)); if (performance.now() - t > 40) { await breathe(); t = performance.now(); } } }
   await Promise.race([all, new Promise(ok => setTimeout(ok, 2500))]);   // on a slow line the rest arrive behind the menu, punches first
@@ -20,7 +20,7 @@ export async function prepare() {
 /* the music. from and to: the loop inside the file, in seconds. The file runs on a little at both ends, so it is never trimmed. first: where it comes in the first time, if that is not the top */
 const song = {}; let want = null, now = null;
 /* fetch a tune before it is needed, so it is there for the bell */
-export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; return fetch(new URL(`../snd/${TUNES[name].file}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
+export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; return get(TUNES[name].file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
 /* which tune should be on: a name from TUNES, or anything else for none. It fades over, and starts from the top each time */
 export function score(name) {
   want = TUNES[name] ? name : null; if (!ac || now?.name === want) return; if (now) { now.v.gain.setTargetAtTime(0, ac.currentTime, .22); now.s.stop(ac.currentTime + 1.6); now = null; } if (!want) return;
@@ -37,7 +37,12 @@ function tight(ac, b) { const x = b.getChannelData(0); let s = 0; while (s < x.l
 function loop(ac, b) { const x = b.getChannelData(0), r = b.sampleRate, s = r * .1 | 0, f = r * 1.2 | 0, n = x.length - s * 2 - f, o = ac.createBuffer(1, n, r), y = o.getChannelData(0); for (let i = 0; i < n; i++) { const u = i / f; y[i] = u < 1 ? x[s + i] * Math.sqrt(u) + x[s + n + i] * Math.sqrt(1 - u) : x[s + i]; } return o; }
 export const muted = () => !on;
 /* another tab, or the phone put away: no music from nowhere */
-export function sleep(z) { if (ac) z ? ac.suspend() : ac.resume(); }
+let away = false; export function sleep(z) { away = z; if (ac) { if (z) ac.suspend().catch(() => {}); else wake(); } }
+/* a browser may keep the sound off after another tab, a call or a locked screen until somebody touches the page (Safari does): so every touch and key asks again */
+function wake() { if (ac && !away && ac.state !== 'running') ac.resume()?.catch?.(() => {}); }
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'focus', 'pageshow']) globalThis.addEventListener?.(e, wake, true);
+/* one file of sound, asked for again if the line drops */
+async function get(f) { for (let n = 0; ; n++) try { const r = await fetch(new URL(`../snd/${f}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); return await r.arrayBuffer(); } catch (e) { if (n > 2) throw e; await new Promise(r => setTimeout(r, 900 * 3 ** n)); } }
 export function setMute(m) { on = !m; if (main) main.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .02); }
 const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
 /* the echo has to match the speaker's own rate (often 48k), unlike ordinary sounds, so it is stretched to fit */
