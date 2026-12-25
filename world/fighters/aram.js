@@ -3,7 +3,7 @@ export default {
   id: 'aram', name: 'ARAM', role: 'THE MANAGER', tall: 1.78, stats: [4, 2, 4],
   weight: 1.04, mass: 1.02, might: .75,
   /* where anybody else would only turn a blow aside, he has hold of the arm. cost: with his power on he catches whatever is thrown at him standing up without even guarding, and each one takes this many seconds off it. hurt: how much of an ordinary throw a caught one is worth */
-  catch: { cost: 2.6, hurt: .55 },
+  catch: { cost: 1.5, hurt: .8 },
   power: { name: 'SHISHA BREAK', secs: 6, soft: .9, colour: '#8fd0ff', pose: 'roar' },
   special: { name: 'LOST DEPOSIT', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4, rate: 1.2 }], ['hook', { dmg: 4, rate: 1.2 }], ['knee', { dmg: 3, rate: 1.2 }], ['cross', { dmg: 4, rate: 1.3 }], ['lunge', { dmg: 9, end: 'floor' }]] },
   code: 'HLHLL',

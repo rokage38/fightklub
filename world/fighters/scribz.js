@@ -3,7 +3,7 @@ export default {
   id: 'scribz', name: 'SCRIBZ', role: 'STILL OUT', tall: 1.811, stats: [4, 4, 3],
   weight: 1, mass: 1, might: .84,
   /* a long drink: he feels less of it, and keeps getting a bit back */
-  power: { name: 'ONE FOR THE ROAD', secs: 7, soft: .65, heal: 1.2, speed: 1.08, colour: '#ff9a4d', pose: 'roar' },
+  power: { name: 'ONE FOR THE ROAD', secs: 7, soft: .62, heal: 2.2, speed: 1.08, colour: '#ff9a4d', pose: 'roar' },
   special: { name: 'LOOSE LEGS', by: [['jab', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.2 }], ['cross', { dmg: 4, rate: 1.3 }], ['knee', { dmg: 3, rate: 1.2 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },
   code: 'LHLGH',
   call: 'LDRULD',
@@ -20,14 +20,14 @@ export default {
   },
   bent: ['jolt', 1],
   kneel: 18,
-  /* they throw everything they have left at him and he sways round all of it with the cup in his hand. Then he stops swaying. Elbows and palms, twice round, the last of his drink, and one headbutt. art/scribz-fin: sway, mad, cup and butt */
+  /* they throw everything they have left at him and he sways round all of it with the cup in his hand. Then he stops swaying. Elbows and palms, twice round, the last of his drink, and one headbutt. Then he goes round and round on one leg until the next bell. art/scribz-fin: sway, mad, cup, butt and loll */
   ending: {
-    name: 'DRUNKEN MASTER', len: 640, art: 'scribz-fin', pivot: .85,
+    name: 'DRUNKEN MASTER', len: 760, round: 'loll', art: 'scribz-fin', pivot: .85,
     a: [[0, 'idle', 0, 1], [26, 'sway', 0, .83], [44, 'sway', 6, .28], [64, 'sway', 8, .45], [88, 'sway', 12, .2], [106, 'sway', 13, .48], [132, 'sway', 18, .12], [152, 'sway', 19, .3], [168, 'sway', 21, .12],
-      [212, 'mad', 0, 1.6], [248, 'mad', 1, 1.7], [280, 'mad', 21, .5], [300, 'cup', 0, .7], [316, 'cup', 5, .25], [358, 'cup', 9, .7], [370, 'cup', 13, .5], [382, 'butt', 0, .32], [408, 'butt', 3, 0], [416, 'butt', 4, 1.2], [420, 'butt', 6, .3], [492, 'butt', 14, .42]],
+      [212, 'mad', 0, 1.6], [248, 'mad', 1, 1.7], [280, 'mad', 21, .5], [300, 'cup', 0, .7], [316, 'cup', 5, .25], [358, 'cup', 9, .7], [370, 'cup', 13, .5], [382, 'butt', 0, .32], [408, 'butt', 3, 0], [416, 'butt', 4, 1.2], [420, 'butt', 6, .3], [492, 'butt', 14, .42], [574, 'loll', 0, .92]],
     v: [[0, 'daze', 0, 1], [18, 'jab', 0, .8], [44, 'jab', 'hit'], [52, 'idle', 0, 1], [62, 'cross', 0, .8], [86, 'cross', 'hit'], [96, 'idle', 0, 1], [102, 'kick', 0, .9], [132, 'kick', 'hit'], [142, 'idle', 0, 1],
       [217, 'hit', 1, .5], [223, 'hit', 3, .5], [231, 'hit', 1, .5], [239, 'hit', 4, .5], [245, 'hit', 2, .5], [251, 'hit', 1, .5], [257, 'hit', 3, .5], [264, 'hit', 1, .5], [271, 'hit', 4, .5], [277, 'hit', 1, .1], [306, 'daze', 0, .8], [418, 'down', 1, .3], [462, 'down', 'land', .8]],
-    ax: [[0, 0, 0], [212, 0, 0], [217, .16, 0], [224, .06, 0], [231, .24, 0], [245, .14, 0], [251, .3, 0], [264, .34, 0], [278, .22, 0], [382, .22, 0], [412, .16, 0], [418, .3, 0], [640, .3, 0]],
+    ax: [[0, 0, 0], [212, 0, 0], [217, .16, 0], [224, .06, 0], [231, .24, 0], [245, .14, 0], [251, .3, 0], [264, .34, 0], [278, .22, 0], [382, .22, 0], [412, .16, 0], [418, .3, 0], [573.9, .3, 0], [574, .1, 0], [760, .1, 0]],
     vx: [[0, 1.12, 0], [30, 1.12, 0], [44, 1.0, 0], [60, 1.1, 0], [86, .98, 0], [102, 1.2, 0], [132, 1.12, 0], [150, 1.2, 0], [212, 1.1, 0], [217, 1.0, 0], [245, 1.12, 0], [277, 1.28, 0], [306, 1.24, 0], [412, 1.18, 0], [418, 1.16, 0], [434, 2.1, .75], [448, 2.75, .6], [462, 3.2, 0], [640, 3.3, 0]],
     vr: [[0, 0], [418, 0], [430, -.5], [448, -.8], [462, 0], [640, 0]],
     ev: [[40, 'whip', .8], [82, 'whip', .8], [104, 'hey', 0], [128, 'swoosh', .9], [160, 'out'], [180, 'beat'], [200, 'beat'],
@@ -45,6 +45,7 @@ export default {
       [414, .3, [.9, 1.2, 2.7, .06], [1.1, 1.15, 3.0, .08], [.8, 1.35], [1.1, 1.35], 38],
       [430, .7, [1.4, .75, 4.6, -.04], [2.0, .6, 4.3, 0], [1.5, 1.1], [2.2, .75], 40],
       [486, .8, [1.0, .8, 3.4, -.04], [.75, 1.15, 2.7, 0], [.5, 1.1], [.35, 1.3], 36],
+      [574, .9, [.55, .7, 4.3, .03], [.35, .95, 3.9, -.02], [.3, 1.0], [.16, 1.0], 36],
     ],
   },
 };

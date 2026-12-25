@@ -15,5 +15,7 @@ function norm2(c) { let m = 0; for (const a of c) for (const v of a) m = Math.ma
 function street() { const d = .75, c = [buf(d), buf(d)]; for (const x of c) { for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = t < .012 ? 0 : N() * Math.exp(-t / .13) * .32; } for (let k = 0; k < 7; k++) x[rr(.014, .11) * SR | 0] += rr(.5, 1) * (R() < .5 ? -1 : 1); filt(x, 'lp', 3600); filt(x, 'hp', 170); } norm2(c); return c; }
 
 /* name: how many different takes */
-export const LIST = { street: 1 };
-export function make(k, take = 0) { seed = 7 + take * 7919 + [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e6, 1); for (let i = 0; i < 5; i++) R(); const r = street(); return Array.isArray(r) ? r : [r]; }
+/* a long breath in, or out: air through the nose or the lips. up: it opens as it goes, or closes */
+function breath(secs, lo, hi) { const n = SR * secs | 0, o = new Float32Array(n); let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { const t = i / n, f = lo + (hi - lo) * t, k = 1 - Math.exp(-2 * Math.PI * f / SR), w = R() * 2 - 1; a += (w - a) * k; b += (a - b) * k; c += (b - c) * .02; o[i] = (b - c) * 1.5 * Math.min(1, t * 9) * Math.pow(Math.sin(Math.PI * Math.pow(t, hi > lo ? 1.3 : .55)), 1.2); } return o; }
+export const LIST = { street: 1, inhale: 1, exhale: 1 };
+export function make(k, take = 0) { seed = 7 + take * 7919 + [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e6, 1); for (let i = 0; i < 5; i++) R(); const r = k === 'inhale' ? breath(.5, 900, 3200) : k === 'exhale' ? breath(.75, 2600, 700) : street(); return Array.isArray(r) ? r : [r]; }

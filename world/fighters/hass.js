@@ -2,7 +2,7 @@
 export default {
   id: 'hass', name: 'HASS', role: 'THE GOONER', tall: 1.81, stats: [4, 3, 4],
   weight: 1, mass: 1.04, might: .7,
-  power: { name: 'NORTH LONDON', secs: 7, speed: 1.14, dmg: 1.1, colour: '#ff4b4b', pose: 'roar' },
+  power: { name: 'NORTH LONDON', secs: 7, speed: 1.22, dmg: 1.85, colour: '#ff4b4b', pose: 'roar' },
   special: { name: 'STOPPAGE TIME', by: [['jab', { dmg: 2, rate: 1.3 }], ['jab', { dmg: 2, rate: 1.5 }], ['cross', { dmg: 3, rate: 1.3 }], ['knee', { dmg: 3, rate: 1.4 }], ['hook', { dmg: 3, rate: 1.4 }], ['knee', { dmg: 3, rate: 1.5 }], ['upper', { dmg: 5, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },
   code: 'HHLHL',
   call: 'RDRDLU',

@@ -2,8 +2,8 @@
 export default {
   id: 'gus', name: 'GUS', role: 'THE BANKER', tall: 1.81, stats: [4, 4, 5],
   weight: 1, mass: 1, might: .69,
-  /* every light one pays out twice */
-  power: { name: 'COMPOUND INTEREST', secs: 7, twice: 1, kick: 1.25, colour: '#45d69a', pose: 'roar' },
+  /* feet apart, a long breath out, a run-up, and the ball goes the whole length of the arena. engine/shot.js */
+  power: { name: 'FREE KICK', shot: 1, colour: '#45d69a' },
   /* takes the ball off them, a header, up with the punt, and the volley before they come down */
   special: { name: 'TOP BINS', by: [['lunge', { dmg: 4, hold: 5 }], ['sweep', { dmg: 3, end: 'hit' }], ['hook', { dmg: 3 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 12, end: 'floor' }]] },
   code: 'LHLLH',
