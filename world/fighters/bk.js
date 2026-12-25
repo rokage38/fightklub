@@ -5,6 +5,8 @@ export default {
   power: { name: 'DOUBLE TAP', secs: 7, speed: 1.12, twice: 1, colour: '#b9c4e6', pose: 'roar' },
   special: { name: 'ROUND AND ROUND', by: [['jab', { dmg: 3 }], ['cross', { dmg: 4, rate: 1.3 }], ['hook', { dmg: 3 }], ['cross', { dmg: 4, rate: 1.4 }], ['kick', { dmg: 10, end: 'floor' }]] },
   code: 'LLGLH',
+  call: 'RLLDRU',
+  grabs: { f: ['MIND OUT', 'lunge'], u: ['TAKE OFF', 'knee'], d: ['LIGHTS OUT', 'sweep'] },
   combos: {
     'L L L': ['cross'], 'L L L H': ['kick', { end: 'floor', name: 'FULL CIRCLE' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'CHOPPER' }], 'L dL': ['low'], 'L dL H': ['kick', { end: 'push', name: 'DIZZY YET' }],
     'fL L': ['cross'], 'fL L H': ['upper', { end: 'launch', name: 'LIFT OFF' }], 'L L fH': ['lunge', { end: 'push', name: 'BOTH FEET' }], 'dL H': ['upper', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'MOVE UP' }],

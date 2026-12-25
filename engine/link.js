@@ -11,7 +11,7 @@ const all = pc => pc.iceGatheringState === 'complete' ? null : Promise.race([wai
 export class Link {
   /* on: { state(what), open(), lost(), say(message), quick(packet) }. state: opening, waiting, joining, asleep, calling, round, gone, down, blocked */
   constructor(on) { this.on = on; this.host = false; this.live = false; this.ms = 80; this.shut = false; this.turn = 0; this.way = ''; }
-  get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', this.code); return u.href; }
+  get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; if ('next' in document.body.dataset) u.searchParams.set('next', ''); u.searchParams.set('room', this.code); return u.href; }
   tell(s) { if (!this.shut) this.on.state(s); }
   room(host) { this.meet = new Meet(this.code, host, { up: () => this.came(), say: (m, s) => this.hear(m, s), bytes: b => { if (this.live && this.via) this.got(b); } }); }
   came() { if (!this.met) { this.met = true; if (this.host) this.tell('waiting'); } if (this.host && !this.live) this.meet.say({ t: 'here' }); }

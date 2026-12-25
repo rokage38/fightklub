@@ -6,6 +6,8 @@ export default {
   power: { name: 'ONE FOR THE ROAD', secs: 7, soft: .65, heal: 1.2, speed: 1.08, colour: '#ff9a4d', pose: 'roar' },
   special: { name: 'LOOSE LEGS', by: [['jab', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.2 }], ['cross', { dmg: 4, rate: 1.3 }], ['knee', { dmg: 3, rate: 1.2 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },
   code: 'LHLGH',
+  call: 'LDRULD',
+  grabs: { f: ['LAST ORDERS', 'lunge'], u: ['BOTTOMS UP', 'knee'], d: ['UNDER THE TABLE', 'sweep'] },
   combos: {
     'L L L': ['cross'], 'L L L H': ['kick', { end: 'floor', name: 'LAST ORDERS' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'BOTTOMS UP' }], 'L dL': ['low'], 'L dL H': ['upper', { end: 'launch', name: 'DROPPED SOMETHING' }],
     'fL L': ['hook'], 'fL L H': ['kick', { end: 'push', name: 'MIND THE STEP' }], 'L L fH': ['lunge', { end: 'push', name: 'TIMBER' }], 'dL H': ['upper', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'WHOOPS' }],

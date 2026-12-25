@@ -6,6 +6,8 @@ export default {
   /* whatever is nearest first, then the leg, the elbow and the knee, and the shin to finish */
   special: { name: 'PHUKET RULES', by: [['lunge', { dmg: 4, hold: 5 }], ['low', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.1 }], ['knee', { dmg: 5, end: 'launch' }], ['kick', { dmg: 11, end: 'floor' }]] },
   code: 'LHHLL',
+  call: 'URDRUU',
+  grabs: { f: ['TEEP OFF', 'teep'], u: ['KNEE HIGH', 'knee'], d: ['CHOPPED DOWN', 'sweep'] },
   combos: {
     'H H': ['kick', { rate: 1.12, x: .7 }], 'H H H': ['kick', { rate: 1.05, end: 'floor', name: 'THREE SHINS' }], 'H L': ['cross', { far: 1 }], 'H fH': ['teep', { end: 'push', name: 'GET BACK' }], 'H dH': ['low'], 'H dH H': ['kick', { end: 'floor', name: 'SWITCH KICK' }],
     'L L H': ['low'], 'L L H H': ['kick', { end: 'floor', name: 'LOW THEN HIGH' }], 'dL H H': ['kick', { end: 'floor', name: 'KNEE THEM DOWN' }],

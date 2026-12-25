@@ -30,7 +30,7 @@ export function pace(s, slam) {
   if (s.toss && slam) { const d = s.toss.t - slam(s.toss); if (d > -3 && d < 6) return .45; } return 1;
 }
 /* what decides the round is only acted on once it can't be taken back. So are the big things he does himself (HIS): they rest on a button of his that has not come yet */
-const SURE = new Set(['go', 'finish', 'fin', 'over', 'ready']), HIS = new Set(['power', 'special', 'steal', 'note', 'wait', 'coded', 'guess']);
+const SURE = new Set(['go', 'finish', 'fin', 'over', 'ready', 'away']), HIS = new Set(['power', 'special', 'steal', 'note', 'wait', 'coded', 'guess', 'burst', 'harder']);
 
 export class Session {
   /* me: 0 left, 1 right. n: which round, so a late packet from the one before is not taken for this one. send: puts a packet on the line, and says if there is a new press in it. hear: something happened in the fight */

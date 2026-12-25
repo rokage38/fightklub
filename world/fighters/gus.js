@@ -7,6 +7,8 @@ export default {
   /* takes the ball off them, a header, up with the punt, and the volley before they come down */
   special: { name: 'TOP BINS', by: [['lunge', { dmg: 4, hold: 5 }], ['sweep', { dmg: 3, end: 'hit' }], ['hook', { dmg: 3 }], ['upper', { dmg: 4, end: 'launch' }], ['kick', { dmg: 12, end: 'floor' }]] },
   code: 'LHLLH',
+  call: 'DRRULU',
+  grabs: { f: ['THROUGH BALL', 'teep'], u: ['OVER THE BAR', 'kick'], d: ['TWO FOOTED', 'sweep'] },
   combos: {
     'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'FRONT POST' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'ROW Z' }], 'L dL': ['low'], 'L dL H': ['kick', { end: 'floor', name: 'SECOND BALL' }],
     'fL L': ['hook'], 'fL L H': ['upper', { end: 'launch', name: 'GOAL KICK' }], 'L L fH': ['teep', { end: 'push', name: 'STUDS UP' }], 'dL H': ['knee', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'FROM DISTANCE' }],
