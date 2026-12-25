@@ -29,7 +29,7 @@ export class Lobby {
     $('#title').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => { if (this.net) this.net.set(false); else this.go('pick'); }; $('#fight').onclick = () => on.begin();
     for (const { id, name, line } of PLACES) { const b = el('button', 'place', `<img src="${new URL(`../img/arena-${id}.webp`, import.meta.url).href}" alt=""><b>${name}</b><span>${line}</span>`); b.dataset.id = id; b.onclick = () => this.set('place', id); $('#places').append(b); }
     $('#places').classList.toggle('many', PLACES.length > 3); document.querySelectorAll('.logo').forEach(b => { b.textContent = GAME.name; });
-    this.show('title');
+    this.show('title'); const see = new ResizeObserver(() => this.fit()); for (const k of ['#set', '#tiles', '#pick']) see.observe($(k));
   }
   go(at) { if (at === this.at) return; if (at === 'map') this.on.sound('grab'); if (at === 'pick' && this.at === 'title') { this.on.wake(); this.on.sound('scratch'); this.on.sound('boom'); this.on.sound('cheer', .5); this.turn = 0; } this.show(at); }
   show(at) { this.at = at; this.soon = null; document.body.dataset.at = at; if (at === 'pick') { this.fill(); $('#start').focus({ preventScroll: true }); } if (at === 'map') { this.fill(); $('#fight').focus({ preventScroll: true }); } }
@@ -51,8 +51,10 @@ export class Lobby {
     for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
     document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); if (this.net) row('#lvl', 'place', PLACES.map(p => [p.id, p.name])); else row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
-    const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his ? 'HERE WE GO' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER';
+    const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his ? 'HERE WE GO' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER'; this.fit();
   }
+  /* an upright phone: the two men get whatever height the buttons and tiles leave them */
+  fit() { if (this.at !== 'pick') return; const s = $('#pick').style, set = $('#set').offsetHeight + 24; s.setProperty('--set', set + 'px'); s.setProperty('--floor', set + $('#tiles').offsetHeight + 14 + 'px'); $('#pick').classList.remove('flat'); $('#pick').classList.toggle('flat', $('#ring').offsetHeight < 80); }
   /* keys and controllers. Left and right move along the tiles, confirm picks, back goes back */
   key(k) {
     if (!$('#room').hidden) return;
