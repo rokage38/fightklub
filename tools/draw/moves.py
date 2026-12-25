@@ -10,7 +10,7 @@ def blow(clip, l, hit, back, y, dmg, step=1.6, **k): return dict(clip=clip, list
 WALK = dict(root='walk', loop=1, soften=27)
 SWING = dict(clip='s', list=[9050, 9095], fps=24)      # made by swing.py
 PUN = dict(ground=1004, tall=755, h=guard('pun'), x=711, dir_x=1); PUNS = dict(ground=1004, tall=647, h=guard('pun'), x=675, dir_x=1)      # clips F, G, T and D were drawn from a smaller picture, so nothing leaves the frame
-AHM = dict(ground=1003, tall=754, h=guard('ahmz'), x=705, dir_x=1); AHMS = dict(ground=1003, tall=648, h=guard('ahmz'), x=665, dir_x=1)
+AHM = dict(ground=1004, tall=768, h=guard('ahmz'), x=702, dir_x=1); AHMS = dict(ground=1004, tall=660, h=guard('ahmz'), x=663, dir_x=1)
 GUS = dict(ground=1003, tall=755, h=guard('gus'), x=705, dir_x=1); GUSS = dict(ground=1003, tall=649, h=guard('gus'), x=665, dir_x=1)
 MOVES = {
  'pun': {'clips': {'a': dict(dir='punA', **PUN), 'b': dict(dir='punB', **PUN), 'c': dict(dir='punC', **PUN), 'f': dict(dir='punF', **PUNS), 'g': dict(dir='punG', **PUNS), 't': dict(dir='punT', **PUNS), 's': dict(dir='punC', **{**PUN, 'x': 711 + 600, 'ground': 1004 + 300})}, 'moves': {
@@ -41,34 +41,34 @@ MOVES = {
  'pun-fin': {'clips': {'d': dict(dir='punD', **PUNS)}, 'moves': {      # hands under him 8 to 14, over his head 20 to 36, into the floor 40. 38 and 39 are smears
   'lift': dict(clip='d', list=[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 68], fps=24),
  }},
- 'ahmz': {'clips': {'a': dict(dir='ahmzA', **AHM), 'b': dict(dir='ahmzB', **AHM), 'c': dict(dir='ahmzC', **AHM), 'f': dict(dir='ahmzF', **AHMS), 'g': dict(dir='ahmzG', **AHMS), 't': dict(dir='ahmzT', **AHMS), 's': dict(dir='ahmzC', **{**AHM, 'x': 705 + 600, 'ground': 1003 + 300})}, 'moves': {
-  'idle': dict(clip='a', list=two(0, 20), loop=1, fps=20, soften=22),
-  'walk': dict(clip='b', list=two(24, 34), drift=192, fps=24, **WALK),
-  'back': dict(clip='b', list=two(70, 80), drift=-192, fps=24, **WALK),
-  'block': dict(clip='b', list=[110, 112, 114, 120, 122, 124], fps=30, marks=dict(hold=114)),
-  'jolt': dict(clip='b', list=[120, 118, 116, 114], fps=22),
-  'crouch': dict(clip='g', list=[8, 10, 26], fps=26, marks=dict(hold=26)),
-  'jab': blow('a', [46, 48, 50, 52, 54, 56, 58], [52, 54], 58, 1.45, 5, 1.6, fps=28),
-  'cross': blow('a', [60, 62, 64, 66, 68, 106], [62, 64], 68, 1.45, 7, 1.7),
-  'kick': blow('a', [74, 76, 78, 80, 82, 84, 88, 90, 92, 94, 96, 98, 100, 102, 104], [80, 84], 92, 1.45, 13, 1.8),       # the roundhouse
-  'hook': blow('f', [16, 18, 20, 22, 24, 26, 30, 32], [22, 24], 30, 1.4, 7.5, 1.8, kind='light', far=.12),                 # an elbow
-  'knee': blow('f', [36, 38, 40, 42, 44, 46, 48, 50, 52, 54], [42, 44], 50, 1.1, 9, 2.2, kind='mid', far=.12),
-  'teep': blow('f', [62, 64, 66, 68, 70, 72, 74, 76, 78, 80], [68, 70], 74, 1.15, 8, 1.6, kind='mid'),                     # the push kick
-  'upper': blow('f', [86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106], [94, 96], 100, 1.6, 11, 2.0, kind='heavy', far=.3),  # the elbow from underneath
-  'lunge': blow('g', [56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80], [76, 78], 78, 1.35, 9, .2, fps=26, far=1.9, throws=1, at='hi', also=dict(out=68)),    # throws something at him
-  'low': blow('g', [10, 16, 18, 20, 22, 24, 26], [18, 20], 24, .3, 4.5, .8, fps=26),
+ 'ahmz': {'clips': {'a': dict(dir='ahmzA', **AHM), 'b': dict(dir='ahmzB', **AHM), 'c': dict(dir='ahmzC', **AHM), 'f': dict(dir='ahmzF', **AHMS), 'g': dict(dir='ahmzG', **AHMS), 't': dict(dir='ahmzT', **AHMS), 's': dict(dir='ahmzC', **{**AHM, 'x': 702 + 600, 'ground': 1004 + 300})}, 'moves': {
+  'idle': dict(clip='a', list=two(4, 22), loop=1, fps=20, soften=22),
+  'walk': dict(clip='b', list=two(14, 24), drift=203, fps=24, **WALK),
+  'back': dict(clip='b', list=two(62, 72), drift=-202, fps=24, **WALK),
+  'block': dict(clip='b', list=[100, 102, 105, 114, 117, 120], fps=30, marks=dict(hold=105)),
+  'jolt': dict(clip='b', list=[108, 111, 114, 117], fps=22),
+  'crouch': dict(clip='g', list=[8, 10, 28], fps=26, marks=dict(hold=28)),
+  'jab': blow('a', [30, 32, 34, 36, 38, 40, 42], [36, 38], 42, 1.45, 5, 1.6, fps=28),
+  'cross': blow('a', [42, 44, 46, 48, 50, 52, 54], [46, 48], 52, 1.45, 7, 1.7),
+  'kick': blow('a', [80, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108], [90, 92], 98, 1.45, 13, 1.8),              # the roundhouse
+  'hook': blow('f', [22, 24, 26, 28, 30, 32, 34, 36], [26, 28], 34, 1.4, 7.5, 1.8, kind='light', far=.12),                 # an elbow
+  'knee': blow('f', [38, 40, 42, 44, 46, 48, 50, 52, 54], [44, 46], 50, 1.1, 9, 2.2, kind='mid', far=.12),
+  'teep': blow('f', [62, 64, 66, 68, 70, 72, 74, 76, 78, 82], [68, 70], 74, 1.15, 8, 1.6, kind='mid'),                     # the push kick
+  'upper': blow('f', [84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104], [90, 92], 98, 1.6, 11, 2.0, kind='heavy', far=.3),   # the elbow from underneath
+  'lunge': blow('g', [62, 64, 66, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88], [84, 86], 86, 1.35, 9, .2, fps=26, far=1.9, throws=1, at='hi', also=dict(out=76)),    # throws something at him
+  'low': blow('g', [12, 16, 18, 20, 22, 24, 26], [18, 20], 24, .3, 4.5, .8, fps=26),
   'sweep': blow('g', [10, 12, 14, 16, 18, 20, 22, 24, 26], [18, 20], 22, .2, 9, 1.2, fps=22),
-  'air': dict(clip='g', list=[30, 32, 34, 36, 44, 46], fps=20, head=1),
-  'airkick': dict(clip='g', list=[34, 36, 38, 40, 42, 44, 46], fps=20, head=1, marks=dict(hit=[38, 42], chain=46), y=1.1, dmg=10),
-  'land': dict(clip='g', list=[48, 50, 52, 54], fps=22),
-  'roar': dict(clip='g', list=two(80, 126), fps=24),
-  'hit': dict(clip='c', list=[16, 18, 20, 22, 24, 26, 28, 30], fps=24),
-  'down': dict(clip='c', list=[42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, *two(74, 118)], fps=24, root='move', soft=3, marks=dict(land=50, lie=62)),
-  'toss': dict(clip='t', list=[14, 16, 18, 9122, 9124, 9126, 9130, 9132, 9134, 9136, 9138, 9140, 9142, 9144, 52, 54, 56, 58, 60, 62, 64, 66, 68], fps=24),      # 91xx: neck.py
+  'air': dict(clip='g', list=[34, 36, 38, 40, 42, 44], fps=20, head=1),
+  'airkick': dict(clip='g', list=[42, 44, 46, 48, 50, 52, 54], fps=20, head=1, marks=dict(hit=[46, 50], chain=54), y=1.1, dmg=10),
+  'land': dict(clip='g', list=[54, 56, 58, 60], fps=22),
+  'roar': dict(clip='g', list=two(88, 134), fps=24),
+  'hit': dict(clip='c', list=[12, 14, 16, 18, 20, 22, 24, 26], fps=24),
+  'down': dict(clip='c', list=[*two(40, 66), *two(84, 116)], fps=24, root='move', soft=3, marks=dict(land=54, lie=66)),
+  'toss': dict(clip='t', list=[6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 46, 50, 52, 54, 56, 58, 60, 62, 64, 66], fps=24),      # the clinch: his hands behind a neck 8 to 40, a knee at 20 and at 34, away at 52
   'swing': SWING,
  }},
  'ahmz-fin': {'clips': {'d': dict(dir='ahmzD', **AHMS)}, 'moves': {      # his arms change 0 to 15, wind up 16 to 22, the punch 23, back to arms from 27
-  'arms': dict(clip='d', list=[*two(4, 48), 50, 52, 60, *two(68, 88)], fps=24),
+  'arms': dict(clip='d', list=[*two(4, 46), 50, 54, 60, 66, *two(70, 90)], fps=24),
  }},
  'gus': {'clips': {'a': dict(dir='gusA', **GUS), 'b': dict(dir='gusB', **GUS), 'c': dict(dir='gusC', **GUS), 'f': dict(dir='gusF', **GUSS), 'g': dict(dir='gusG', **GUSS), 't': dict(dir='gusT', **GUSS), 's': dict(dir='gusC', **{**GUS, 'x': 705 + 600, 'ground': 1003 + 300})}, 'moves': {
   'idle': dict(clip='a', list=two(4, 22), loop=1, fps=20, soften=22),
