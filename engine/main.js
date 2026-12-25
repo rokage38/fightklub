@@ -133,6 +133,7 @@ function hear(e) {
   else if (e.k === 'combo') { count(e); if (CHAINS) lies(e.i); if (e.name) { snd.play('ooh', 1, x); crowdUp = 1; } }
   else if (e.k === 'block') { if (sim.m(sim.f[1 - e.i])?.throws) { thrown.bounce(1 - e.i); snd.play('clatter', .7, x, .03); } snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
   else if (e.k === 'parry') { snd.play('parry', 1.1, x); fx.burst('parry', x, e.y, z, 1.2, 0); shake = .03; zoom = 1; note(e.i, 'PARRY'); }
+  else if (e.k === 'catch') { snd.play('parry', .9, x); snd.play('grab', 1, x); fx.burst('parry', x, e.y, z, 1.3, 0); for (let i = 0; i < 3; i++) if (sim.f[e.i].pow) fx.smoke(x + (i - 1) * .2, e.y - .1 + i * .1, z, 1.2); shake = .03; zoom = 1; note(e.i, 'CAUGHT YOU'); }
   else if (e.k === 'steal') { snd.play('parry', 1.2, x); snd.play('boom', .6, x); snd.play('ooh', 1, x, .1); fx.burst('parry', x, e.y, z, 1.8, 0); inkT[1 - e.i] = 26; shake = .06; zoom = 1.4; crowdUp = 1; note(1 - e.i, ''); say('STOLEN', 750, 'low lime'); reading(e.i, ''); slow = .45; slowT = 24; }
   else if (e.k === 'slip') { snd.play('swing', .8, x); fx.floor(x, Z, .7); note(e.i, 'SLIPPED OUT'); }
   else if (e.k === 'guess') { reading(e.i, 'set'); }

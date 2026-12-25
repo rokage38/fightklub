@@ -203,8 +203,8 @@ MOVES = {
  }},
  'aram': {'clips': {'a': dict(dir='aramA', **ARM), 'b': dict(dir='aramB', **ARM), 'c': dict(dir='aramC', **ARM), 'f': dict(dir='aramF', **ARMS), 'g': dict(dir='aramG', **ARMS), 't': dict(dir='aramT', **ARMS), 's': dict(dir='aramC', **{**ARM, 'x': ARM['x'] + 600, 'ground': 1003 + 300})}, 'moves': {
   'idle': dict(clip='a', list=two(0, 22), loop=1, fps=16, soften=22),                                                     # hardly moves
-  'walk': dict(clip='b', list=two(12, 32), drift=300, fps=22, **WALK),
-  'back': dict(clip='b', list=two(54, 74), drift=-300, fps=22, **WALK),
+  'walk': dict(clip='b', list=two(10, 36), drift=450, fps=22, **WALK),
+  'back': dict(clip='b', list=two(48, 74), drift=-452, fps=22, **WALK),
   'block': dict(clip='b', list=[86, 88, 92, 128, 131, 134], fps=30, marks=dict(hold=92)),
   'jolt': dict(clip='b', list=[108, 111, 114, 118], fps=22),
   'crouch': dict(clip='g', list=[2, 3, 13], fps=26, marks=dict(hold=13)),
@@ -214,7 +214,7 @@ MOVES = {
   'hook': blow('f', [20, 21, 23, 25, 27, 28, 30], [23, 25], 28, 1.4, 7.5, 1.6, kind='mid'),                               # the back of the hand
   'knee': blow('f', [33, 35, 37, 38, 39, 41, 43, 45, 47, 49], [39, 41], 45, 1.05, 9, 1.4, kind='mid', far=.12),
   'upper': blow('f', [49, 51, 53, 54, 55, 56, 58, 60, 62, 64, 66], [55, 56], 62, 1.65, 11, 2.2, kind='heavy', far=.35),
-  'lunge': blow('f', [67, 69, 71, 72, 73, 74, 76, 78, 80, 82, 83, 88, 90, 92, 94, 96, 98, 100, 102, 104], [82, 88], 96, 1.2, 13, 1.4, root='move', soft=3, fps=34, far=.1),
+  'lunge': blow('f', [67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 88, 90, 92, 94, 96, 98, 100, 102, 104], [82, 88], 96, 1.2, 13, 1.4, root='move', soft=3, fps=34, far=.1),
   'low': blow('g', [3, 5, 6, 7, 12, 13], [6, 7], 12, 1.0, 4.5, .9, fps=24, far=.25),
   'sweep': blow('g', [3, 5, 7, 8, 9, 10, 11, 12, 13], [8, 9], 11, .2, 9, 1.2, fps=22),
   'air': dict(clip='g', list=[14, 16, 18, 24, 26, 27], fps=20, head=1),
