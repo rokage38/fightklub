@@ -26,7 +26,8 @@ const ESCAPE = 20, CAUGHT = 12, PARRY = 8, OPEN = 34, LIE = 45; export const ROL
 /* how long a round lasts. HURT: everything that takes health, against what the moves say. FILL: how fast the meter fills. About 70 seconds a round with the computer on both sides */
 export const LONG = { HURT: .41, FILL: .6 };
 const PUSH = .1;                // the most two people standing in each other move apart in a tick, so nobody jumps
-const FLY = 40, HOP = .56;      // a jump: how long, how high
+const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land', 'point', 'daze']);
+const FLY = 40, HOP = 1, OVER = .5;      // a jump: how long, how high, and how far off the ground he clears a man standing there
 const seg = (m, a, b) => m.f.slice(Math.max(0, a), b + 1);
 export const NAMES = of('name');
 /* What a full meter does, set for each fighter in world/fighters. secs: how long. dmg, kick: harder blows. speed: quicker. soft: how much of a blow still hurts him. armour: light blows do not stop him. heal: health a second. through: goes through a guard. twice: every light punch lands a second time.
@@ -35,7 +36,7 @@ export const NAMES = of('name');
 export const POWERS = of('power');
 export class Sim {
   constructor(art, seed = 5, ids = Object.keys(NAMES).slice(0, 2)) { this.art = art; this.fin = [false, false]; for (const id of new Set(ids)) { this.fill(art[id].moves, art[id]); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); }   // from the feet to the fist, and on to the other man's face
-    this.free = 0; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.f = ids.map((id, i) => ({ id, i, d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, inv: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 })); }
+    this.free = 0; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.f = ids.map((id, i) => ({ id, i, d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 })); }
   /* moves nobody has drawn for him yet, put together from pictures he has */
   fill(M, art) {
     const k = M.kick, h = k.hit[0], c = M.crouch, low = c.f[c.hold], still = n => Array(n).fill(0);
@@ -64,11 +65,16 @@ export class Sim {
   rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   m(f) { const M = this.art[f.id].moves; return f.mv === 'daze' ? M.daze ||= { ...M.hit, f: [...M.hit.f.slice(-6), ...M.hit.f.slice(-5, -1).reverse()], loop: 1, fps: 7 } : f.mv === 'hit' && f.pose === 'bent' ? M.bent : M[f.mv]; }
   foe(f) { return this.f[1 - f.i]; }
-  gap() { return this.f[1].x - this.f[0].x; }
+  /* how far apart, which way the other man is, and how far in front of him he is: less than nothing if he is behind */
+  gap() { return Math.abs(this.f[1].x - this.f[0].x); }
+  side(f) { const x = this.foe(f).x - f.x; return Math.abs(x) < .04 ? f.d : x < 0 ? -1 : 1; }
+  ahead(f) { return (this.foe(f).x - f.x) * f.d; }
+  /* on his feet and free to move, he always faces the other man */
+  turn(f) { const d = this.side(f); if (d !== f.d) { f.d = d; f.dash = 0; } }
   emit(k, o) { this.ev.push({ k, ...o }); }
   go(f, mv, p = 0) { if (this.att(f) && f.landed && !f.sp && (mv === 'idle' || mv === 'crouch')) { f.tstr = f.str; f.tt = this.t; f.thit = f.hitting; } else if (!['idle', 'walk', 'back', 'crouch', 'block'].includes(mv)) f.tt = -99; f.link = f.landed && this.att(f) && f.hitting > 1; f.was = [f.mv, f.p | 0]; f.since = 0; f.mv = mv; f.p = p; f.landed = 0; f.said = 0; f.far = f.mid = f.cb = f.stun = f.post = f.touch = f.sp = 0; f.mod = null; f.pose = ''; f.bounce = f.bang = 0; if (mv === 'down') { f.lie = 0; f.rise = ''; } else f.air = 0; }
   /* a blow. str: everything pressed since the string began. mod: what is different about it here, from combos.js */
-  blow(f, mv, str, mod = null) { const M = this.art[f.id].moves; this.go(f, mv, mod?.from || 0); f.str = str; f.mod = mod; const n = str.split(' ').pop(); if (n[0] === 'd') f.mid = 1; if (n[0] === 'f' && !M[mv].lift || mod?.far) f.far = 1; if (str.length < 3) f.hitting = 0; if (this.free) this.mark(f, n); }
+  blow(f, mv, str, mod = null) { this.turn(f); const M = this.art[f.id].moves; this.go(f, mv, mod?.from || 0); f.str = str; f.mod = mod; const n = str.split(' ').pop(); if (n[0] === 'd') f.mid = 1; if (n[0] === 'f' && !M[mv].lift || mod?.far) f.far = 1; if (str.length < 3) f.hitting = 0; if (this.free) this.mark(f, n); }
   /* free chains: a blow is remembered by where the other man was and what was pressed. The same thing in the same place twice and he slips out */
   mark(f, n) { const g = this.foe(f), sit = sitting(g); f.key = ` ${sit}|${f.str} `; if (sit === 'floor' && !f.mod && !f.sp && f.ch && this.t - f.hitT < 90 && n.length) { const q = doing(f.id, sit, '', n.at(-1), this.art[f.id].moves); f.mod = { ...q.mod, x: .8 }; f.far = 1; } }
   /* what he does to him from here. A string that has a name, or is on its way to one, goes first */
@@ -88,9 +94,9 @@ export class Sim {
 
   step(inp) {
     this.t++; if (this.t === 40 && this.phase === 'intro') this.emit('intro'); if (this.phase === 'intro' && this.t > INTRO) { this.phase = 'fight'; this.emit('go'); }
-    for (const f of this.f) { const u = inp[f.i], w = u.x * f.d, way = w > .2 ? 1 : w < -.2 ? -1 : 0;
+    for (const f of this.f) { const u = inp[f.i], w = u.x * this.side(f), way = w > .2 ? 1 : w < -.2 ? -1 : 0;
       /* people type a combo faster than the blows come out. While he is busy with one, what is pressed waits its turn, with the direction it was pressed in */
-      const dir = u.y < -.3 ? 'd' : way > 0 ? 'f' : '', busy = this.att(f); for (const k of 'LHG') if (u[k]) { if (busy && !f.sp && (f.buf.L || f.buf.H || f.buf.G || f.que.length)) { if (f.que.length < 6) f.que.push([dir, k, this.t]); } else { f.buf[k] = busy ? 28 : 12; if (k !== 'G') f.pre = dir; } }
+      const dir = u.y < -.3 ? 'd' : way > 0 ? 'f' : '', busy = this.att(f); if (u.G) f.behind = way < 0 ? 1 : 0; for (const k of 'LHG') if (u[k]) { if (busy && !f.sp && (f.buf.L || f.buf.H || f.buf.G || f.que.length)) { if (f.que.length < 6) f.que.push([dir, k, this.t]); } else { f.buf[k] = busy ? 28 : 12; if (k !== 'G') f.pre = dir; } }
       if (f.que.length) { if (!busy && !this.tail(f) || this.toss || f.sp) f.que = []; else if (!f.buf.L && !f.buf.H && !f.buf.G) { const [p, k, t] = f.que.shift(); if (this.t - t < 75) { f.buf[k] = 28; if (k !== 'G') f.pre = p; } } }
       /* the one being hit gets one guess at what comes next: punch, kick or throw */
       if (this.free && !f.guess && this.foe(f).combo > 1 && this.held(f)) { const k = u.L ? 'L' : u.H ? 'H' : u.G ? 'G' : ''; if (k) { f.guess = k; f.buf.L = f.buf.H = f.buf.G = 0; this.emit('guess', { i: f.i }); } }
@@ -121,9 +127,9 @@ export class Sim {
     this.apart();
   }
   /* waiting for the last blow: he walks in by himself */
-  calm(u, f) { if (this.phase === 'finish') { for (const k of 'LHGS') f.buf[k] = 0; u.y = u.block = 0; u.x = this.gap() > 1.5 ? f.d : 0; } return u; }
+  calm(u, f) { if (this.phase === 'finish') { for (const k of 'LHGS') f.buf[k] = 0; u.y = u.block = 0; u.x = this.gap() > 1.5 ? this.side(f) : 0; } return u; }
   /* out on his feet. True when there is an ending to play */
-  almost(f, g) { if (!this.fin[f.i] || this.phase !== 'fight') return false; this.phase = 'finish'; this.pt = this.called = this.note = this.bad = this.tried = 0; this.marks = []; this.from = HOLD; this.win = f.i; this.go(g, 'daze'); g.push = f.d * 1.6; this.emit('finish', { w: f.i }); return true; }
+  almost(f, g) { if (!this.fin[f.i] || this.phase !== 'fight') return false; this.phase = 'finish'; this.pt = this.called = this.note = this.bad = this.tried = 0; this.marks = []; this.from = HOLD; this.win = f.i; f.d = this.side(f); g.d = -f.d; this.go(g, 'daze'); g.push = f.d * 1.6; this.emit('finish', { w: f.i }); return true; }
   over(w, how) { this.phase = 'over'; this.win = w; this.end = this.t; this.emit('over', { w, how }); }
   /* moves the picture on, and the man with it. True when the move has finished */
   play(f, rate = 1) {
@@ -137,13 +143,14 @@ export class Sim {
     if (f.up && !AIR.has(f.mv) && !f.air) f.up = Math.max(0, f.up - .06);
     if (W.back && this.t % 15 === 0) { (f.log ||= []).push(f.hp); if (f.log.length > W.back * 4) f.log.shift(); }
     if (f.push) { f.x += f.push / 60; f.push *= .86; if (Math.abs(f.push) < .05) f.push = 0; }
+    if (FREE.has(f.mv) && !this.toss) this.turn(f);
     switch (f.mv) {
       case 'toss': return;
       case 'air': case 'airkick': {
         if (f.sp) { this.run(f, g, m, f.p | 0); return; }
         f.fly++; const q = f.fly / FLY; f.up = Math.max(0, HOP * (f.drop || 1) * 4 * q * (1 - q)); f.x += f.vx / 60;
         if (f.mv === 'air') { f.since++; f.p = Math.min(m.f.length - 1, q * m.f.length); if ((f.buf.L || f.buf.H) && f.fly > 7 && f.fly < FLY - 9) { f.buf.L = f.buf.H = 0; this.go(f, 'airkick'); } }
-        else { f.p = Math.min(m.f.length - 1, f.p + m.fps / 60); f.since++; const i = f.p | 0; if (!f.said) { f.said = 1; this.emit('swing', { i: f.i, h: 1 }); } if (!f.landed && i >= m.hit[0] && i <= m.hit[1]) { this.strike(f, g, m); if (f.mv !== 'airkick') return; } }
+        else { /* the foot stays out on the way down until it has hit something, and is too high to at the top */ if (f.landed || f.p + m.fps / 60 < m.hit[1] + 1 || f.fly > FLY - 5) f.p = Math.min(m.f.length - 1, f.p + m.fps / 60); f.since++; const i = f.p | 0; if (!f.said) { f.said = 1; this.emit('swing', { i: f.i, h: 1 }); } if (!f.landed && i >= m.hit[0] && i <= m.hit[1] && f.up - g.up < .8) { this.strike(f, g, m); if (f.mv !== 'airkick') return; } }
         if (f.fly >= FLY && (f.mv === 'air' || f.mv === 'airkick')) { f.up = 0; this.go(f, 'land'); this.emit('land', { x: f.x }); } return;
       }
       case 'land': if (f.since > 2 && (u.x || u.block || f.buf.L || f.buf.H || f.buf.G)) { this.go(f, 'idle'); return this.tick(f, u); } if (this.play(f)) this.go(f, u.y < 0 ? 'crouch' : 'idle'); return;
@@ -162,7 +169,7 @@ export class Sim {
         const way = u.x * f.d;
         if (f.buf.H) { f.buf.H = 0; const M = this.art[f.id].moves; this.blow(f, way > .2 && M.lunge ? 'lunge' : way > .2 && M.burst ? 'burst' : 'kick', way > .2 ? 'fH' : 'H'); f.dash = 0; return; }
         if (f.buf.L) { f.buf.L = 0; this.blow(f, way > .2 ? 'cross' : 'jab', way > .2 ? 'fL' : 'L'); f.dash = 0; if (way > .2) f.mid = 1; else if (way < -.2) f.push = -f.d * 3.4; return; }
-        if (u.y > .3) { f.dash = 0; this.go(f, 'air'); f.fly = 0; f.drop = 1; f.vx = way > .2 ? 2.6 * f.d : way < -.2 ? -2.3 * f.d : 0; return; }
+        if (u.y > .3) { f.dash = 0; this.go(f, 'air'); f.fly = 0; f.drop = 1; f.vx = way > .2 ? 3 * f.d : way < -.2 ? -2.3 * f.d : 0; return; }
         if (u.y < -.3) { this.go(f, 'crouch'); f.cb = u.block; return; }
         if (u.block) { f.dash = 0; if (f.mv !== 'block') this.go(f, 'block', 1); const M = this.m(f); f.p = Math.min(M.hold, f.p + M.fps / 30); f.since++; return; }
         /* two taps the same way: a quick step in, or out of reach */
@@ -189,7 +196,7 @@ export class Sim {
         if (f.hp > 0 && !f.late && this.phase === 'fight' && f.p >= m.land) {
           if (f.buf.L || f.buf.H) { f.rise = f.buf.H >= f.buf.L ? 'H' : 'L'; f.buf.L = f.buf.H = 0; }
           if (f.p >= m.lie) {
-            if (!f.rise && u.x * f.d < -.2 && f.p < m.lie + 6) { this.go(f, 'roll'); f.inv = ROLL + 4; this.emit('roll', { x: f.x, i: f.i }); return; }
+            if (!f.rise && u.x * this.side(f) < -.2 && f.p < m.lie + 6) { this.go(f, 'roll'); this.turn(f); f.inv = ROLL + 4; this.emit('roll', { x: f.x, i: f.i }); return; }
             if (!f.rise && u.y < -.3 && f.p < m.lie + 1 && f.lie < LIE) { f.lie++; return; }
             if (f.rise && f.p > m.f.length - 7) { const k = f.rise, M = this.art[f.id].moves; f.rise = ''; f.wall = 0; this.blow(f, k === 'H' ? 'kick' : M.low ? 'low' : 'cross', k); f.inv = Math.ceil((k === 'H' ? QUICK.kick : QUICK.low)[0] * 1.2); return; }
           }
@@ -199,9 +206,9 @@ export class Sim {
       default: {      // every blow
         const i = f.p | 0, big = this.big(f, m), on = this.phase === 'fight'; if (!f.said && i >= m.hit[0] - 3) { f.said = 1; this.emit('swing', { i: f.i, h: big }); }
         if (f.sp) { this.run(f, g, m, i); return; }
-        if (i < m.hit[0] && this.gap() > m.reach + .1 && i > 0) f.x += f.d * ((m.step || 0) + (f.far && !m.lift ? 1.3 : 0)) * m.lead / 60;       // a short step in, so he does not punch the air
+        if (i < m.hit[0] && this.ahead(f) > m.reach + .1 && i > 0) f.x += f.d * ((m.step || 0) + (f.far && !m.lift ? 1.3 : 0)) * m.lead / 60;       // a short step in, so he does not punch the air
         /* a string that is landing keeps up with him: each blow knocks him back, and the next one steps in after him */
-        if (i < m.hit[0] && f.hitting > 0) { const need = this.gap() - m.reach + .1; if (need > 0) f.x += f.d * Math.min(.12, need * .4); }
+        if (i < m.hit[0] && f.hitting > 0) { const need = this.ahead(f) - m.reach + .1; if (need > 0) f.x += f.d * Math.min(.12, need * .4); }
         if (i >= m.hit[0]) f.post++; if (f.landed) f.touch++;
         if (!f.landed && i >= m.hit[0] && i <= m.hit[1]) { const mv = f.mv; this.strike(f, g, m); if (f.mv !== mv) return; }
         if (f.pow && POWERS[f.id].twice && !big && f.touch === 2 && g.hp > 0) { const n = f.touch; f.landed = 0; this.strike(f, g, { ...m, dmg: m.dmg * .5 }); f.landed = 1; f.touch = n + 1; if (this.phase !== 'fight') return; }
@@ -219,7 +226,7 @@ export class Sim {
   }
   next(f, n) { const [mv, mod] = SPECIAL[f.id].by[n], h = f.hitting; this.blow(f, mv, 'S', mod); f.hitting = n ? h : 0; f.sp = n + 1; }
   run(f, g, m, i) {
-    const D = f.mod, first = f.sp === 1, far = this.gap() - m.reach + (D.leap ? .4 : .06);
+    const D = f.mod, first = f.sp === 1, far = this.ahead(f) - m.reach + (D.leap ? .4 : .06);
     if (i < m.hit[0] && far > 0) f.x += f.d * Math.min(first ? .085 * (D.run || 1) : .2, far); if (i >= m.hit[0]) f.post++; if (f.landed) f.touch++;
     /* leap: he goes up in the air for it, and is down again when the blow is through */
     if (D.leap) f.up = D.leap * Math.max(0, 4 * (q => q * (1 - q))(Math.min(1, (f.p + 1) / (m.hit[1] + 1))));
@@ -241,8 +248,8 @@ export class Sim {
   /* hi, mid, low or over: what gets past what */
   height(f, m) { return f.mod?.at || m.at || (f.mv === 'airkick' ? 'over' : f.mv === 'sweep' ? 'low' : f.mid || f.mv === 'low' || f.mv === 'lunge' || f.mv === 'kick' && m.y < 1.5 ? 'mid' : 'hi'); }
   strike(f, g, m) {
-    const gap = (g.x - f.x) * f.d, scoop = f.mod?.scoop && g.mv === 'down' && !g.air && !f.ch.includes(' scoop ') && g.p < this.art[g.id].moves.down.lie + 5; if (gap > m.reach + (scoop ? .6 : .14) || g.inv || g.mv === 'down' && !g.air && !scoop) return; const H = this.big(f, m), D = f.mod || {}, S = f.sp, end = D.end || (f.sp ? '' : m.end), loft = g.air, at = f.sp ? f.sp > 1 ? 'over' : 'mid' : this.height(f, m), duck = g.mv === 'crouch' || g.mv === 'low' || g.mv === 'sweep', W = f.pow ? POWERS[f.id] : {}, V = g.pow ? POWERS[g.id] : {}, tall = this.art[g.id].tall || 1.8;
-    if (!loft && (at === 'hi' && duck || (at === 'low' || f.mv === 'low') && g.up > .12 || g.up > .42 && at !== 'over')) return; f.landed = 1; const y = Math.min(m.y + (f.up || 0) * .5, tall * (duck ? .66 : .92)) + g.up * .7, link = f.link, meet = f.x + f.d * (Math.min(gap + .1, m.reach) - .12);
+    const gap = (g.x - f.x) * f.d, scoop = f.mod?.scoop && g.mv === 'down' && !g.air && !f.ch.includes(' scoop ') && g.p < this.art[g.id].moves.down.lie + 5; if (gap < 0 || gap > m.reach + (scoop ? .6 : .14) || g.inv || g.mv === 'down' && !g.air && !scoop) return; const H = this.big(f, m), D = f.mod || {}, S = f.sp, end = D.end || (f.sp ? '' : m.end), loft = g.air, at = f.sp ? f.sp > 1 ? 'over' : 'mid' : this.height(f, m), duck = g.mv === 'crouch' || g.mv === 'low' || g.mv === 'sweep', W = f.pow ? POWERS[f.id] : {}, V = g.pow ? POWERS[g.id] : {}, tall = this.art[g.id].tall || 1.8;
+    if (!loft && (at === 'hi' && duck || (at === 'low' || f.mv === 'low') && g.up > .12 || g.up > .42 && at !== 'over')) return; f.landed = 1; g.d = -f.d; const y = Math.min(m.y + (f.up || 0) * .5, tall * (duck ? .66 : .92)) + g.up * .7, link = f.link, meet = f.x + f.d * (Math.min(gap + .1, m.reach) - .12);
     const drive = f.drive; f.drive = 0; const open = drive || W.through && H, up = g.mv === 'jolt' || g.mv === 'block' && g.p >= 1 && g.p <= this.art[g.id].moves.block.hold, down = g.mv === 'crouch' && (g.cb || g.stun);
     const guard = !open && f.sp < 2 && (up && at !== 'low' || down && at !== 'over');
     /* the guard went up just as it came in: he turns it aside, and the other man is wide open */
@@ -278,7 +285,8 @@ export class Sim {
     if (this.gap() > (this.free && g.mv === 'hit' && f.landed ? 1.7 : 1.12) || g.inv || g.mv === 'down' || g.up) return false; f.dash = 0; const caught = g.mv === 'hit'; if (this.att(g) && this.big(g) && !g.landed && g.p > 3) return false; f.rush = 0;
     if (this.free && caught && f.combo) { const G = g.guess; if (G === 'G') { f.key = ' throw '; this.steal(f, g, 'G', (f.x + g.x) / 2, 1.3); f.combo = 0; g.inv = 0; return this.grab(g, f), true; } if (G && G !== 'x') { g.guess = 'x'; this.emit('wrong', { i: g.i, b: 'G' }); } } else if (this.free && !f.combo) f.ch = '';
     if (this.free && !caught) { f.combo = f.sum = f.own = 0; f.ch = ''; g.guess = ''; }
-    const T = THROW[f.id]; for (const q of [f, g]) { q.push = q.shove = q.up = q.air = 0; if (!['idle', 'hit', 'block'].includes(q.mv)) this.go(q, 'idle'); }
+    /* pulling away as he takes hold: he is swung round to the other side */
+    this.turn(f); if (f.behind && !caught) f.d = -f.d; f.behind = 0; g.d = -f.d; const T = THROW[f.id]; for (const q of [f, g]) { q.push = q.shove = q.up = q.air = 0; if (!['idle', 'hit', 'block'].includes(q.mv)) this.go(q, 'idle'); }
     /* a step in from the wall if he needs the room */
     const far = T.room || Math.min(2.2, T.keys.at(-1)[1] + .6); this.toss = { by: f.i, t: T.start, n: 0, till: caught ? CAUGHT : ESCAPE, x: cl(f.x, f.d > 0 ? -EDGE + .2 : -EDGE + far, f.d > 0 ? EDGE - far : EDGE - .2), x0: f.x, g0: g.x, o: null }; this.go(f, 'toss'); return true;
   }
@@ -301,18 +309,18 @@ export class Sim {
   /* knocked into the rails at the end of the street: he hits them, hangs there a moment, and comes off towards the other man, who may hit him once more. Once in a combo */
   rails() {
     for (const g of this.f) {
-      const m = this.art[g.id].moves.down, out = -g.push * g.d; if (g.wall || (g.d > 0 ? g.x > -EDGE : g.x < EDGE) || !(g.mv === 'down' && g.p < m.land - 1 && (g.air || out > 2 && g.since > 2) || g.mv === 'hit' && (g.bang || out > 3.5))) continue;
+      const m = this.art[g.id].moves.down, end = g.x < 0 ? -1 : 1, out = g.push * end; if (g.wall || g.x * end < EDGE || out < 0 || !(g.mv === 'down' && g.p < m.land - 1 && (g.air || out > 2 && g.since > 2) || g.mv === 'hit' && (g.bang || out > 3.5))) continue;
       /* with his back to them already: the blow is seen to land first, and a moment later he hits the rails */
       const near = g.mv === 'hit'; if (near) { if (!g.bang) { g.bang = 7; continue; } if (--g.bang) continue; this.go(g, 'down', 2); }
-      g.wall = 1; g.air = 2; g.up = Math.max(g.up, .1); g.vy = .037; g.push = g.d * 4.2; g.p = Math.min(g.p, m.land - 3); g.said = 0; g.hp = g.hp > 0 && this.phase === 'fight' ? Math.max(1, g.hp - 4 * LONG.HURT) : g.hp; this.stop = Math.max(this.stop, near ? 5 : 6); this.emit('rail', { x: g.x, i: g.i, d: -g.d, m: MASS[g.id] || 1 });
+      g.wall = 1; g.air = 2; g.up = Math.max(g.up, .1); g.vy = .037; g.push = -end * 4.2; g.p = Math.min(g.p, m.land - 3); g.said = 0; g.hp = g.hp > 0 && this.phase === 'fight' ? Math.max(1, g.hp - 4 * LONG.HURT) : g.hp; this.stop = Math.max(this.stop, near ? 5 : 6); this.emit('rail', { x: g.x, i: g.i, d: end, m: MASS[g.id] || 1 });
     }
   }
   apart() {
     const [a, b] = this.f; for (const f of this.f) if (f.shove) { const s = cl(f.shove * .4, -PUSH, PUSH); f.x += s; f.shove -= s; if (Math.abs(f.shove) < .005) f.shove = 0; }
-    if (this.toss) return; this.rails(); const solid = a.mv !== 'down' && b.mv !== 'down', d = this.gap(); if (solid && d < NEAR) { const q = Math.min((NEAR - d) / 2, PUSH / 2); a.x -= q; b.x += q; }
+    if (this.toss) return; this.rails(); const [L, R] = a.x < b.x || a.x === b.x && a.d > 0 ? [a, b] : [b, a], over = f => AIR.has(f.mv) && f.up > OVER, solid = a.mv !== 'down' && b.mv !== 'down' && !over(a) && !over(b), d = R.x - L.x; if (solid && d < NEAR) { const q = Math.min((NEAR - d) / 2, PUSH / 2); L.x -= q; R.x += q; }
     /* what the end of the floor takes off a man's knock back goes to the one who hit him, so they still come apart */
-    for (const g of this.f) { const f = this.foe(g), over = g.d > 0 ? -EDGE - g.x : g.x - EDGE; if (over > 0 && !g.up && !f.up && ['hit', 'jolt', 'crouch'].includes(g.mv) && d < 1.7) f.x -= f.d * Math.min(over, .07); }
-    a.x = cl(a.x, -EDGE, EDGE - .5); b.x = cl(b.x, -EDGE + .5, EDGE); if (solid && this.gap() < NEAR) { const q = Math.min(NEAR - this.gap(), d < NEAR ? PUSH / 2 : PUSH); if (a.x <= -EDGE) b.x += q; else if (b.x >= EDGE) a.x -= q; }
+    for (const g of this.f) { const f = this.foe(g), end = g.x < 0 ? -1 : 1, past = g.x * end - EDGE; if (past > 0 && !g.up && !f.up && ['hit', 'jolt', 'crouch'].includes(g.mv) && d < 1.7) f.x -= end * Math.min(past, .07); }
+    a.x = cl(a.x, -EDGE, EDGE); b.x = cl(b.x, -EDGE, EDGE); const left = R.x - L.x; if (solid && left < NEAR) { const q = Math.min(NEAR - left, d < NEAR ? PUSH / 2 : PUSH); if (L.x <= -EDGE) R.x += q; else if (R.x >= EDGE) L.x -= q; }
   }
 }
 
@@ -320,24 +328,24 @@ export class Sim {
 export class Brain {
   constructor(i, lvl = .5) { this.i = i; this.l = lvl; this.wait = 20; this.plan = 0; this.pt = 0; this.guard = 0; this.q = 0; }
   think(s) {
-    const u = NONE(); const f = s.f[this.i], g = s.foe(f), d = s.gap(); if (s.phase === 'finish' && s.win === this.i) { const k = s.note, C = CODE[f.id]; if (k < C.length && !s.called) { if (this.nk !== s.from) { this.nk = s.from; this.at = due(s) + (s.rnd() - .5) * 8 | 0; this.miss = s.rnd() > .84 + .16 * this.l; } if (s.pt === this.at && !this.miss) u[C[k]] = 1; } return u; } this.nk = -1; const r = () => s.rnd(); if (s.toss && s.toss.by !== this.i && s.toss.n === 9 && r() < .08 + this.l * .5) u.G = 1; if (s.phase !== 'fight' || s.toss) return u; const M = s.m(g), L = this.l, mine = s.art[f.id].moves;
+    const u = NONE(); const f = s.f[this.i], g = s.foe(f), d = s.gap(), to = s.side(f); if (s.phase === 'finish' && s.win === this.i) { const k = s.note, C = CODE[f.id]; if (k < C.length && !s.called) { if (this.nk !== s.from) { this.nk = s.from; this.at = due(s) + (s.rnd() - .5) * 8 | 0; this.miss = s.rnd() > .84 + .16 * this.l; } if (s.pt === this.at && !this.miss) u[C[k]] = 1; } return u; } this.nk = -1; const r = () => s.rnd(); if (s.toss && s.toss.by !== this.i && s.toss.n === 9 && r() < .08 + this.l * .5) u.G = 1; if (s.phase !== 'fight' || s.toss) return u; const M = s.m(g), L = this.l, mine = s.art[f.id].moves;
     /* on the floor: he makes up his mind once */
-    if (f.mv === 'down') { this.wake ||= 1 + r() * 9 | 0; const w = this.wake; if (w < 3) u.x = -f.d; else if (w < 4) u.y = -1; else if (w < 4 + L * 3 && f.p >= s.m(f).lie && d < 1.8) u[w % 2 ? 'H' : 'L'] = 1; return u; } this.wake = 0;
+    if (f.mv === 'down') { this.wake ||= 1 + r() * 9 | 0; const w = this.wake; if (w < 3) u.x = -to; else if (w < 4) u.y = -1; else if (w < 4 + L * 3 && f.p >= s.m(f).lie && d < 1.8) u[w % 2 ? 'H' : 'L'] = 1; return u; } this.wake = 0;
     if (AIR.has(f.mv)) { if (f.mv === 'air' && f.fly > 16 && d < mine.airkick.reach + .25) u.H = 1; return u; }
     const sees = s.att(g) && !g.landed && g.p < M.hit[0] && d < M.reach + .4; if (sees && !this.saw) { this.saw = 1; this.sharp = 0; if (r() < .2 + L * .45) { this.sharp = r() < L * .22; this.guard = 14 + r() * 16; const at = s.height(g, M); this.duck = at === 'low' ? r() < .3 + L * .6 : at === 'hi' && r() < .2 * L; } } if (!sees) this.saw = 0;
     if (this.guard > 0) { this.guard--; u.block = this.sharp ? 1 : 2; if (this.duck) u.y = -1; return u; }
     /* a full meter: the special when he has just landed one, or when the other man has left himself open */
-    if (f.pw >= 100 && !f.pow && d < 1.9 && (f.landed && s.att(f) && !f.sp ? r() < .02 + L * .1 : s.att(g) && g.post > 2 && !g.landed ? r() < .02 + L * .12 : r() < .003 && g.mv !== 'block')) { u.S = 1; u.x = f.d; return u; }
+    if (f.pw >= 100 && !f.pow && d < 1.9 && (f.landed && s.att(f) && !f.sp ? r() < .02 + L * .1 : s.att(g) && g.post > 2 && !g.landed ? r() < .02 + L * .12 : r() < .003 && g.mv !== 'block')) { u.S = 1; u.x = to; return u; }
     if (f.pw >= 100 && !f.pow && (POWERS[f.id].back ? (f.log?.[0] ?? 0) - f.hp > 9 : 1) && r() < .01 + L * .03) { u.S = 1; return u; }
     if (s.free && s.held(f)) { if (g.combo > 1 && this.gs !== g.hitT) { this.gs = g.hitT; if (!f.guess && r() < .06 + L * .3) u['LHG'[r() < .45 ? 0 : r() < .8 ? 1 : 2]] = 1; } return u; }
-    if (f.landed && s.att(f)) { if (this.q !== f.str) { this.q = f.str; const c = r(), named = ways(f.id, f.str), on = s.free && !(named.length && r() < .45) ? left(f, sitting(g)) : named; if (on.length && c < .3 + L * .6) { const k = on[Math.min(on.length - 1, r() * on.length | 0)]; u[k.at(-1)] = 1; if (k[0] === 'f') u.x = f.d; if (k[0] === 'd') u.y = -1; } else if (c > .95) u.G = 1; } return u; } this.q = '';
+    if (f.landed && s.att(f)) { if (this.q !== f.str) { this.q = f.str; const c = r(), named = ways(f.id, f.str), on = s.free && !(named.length && r() < .45) ? left(f, sitting(g)) : named; if (on.length && c < .3 + L * .6) { const k = on[Math.min(on.length - 1, r() * on.length | 0)]; u[k.at(-1)] = 1; if (k[0] === 'f') u.x = to; if (k[0] === 'd') u.y = -1; } else if (c > .95) u.G = 1; } return u; } this.q = '';
     if (g.air && d < 1.7 && r() < .06 + L * .1) { u.L = 1; return u; }
-    if (g.mv === 'down') { if (d < 1.5) u.x = -f.d; return u; }
+    if (g.mv === 'down') { if (d < 1.5) u.x = -to; return u; }
     if (--this.pt <= 0) { this.plan = r() < .75 ? 1 : r() < .5 ? -1 : 0; this.pt = 25 + r() * 45; }
     const jab = mine.jab.reach, kick = mine.kick.reach;
     if (this.low > 0) { this.low--; u.y = -1; if (this.low === 1) u[r() < .6 ? 'H' : 'L'] = 1; return u; }
-    if (d > kick + .1) { u.x = f.d; if (d > kick + .5 && r() < .012 + L * .02) u.dash = 1; if (d < kick + 1 && r() < .006 + L * .008) { if (r() < .55) u.y = 1; else u.H = 1; } return u; }
-    if (--this.wait <= 0) { this.wait = 14 + (1 - L) * 44 + r() * 34; const c = r(); if (g.mv === 'block' && c < .3 || c < .11) u.G = 1; else if (c > .88 || g.mv === 'block' && c > .6) this.low = 9; else if (c > .82) { u.y = 1; u.x = f.d; } else if (d > jab + .05 ? c < .55 : c < .24) u.H = 1; else if (d <= jab + .2) { u.L = 1; if (r() < .25) u.x = f.d; } else u.x = f.d; return u; }
-    u.x = this.plan > 0 && d > jab ? f.d : this.plan < 0 ? -f.d * .9 : 0; return u;
+    if (d > kick + .1) { u.x = to; if (d > kick + .5 && r() < .012 + L * .02) u.dash = 1; if (d < kick + 1 && r() < .006 + L * .008) { if (r() < .55) u.y = 1; else u.H = 1; } return u; }
+    if (--this.wait <= 0) { this.wait = 14 + (1 - L) * 44 + r() * 34; const c = r(); if (g.mv === 'block' && c < .3 || c < .11) { u.G = 1; if (f.x * to < -1.6 && r() < .6) u.x = -to; } else if (c > .88 || g.mv === 'block' && c > .6) this.low = 9; else if (c > .82) { u.y = 1; u.x = to; } else if (d > jab + .05 ? c < .55 : c < .24) u.H = 1; else if (d <= jab + .2) { u.L = 1; if (r() < .25) u.x = to; } else u.x = to; return u; }
+    u.x = this.plan > 0 && d > jab ? to : this.plan < 0 ? -to * .9 : 0; return u;
   }
 }
