@@ -16,6 +16,7 @@ import { Thrown } from './thrown.js';
 import { Props } from './props.js';
 import { Week } from './week.js';
 import { Vault } from './vault.js';
+import { Cell } from './cell.js';
 import { CAST, Lobby } from './lobby.js';
 import { GAME, PLACES, START } from '../world/world.js';
 import { of } from './cast.js';
@@ -52,7 +53,7 @@ const finArt = i => art[(FIN[sim.f[i].id + '>' + sim.f[1 - i].id] || FIN[sim.f[i
 const ready = (w, v) => { const F = FIN[w + '>' + v] || FIN[w]; return (!F.art || !!art[F.art]) && (!F.pair || !!art[F.pair.id]); };
 await tick(); const crowd = buildCrowd(scene); crowd.go(opt.place); await Promise.all([snd.prepare(), Promise.race([crowd.ready, new Promise(r => setTimeout(r, 6000))])]); const fx = new FX(scene, cam);
 const shared = new Set(scene.children), scenery = () => scene.children.filter(o => shared.has(o) || o.userData.arena);      // the arena, its lights and its people: what goes when it is taken apart
-const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), vault = new Vault(scene), props = new Props(scene), THROWS = of('throws');
+const cards = [0, 1].map(() => new Card(scene)), both = new Card(scene), arms = new Front(scene), Z = .55, rails = new Rails(scene, Z), thrown = new Thrown(scene, Z), week = new Week(scene), vault = new Vault(scene), cell = new Cell(scene), props = new Props(scene), THROWS = of('throws');
 const stills = {}, still = id => { const A = art[id]; if (!A?.big) return null; const S = stills[id] ||= new Still(scene, A); S.m.material.color.set(here().tint); return S; };
 /* light behind a man, for a full meter being spent, and for shoes on fire */
 const aura = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffffffc0'); r.addColorStop(.45, '#ffffff50'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 1; scene.add(m); return m; });
@@ -167,7 +168,7 @@ function rematch() { match = { wins: [0, 0], n: 1, pw: [0, 0] }; snd.play('ui');
 /* the ending: the screen goes wide and the film takes the camera */
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('coding'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
-  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, props, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
 }
 /* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
 const back = [0, 0];      // how far he still has to turn back to face the other man
