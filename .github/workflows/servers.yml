@@ -1,0 +1,18 @@
+# Checks that the public servers two players meet on are up. Runs when the list or the check changes, or by hand from the Actions tab.
+name: Online servers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [engine/meet.js, tools/servers.mjs, .github/workflows/servers.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node tools/servers.mjs
