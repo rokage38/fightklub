@@ -17,7 +17,7 @@ export class Cannon {
     const ball = this.ball = new THREE.Mesh(new THREE.SphereGeometry(.17, 20, 14), lit('#23242c')); ball.add(new THREE.Mesh(ball.geometry, ink(.014))); const shine = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), lit('#8d93a8')); shine.position.set(-.06, .08, .12); ball.add(shine); ball.traverse(o => { o.renderOrder = 3.2; }); g.add(ball);
     const dot = (c0, c1, at = 0) => textTex(64, 64, (c, n) => { const q = c.createRadialGradient(n / 2, n / 2, 1, n / 2, n / 2, n / 2); q.addColorStop(0, c0); q.addColorStop(at || .01, c0); q.addColorStop(1, c1); c.fillStyle = q; c.fillRect(0, 0, n, n); });
     this.spark = soft(dot('rgba(255,250,210,1)', 'rgba(255,130,20,0)', .12), 6, THREE.AdditiveBlending); this.flame = soft(dot('rgba(255,244,190,1)', 'rgba(255,96,10,0)', .25), 5.5, THREE.AdditiveBlending); const cloud = dot('rgba(240,238,246,.95)', 'rgba(200,196,214,0)', .45); this.puffs = Array.from({ length: PUFFS }, () => { const s = soft(cloud, 5); s.a = [r(), r(), r(), r()]; return s; });
-    g.visible = false; g.traverse(o => { o.frustumCulled = false; if (o.material && !o.isSprite) o.material.side = THREE.DoubleSide; }); this.scene.add(g);
+    g.visible = false; g.traverse(o => { o.frustumCulled = false; if (o.material && !o.isSprite && o.material.side !== THREE.BackSide) o.material.side = THREE.DoubleSide; }); this.scene.add(g);
   }
   /* s: what film.js worked out for this frame, or null to put it all away. x, d: where the winner started and which way he faces. t: the clock that never slows down */
   set(s, x = 0, d = 1, z = 0, t = 0) {
