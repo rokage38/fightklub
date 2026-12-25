@@ -11,6 +11,7 @@ const MAKE = {
   ball: g => { const w = toon({ color: '#f7f6f2' }), k = toon({ color: '#1c1c22' }), r = .11, m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), w); m.castShadow = true; m.add(new THREE.Mesh(m.geometry, ink(.01))); g.add(m); const P = new THREE.IcosahedronGeometry(r, 0).attributes.position, seen = new Set(), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const id = v.toArray().map(q => q.toFixed(3)).join(); if (seen.has(id)) continue; seen.add(id); const c = new THREE.Mesh(new THREE.CircleGeometry(.04, 5), k); c.position.copy(v).multiplyScalar(1.02); c.lookAt(v.multiplyScalar(2)); g.add(c); } },
   shoe: g => { const w = toon({ color: '#f4f2ee' }), k = toon({ color: '#d9d6cf' }); g.add(box(.3, .035, .1, k, 0, -.05, 0), box(.27, .06, .095, w, .01, 0, 0), box(.12, .1, .09, w, -.07, .06, 0)); },
 };
+export const make = kind => { const g = new THREE.Group(); MAKE[kind](g); return g; };
 export class Thrown {
   constructor(scene, z) { this.s = scene; this.z = z; this.made = {}; this.n = [0, 0]; this.was = [0, 0]; this.now = [null, null]; this.loose = []; }
   get(kind, i) { const k = kind + i; if (!this.made[k]) { const g = this.made[k] = new THREE.Group(); MAKE[kind](g); this.s.add(g); } this.made[k].visible = true; this.made[k].scale.setScalar(1); return this.made[k]; }
