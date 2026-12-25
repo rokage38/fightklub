@@ -1,11 +1,11 @@
-/* Who else has the game open. A crew is everybody who has opened a link from one of its members, and anybody can be in a few. They meet in a room that is only theirs (meet.js): its code comes with the link and is kept on each device, and everything said in it is locked with that code, so nobody else can read who is on or call them.
+/* Who else has the game open. Everybody meets in one room (LOBBY in online.js, meet.js) from the moment the page is up until it is shut or put away.
    What is said is only which of the faces somebody is, whether they are in a fight, and the code of a room when they call. The fight itself is link.js, in a room of its own. */
 import { Meet, word } from './meet.js';
 const EVERY = 8000, GONE = 21000;
 export class Here {
   /* on: { list(people), call(m), knock(m), no(m), drop(m) }. people: [{ id, who, busy }] */
   constructor(crews, who, on) {
-    this.who = who; this.on = on; this.id = word(); this.busy = false; this.people = new Map(); this.meets = crews.map(c => new Meet(c, true, { up: () => { this.say('on'); this.say('who'); }, say: m => this.hear(m), bytes() {} }, true));
+    this.who = who; this.on = on; this.id = word(); this.busy = false; this.people = new Map(); this.meets = crews.map(c => new Meet(c, true, { up: () => { this.say('on'); this.say('who'); this.on.up?.(); }, say: m => this.hear(m), bytes() {} }, true));
     this.t = setInterval(() => { if (!document.hidden) this.say('on'); this.sweep(); }, EVERY); this.eye = () => this.say(document.hidden ? 'off' : 'on'); this.bye = () => this.say('off'); document.addEventListener('visibilitychange', this.eye); addEventListener('pagehide', this.bye);
   }
   get up() { return this.meets.some(m => m.up.length); }

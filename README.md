@@ -85,11 +85,20 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
 
 Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round lasts and who wins how often. `LONG` in `engine/sim.js` sets the length.
 
+## The test version
+
+The same address with `?next` on the end has the new grabs, Power and finisher. Everywhere else they are off (`sim.plus` is 0) and the rules are the ones above. It has its own lobby, so nobody on it meets somebody playing by the other rules.
+
+- `engine/call.js`: the finisher, a code of arrows. Each fighter's is `call` in `world/fighters/`, out of U D L R.
+- `engine/grabs.js`: throws by direction. Their names are `grabs` in `world/fighters/`.
+- `engine/beam.js`: the light from the sky.
+- `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.
+
 ## Playing online
 
-FIGHT A FRIEND on the title asks who you are once, then shows which of your friends have the game open. Tap one and it comes up on their screen, whatever they are doing; if they press FIGHT, you are both picking fighters. Friends who are not there get a link, which puts them straight in and is good for ever.
+The title screen shows everybody who has the game open. Tap a face and it comes up on their screen; if they press FIGHT, you are both picking fighters. Anybody already fighting shows as IN A FIGHT. Tapping your own face says who you are, and until then you show as SOMEONE. INVITE A FRIEND makes a link that puts whoever opens it straight into a fight with you, and calls the phones of friends who aren't there but have allowed it.
 
-Who can see each other: a link carries the code of its sender's crew, and whoever opens it is in that crew from then on. The code is kept on each device. Everything said between them is encrypted with it, so nobody who only has the address of the game can see who is on or call them. Anybody the link is passed on to can. There is no server of our own and nothing to sign up for.
+Who can see each other: everybody. There is one room for the whole game, `LOBBY` in `engine/online.js`, and its code is in this public repository, so it keeps nobody out. All that is said in it is which face somebody is and whether they are fighting. The relay is ours (`relay/`), with free public servers behind it.
 
 - `engine/meet.js`: where the two find each other. Free public message servers, all of them at once, locked with a key made from the room's code. They come with no promises: if one closes, put another in `SERVERS`.
 - `engine/link.js`: the line. Straight from one device to the other if the networks allow it. If not, after about seven seconds, everything goes by way of whichever message server answers quickest.

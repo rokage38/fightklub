@@ -5,6 +5,8 @@ export default {
   power: { name: 'NORTH LONDON', secs: 7, speed: 1.14, dmg: 1.1, colour: '#ff4b4b', pose: 'roar' },
   special: { name: 'STOPPAGE TIME', by: [['jab', { dmg: 2, rate: 1.3 }], ['jab', { dmg: 2, rate: 1.5 }], ['cross', { dmg: 3, rate: 1.3 }], ['knee', { dmg: 3, rate: 1.4 }], ['hook', { dmg: 3, rate: 1.4 }], ['knee', { dmg: 3, rate: 1.5 }], ['upper', { dmg: 5, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },
   code: 'HHLHL',
+  call: 'RDRDLU',
+  grabs: { f: ['ON THE ROPES', 'cross'], u: ['UPPERCUT', 'upper'], d: ['CANVAS', 'low'] },
   combos: {
     'L L L': ['hook'], 'L L L H': ['kick', { end: 'floor', name: 'TOP BINS' }], 'L H': ['knee'], 'L H L': ['hook'], 'L H L H': ['upper', { end: 'launch', name: 'CROSSBAR' }], 'L dL': ['low'], 'L dL H': ['upper', { end: 'launch', name: 'OFF THE LINE' }],
     'fL L': ['cross'], 'fL L H': ['knee', { end: 'push', name: 'UNDER THE RIBS' }], 'L L fH': ['lunge', { end: 'push', name: 'LATE TACKLE' }], 'dL H': ['upper', { end: 'launch' }], 'fL fH': ['lunge', { end: 'floor', name: 'STRAIGHT RED' }],
