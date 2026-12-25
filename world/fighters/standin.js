@@ -9,7 +9,7 @@ const combos = {
 };
 const special = { name: 'FULL SET', by: [['low', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.1 }], ['cross', { dmg: 3, rate: 1.2 }], ['hook', { dmg: 3, rate: 1.3 }], ['upper', { dmg: 5, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] };
 /* the same short ending for all of them: three to the head, one to the body, one that sends them flying, arm in the air */
-const ending = {
+export const ending = {
   name: 'FINISHED', len: 330,
   a: [[0, 'idle', 0, 1], [14, 'jab', 0, 1], [34, 'cross', 0, 1], [58, 'hook', 0, 1], [80, 'low', 0, .8], [104, 'upper', 0, .35], [142, 'upper', 5, .25], [190, 'idle', 0, 1], [226, 'win', 0, .8]],
   v: [[0, 'daze', 0, 1], [20, 'hit', 1, .5], [42, 'hit', 1, .5], [67, 'hit', 1, .5], [87, 'hit', 6, .15], [132, 'down', 1, .12], [152, 'down', 3, .28], [184, 'down', 'land', .8]],
