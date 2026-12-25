@@ -5,8 +5,9 @@ import { roll } from './shot.js';
 import { Sim, Brain, EDGE, INTRO, NEAR, NONE } from './sim.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, sgn = v => v < 0 ? -1 : 1;
 /* MOST: in the arena at once. EVERY: ticks between buzzers. LINE: how far apart in depth two can be and still hit each other. BACK, FRONT: how deep the arena is.
-   OVER: with this much health or less, being knocked into the rails is enough. GRIP: the same for being thrown at them. NEARLY: how close to the rails a throw has to land. PRIZE: health for putting somebody out. REST: how far health comes back by itself, for somebody nobody has touched for a while. Not once the last one is in */
-export const MOST = 4, EVERY = 20 * 60, LINE = .36, BACK = -.62, FRONT = .5, OVER = 26, GRIP = 48, NEARLY = 1.5, PRIZE = 40, REST = 45;
+   OVER: with this much health or less, being knocked into the rails is enough. GRIP: the same for being thrown at them. NEARLY: how close to the rails a throw has to land. PRIZE: health for putting somebody out. REST: how far health comes back by itself, for somebody nobody has touched for a while. Not once the last one is in.
+   SECOND, LEAST: coming in last used to win nearly half of them. So at every buzzer everybody in there gets SECOND health back, and whoever comes in starts level with them, with LEAST at least */
+export const MOST = 4, EVERY = 12 * 60, LINE = .36, BACK = -.62, FRONT = .5, OVER = 26, GRIP = 48, NEARLY = 1.5, PRIZE = 40, REST = 45, SECOND = 25, LEAST = 40;
 const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land']), LOOSE = new Set(['hit', 'down', 'air', 'airkick', 'roll']);
 export class Rumble extends Sim {
   /* line: who comes in, in order. start: how many of them start. people: which of them have a player */
@@ -20,7 +21,7 @@ export class Rumble extends Sim {
   enter(x) {
     const id = this.line.shift(), i = this.f.length; this.learn(id); const f = this.man(id, i); Object.assign(f, { on: 1, z: 0, at: i ? 0 : 1, halt: 0, grip: null, out: 0, outs: 0, weak: 0, fling: 0, from: -1, hurt: -999, keep: 0, enter: 0 }); this.f.push(f); if (x !== undefined) { f.x = x; f.d = -sgn(x); return f; }
     /* on the emptier side */
-    const L = this.left().filter(q => q !== f), d = L.reduce((a, q) => a + q.x, 0) > 0 ? -1 : 1; f.x = d * (EDGE + 1.5); f.d = -d; this.go(f, 'air'); f.fly = 0; f.drop = 1.7; f.vx = -d * 4.6; f.inv = 60; f.enter = 1; f.at = L.reduce((a, q) => !a || Math.abs(q.x - f.x) < Math.abs(a.x - f.x) ? q : a, null)?.i ?? 0; this.emit('buzzer', { i, x: f.x }); return f;
+    const L = this.left().filter(q => q !== f), d = L.reduce((a, q) => a + q.x, 0) > 0 ? -1 : 1; f.x = d * (EDGE + 1.5); f.d = -d; for (const q of L) { q.hp = Math.min(100, q.hp + SECOND); q.weak = 0; } f.hp = f.lag = cl(L.reduce((a, q) => a + q.hp, 0) / (L.length || 1), LEAST, 100); this.go(f, 'air'); f.fly = 0; f.drop = 1.7; f.vx = -d * 4.6; f.inv = 60; f.enter = 1; f.at = L.reduce((a, q) => !a || Math.abs(q.x - f.x) < Math.abs(a.x - f.x) ? q : a, null)?.i ?? 0; this.emit('buzzer', { i, x: f.x }); return f;
   }
   /* a blow that anybody could be throwing at him, not only the one he is looking at */
   coming(f) { return this.left().some(g => { if (g === f || this.foe(g) !== f || Math.abs(g.z - f.z) > LINE + .1) return false; const m = this.m(g); return this.att(g) && Math.abs(g.x - f.x) < m.reach + .9 && (g.landed || g.sp || !(g.post > m.act + 4)); }); }
