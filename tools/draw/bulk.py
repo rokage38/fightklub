@@ -11,17 +11,29 @@ def parts(rgb, a):
     skin = on & (h < 17) & (s > 55) & (s < 195) & (v > 85); shirt = on & (h > 18) & (h < 48) & (s > 50) & (v > 35) & (v < 165); black = on & (v < 62)
     clean = lambda m, o, c: cv2.morphologyEx(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, el(o)), cv2.MORPH_CLOSE, el(c)) > 0
     return clean(skin, 2, 5), clean(shirt, 3, 7), clean(black, 5, 3)
+# clips where he falls over: about where his hair is, by picture. In between it moves in a straight line
+FALLS = {'ahmzC': {12: (725, 270), 14: (525, 345), 17: (512, 335), 20: (700, 270), 23: (780, 325), 30: (728, 270), 42: (735, 325), 46: (500, 310), 50: (570, 350), 54: (430, 840), 58: (400, 880), 62: (395, 920), 66: (405, 930), 86: (400, 930), 90: (430, 815), 94: (525, 745), 98: (625, 705), 102: (730, 690), 106: (830, 600), 110: (810, 390), 118: (735, 275)}}
 def heads(clip):
-    """where his hair is in every picture: the top black thing in the first, then whichever is nearest to where it was. Not a fold in the shirt, and not half of him at once"""
-    was, l, lost = None, [], 0
+    """where his hair is in every picture. It starts at the top. After that every black thing near his shirt could be it, and the way through them that jumps about least is the one"""
+    falls = FALLS.get(os.path.basename(os.path.dirname(clip[0]))); seen = []
+    if falls: k = sorted(falls); xy = np.stack([np.interp(range(len(clip)), k, [falls[i][n] for i in k]) for n in (0, 1)], 1)
     for f in clip:
-        im = cv2.cvtColor(cv2.imread(f, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); _, shirt, black = parts(im[..., :3].copy(), im[..., 3]); far = cv2.distanceTransform((~shirt).astype(np.uint8), cv2.DIST_L2, 5)
-        b = [q for q in blobs(black, 700) if q[0] < 5000 and far[q[1]].mean() > 25]
-        if b:
-            q = min(b, key=lambda q: q[2][1] if was is None else np.hypot(*(q[2] - was)))
-            if was is None or np.hypot(*(q[2] - was)) < 60 + 25 * lost: was, lost = q[2], -1
-        l.append(was); lost += 1
-    return l
+        im = cv2.cvtColor(cv2.imread(f, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); skin, shirt, black = parts(im[..., :3].copy(), im[..., 3]); far = cv2.distanceTransform((~shirt).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float64)
+        # a head has a face next to it: skin on one side only. A strap round an ankle has a leg above it and a foot below
+        l = []
+        for size, m, mid in blobs(black, 500):
+            if size > 5500 or far[m].mean() < 18: continue
+            ring = (cv2.dilate(m.astype(np.uint8), el(7)) > 0) & ~m & skin; two = len(blobs(ring, 25)); l.append((np.array(mid), 40 * max(two - 1, 0) + max(far[m].min() - 60, 0) * .5))
+        if falls: here = xy[len(seen)]; l = [min([(q, np.hypot(*(q - here))) for q, _ in l if np.hypot(*(q - here)) < 75] or [(here, 0)], key=lambda q: q[1])]
+        seen.append(l)
+    if falls: return [l[0][0] for l in seen]
+    best = [(np.array(min((q[0] for q in seen[0]), key=lambda q: q[1])), 0.0, None)]; rows = [best]
+    for l in seen[1:]:      # shortest way through. Not seeing it at all costs a little
+        row = [(q, *min(((c + why + min(np.hypot(*(q - w)), 400) * 1.2, i) for i, (w, c, _) in enumerate(best)), key=lambda t: t[0])) for q, why in l]
+        i = min(range(len(best)), key=lambda i: best[i][1]); row += [(w, c + 45, i) for i, (w, c, _) in enumerate(best)]; row.sort(key=lambda t: t[1]); best = row[:12]; rows.append(best)
+    i, out = 0, []
+    for r in reversed(rows): out.append(r[i][0]); i = r[i][2] or 0
+    return out[::-1]
 def swell(mask, weight, k, out):
     """how far each place looks inwards for its picture: most at the edge, nothing in the middle of the limb or `out` px away from it"""
     m = mask.astype(np.uint8); i = cv2.distanceTransform(m, cv2.DIST_L2, 5); o = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5); s = cv2.GaussianBlur(i - o, (0, 0), 2.2)
@@ -37,7 +49,8 @@ def one(job):
     if sh and bl:
         shorts = bl[0]
         if hair is not None:
-            hair = hair - (x0, y0); t = sh[2] - hair; mid = hair + t / max(np.hypot(*t), 1) * 24; keep *= ((np.hypot(xx - mid[0], yy - mid[1]) - 62) / 26).clip(0, 1)
+            hair = hair - (x0, y0); t = sh[2] - hair; mid = hair + t / max(np.hypot(*t), 1) * 24; face = min((np.array(q[2]) for q in blobs(skin, 900) if q[0] < 9500), key=lambda q: np.hypot(*(q - hair)), default=mid)
+            for q in [hair, mid] + ([face] if np.hypot(*(face - hair)) < 95 else []): keep *= ((np.hypot(xx - q[0], yy - q[1]) - 60) / 24).clip(0, 1)
         waist = cv2.distanceTransform((~shorts[1]).astype(np.uint8), cv2.DIST_L2, 5); taper = ((waist - 35) / 95).clip(0, 1)
     else: taper = np.ones((H, W), np.float32)
     keep = cv2.GaussianBlur(keep, (0, 0), 5); skin &= keep > .25; much = np.zeros((H, W), np.float32); near = cv2.distanceTransform((~shirt).astype(np.uint8), cv2.DIST_L2, 5)
