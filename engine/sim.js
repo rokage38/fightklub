@@ -7,6 +7,7 @@ import { dive, due as kickDue, roll, setUp, shoot } from './shot.js';
 import { doing, left, sitting } from './chains.js';
 import { leads, route, ways } from './combos.js';
 import { THROW, even, hold, pace, picture, spin } from './grip.js';
+import { long } from './scenes.js';
 import { AGAIN, CODE, EARLY, HOLD, LATE, MISSES, SPECIAL, SPOT, due } from './specials.js';
 import { RUN, READ, SHOVE, TAKES, lands, lays, thrown } from './grabs.js';
 import { ARROWS, CALL, OPEN_AT, SILENCE, TIME, WEAK } from './call.js';
@@ -27,6 +28,8 @@ const HEAVY = new Set(['kick', 'lunge', 'sweep', 'airkick', 'heavy']), PACE = 1.
 /* defence, all in 60ths. ESCAPE: how long he has to press throw himself once he is held, and how long if he was caught out of a blow. PARRY: how fresh a guard has to be. OPEN: how long a parried man is left standing there. LIE: how long he may stay down */
 const ESCAPE = 20, CAUGHT = 12, PARRY = 8, OPEN = 34, LIE = 45; export const ROLL = 24;
 /* how long a round lasts. HURT: everything that takes health, against what the moves say. FILL: how fast the meter fills. About 70 seconds a round with the computer on both sides */
+/* a special with its drawings hurts this much more than the same blows without: nobody goes through a car and loses a twelfth of their health */
+export const CINE = 1.8;
 export const LONG = { HURT: .41, FILL: .6 };
 const PUSH = .1;                // the most two people standing in each other move apart in a tick, so nobody jumps
 /* he takes hold of the blow and throws them with it, instead of only turning it aside. cost: seconds of his power for each one he catches without guarding */
@@ -45,7 +48,7 @@ export const NAMES = of('name');
 export const POWERS = of('power');
 export class Sim {
   constructor(art, seed = 5, ids = Object.keys(NAMES).slice(0, 2)) { this.art = art; this.fin = [false, false]; for (const id of new Set(ids)) this.learn(id);
-    this.free = 0; this.plus = 0; this.away = [0, 0]; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.ball = null; this.f = ids.map((id, i) => this.man(id, i)); }
+    this.free = 0; this.plus = 0; this.cine = 0; this.show = null; this.shows = [0, 0]; this.away = [0, 0]; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.ball = null; this.f = ids.map((id, i) => this.man(id, i)); }
   /* his moves, as the rules need them. reach: from the feet to the fist, and on to the other man's face */
   learn(id) { const art = this.art; this.fill(art[id].moves, art[id], id); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); lays(id, art[id].moves); }
   man(id, i) { return { id, i, d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, echo: 0, echoT: 0, echoI: 0, spot: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 }; }
@@ -113,6 +116,7 @@ export class Sim {
     this.t++; if (this.t === 40 && this.phase === 'intro') this.emit('intro'); if (this.phase === 'intro' && this.t > INTRO) { this.phase = 'fight'; this.emit('go'); }
     for (const f of this.f) this.take(f, inp[f.i]);
     if (this.phase === 'intro') for (const f of this.f) { f.buf = { L: 0, H: 0, G: 0, S: 0 }; f.que = []; }      // nobody hits anybody before the bell
+    if (this.show) { if (++this.show.t >= this.show.len) this.shown(); return; }
     if (this.stop > 0) { this.stop--; return; }
     if (this.phase === 'fight' && --this.clock <= 0) { const [a, b] = this.f; this.over(a.hp >= b.hp ? 0 : 1, 'time'); }
     if (this.phase === 'fin') { this.pt++; return; }
@@ -265,6 +269,16 @@ export class Sim {
     const h = n ? f.hitting : 0; this.next(f, 0); f.hitting = h; f.inv = 12;
   }
   next(f, n) { const [mv, mod] = SPECIAL[f.id].by[n], h = f.hitting; this.blow(f, mv, 'S', mod); f.hitting = n ? h : 0; f.sp = n + 1; }
+  /* it has landed, and there are drawings of what happens next (scenes.js): the fight stands still under them, and goes on with the other one on the floor. With cine off, in the Rumble and where the drawings haven't arrived, he does all of its blows here instead */
+  scene(f, g) { const n = ++this.shows[f.i]; this.show = { by: f.i, n, t: 0, len: long(f.id, g.id, n), at: this.t }; this.stop = 0; this.slow = 0; this.emit('scene', { i: f.i, x: g.x }); }
+  shown() {
+    const f = this.f[this.show.by], g = this.foe(f), L = SPECIAL[f.id].by, W = g.pow ? POWERS[g.id] : {}, dmg = L.reduce((a, [, D]) => a + D.dmg, 0) * f.spx * CINE * (W.soft || 1); this.show = null;
+    g.hp = Math.max(1, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); this.gain(g, dmg * 1.1); f.hits += L.length; f.combo += L.length; f.sum += dmg; f.hitT = this.t;
+    /* where they come down again: a good step apart, both well inside */
+    const mid = cl((f.x + g.x) / 2, -EDGE + 1.7, EDGE - 1.7); f.x = mid - f.d * 1.15; g.x = mid + f.d * 1.15; f.push = g.push = f.up = g.up = f.air = g.air = g.vy = g.bounce = g.wall = 0; g.d = -f.d; g.guess = ''; g.ch = ''; f.ch = '';
+    for (const q of [f, g]) { for (const k of 'LHGS') q.buf[k] = 0; q.que = []; q.dash = 0; } this.go(f, 'idle'); f.inv = 14; const m = this.art[g.id].moves.down; this.go(g, 'down', m.land); g.said = 1; g.x0 = g.x; f.x0 = f.x;
+    this.emit('landed', { x: g.x, i: g.i, by: f.i }); this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum, name: SPECIAL[f.id].name });
+  }
   run(f, g, m, i) {
     const D = f.mod, first = f.sp === 1, far = this.ahead(f) - m.reach + (D.leap ? .4 : .06);
     if (i < m.hit[0] && far > 0) f.x += f.d * Math.min(first ? .085 * (D.run || 1) : .2, far); if (i >= m.hit[0]) f.post++; if (f.landed) f.touch++;
@@ -299,6 +313,7 @@ export class Sim {
     /* he is met at the end of the arm or leg, never through it */
     if (gap < m.reach && !m.throws || scoop) g.shove = (m.reach - gap) * f.d;
     if (guard) { g.hp = Math.max(1, g.hp - (H ? 2 : .5) * LONG.HURT); this.gain(g, H ? 4 : 1.5); this.gain(f, 1); g.push = f.d * (H ? 5 * far(g) : 2.6); if (down) { g.stun = H ? 20 : 11; g.p = this.m(g).hold; } else this.go(g, 'jolt'); this.stop = H ? 5 : 3; this.emit('block', { x: meet, y, h: H, i: g.i }); return; }
+    if (S === 1 && this.cine) { this.scene(f, g); return; }
     const counter = this.att(g) && !g.landed, more = g.mv === 'hit' || loft || scoop;
     if (this.free && more && f.combo && !f.sp) {
       const b = f.str.at(-1); if (g.guess && g.guess !== 'x') { const ok = g.guess === b; if (ok) { this.steal(f, g, b, meet, y); return; } g.guess = 'x'; this.emit('wrong', { i: g.i, b }); }

@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as t:
     def cut(c):
         name, span = c.split('='); a, b = map(float, span.split('-'))
         grey = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(a), '-i', clip, '-t', str(b - a), '-vf', 'fps=4,scale=64:36', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
-        light = max(.02, sum(grey) / len(grey) / 255); lift = min(1.9, math.log(light) / math.log(.3)) if light < .3 else 1; look = f',eq=gamma={lift:.2f}:saturation={1 + (lift - 1) * .35:.2f}:contrast={1 + (lift - 1) * .1:.2f}' if lift > 1.05 else ''
+        light = max(.02, sum(grey) / len(grey) / 255); lift = min(1.9, math.log(light) / math.log(.26)) if light < .26 else 1; look = f',eq=gamma={lift:.2f}:saturation={1.05 + (lift - 1) * .5:.2f}:contrast={1 + (lift - 1) * .1:.2f},curves=all=0/0 0.1/0.055 0.3/0.29 0.6/0.68 1/1' if lift > 1.05 else ''
         subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(a), '-i', clip, '-t', str(b - a), '-vf', f'fps={FPS},scale={W}:{H}:flags=lanczos{look}', '-c:v', 'libwebp', '-quality', str(Q), '-compression_level', '5', '-f', 'image2', f'{t}/{name}-%03d.webp'], check=True)
         return name, sorted(Path(t).glob(f'{name}-*.webp'))
     with ThreadPoolExecutor(4) as pool: done = list(pool.map(cut, cuts))
