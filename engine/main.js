@@ -31,6 +31,7 @@ import { FIN } from './fin.js';
 import { Demolish } from './demolish.js';
 import { Online } from './online.js';
 import { Ring } from './ring.js';
+import { Drama } from './drama.js';
 import { pace } from './net.js';
 import './steady.js';
 
@@ -74,6 +75,7 @@ const ember = new THREE.MeshBasicMaterial({ color: '#ffb050' });
 const tape = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#f1ebdf'; g.fillRect(0, 0, 512, 40); g.fillStyle = '#2f6bff'; g.font = '900 32px "Big Shoulders Display", Impact'; g.fillText(`${GAME.tape}   ${GAME.tape}   ${GAME.tape}`, 6, 31, 500); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .12, 28, 1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false })), x0 = m.geometry.attributes.position.array.slice(); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
   return (on, x, y, d, t) => { m.visible = !!on; if (!on) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const u = (x0[i * 3] / 1.7 + .5), v = d > 0 ? 1 - u : u; P.setXYZ(i, x0[i * 3], x0[i * 3 + 1] + Math.sin(v * 7 - t * .16) * .12 * v - v * v * .35, Math.cos(v * 6 - t * .13) * .1 * v); } P.needsUpdate = true; m.position.set(x - d * .68, y, Z + .16); }; })();
 let lamps = null, ruin = null, film = null;
+const drama = new Drama({ gl, scene, cam, cards, wide: small ? 2048 : 3072, Z, arena: () => scenery().filter(o => !rails.r.some(r => r.g === o)), plain: () => here().tint, near: f => ring.near(f), high: f => (art[f.id]?.tall || 1.8) * (cards[f.i]?.grow || 1) });
 
 /* a match: first to two rounds. The meters carry over */
 let match = { wins: [0, 0], n: 1, pw: [0, 0] };
@@ -86,6 +88,8 @@ function fresh() {
 }
 /* a blow the whole street feels. k: how big, 1 is as big as it gets. owed: he was hit in the air, and it happens when he reaches the ground */
 let owed = 0;
+/* the hardest ones: black and white for a moment, and the camera knocked over to one side */
+function struck(e) { const f = sim.f[e.i]; if (e.sp && e.sp < SPECIAL[sim.f[e.by].id].by.length) return; if (sim.rumble && !ring.near(f)) return; if (drama.hit(e.x, e.y, Z)) { roll = (e.d || 1) * .13; zoom = Math.max(zoom, 2); } }
 function smash(x, y, z, k) {
   snd.play('boom', .75, x); snd.play('slam', .8, x, .03); snd.play('clatter', .7, x, .12); fx.burst('heavy', x, y, z, 1.6 + k * 1.4, 0); fx.floor(x, Z, 2 + k * 2); fx.crack(x, Z, .9 + k * 1.1); fx.bits(x, .1, Z, Math.round(6 + k * 16), 1.6 + k * 1.6, fx.greyM, 2.5 + k * 2);
   shake = .08 + k * .16; crowdUp = 1; if (k > .8) { $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; slow = .4; slowT = 24; zoom = 2.4; }
@@ -97,7 +101,7 @@ function dummy(f) { const u = NONE(), g = sim.foe(f); if (drill !== 'held' || si
   for (const b of T.querySelectorAll('[data-d]')) b.onclick = () => { shut(); drill = b.dataset.d; snd.start(); $('#tip').textContent = TIPS()[drill]; $('#tip').hidden = false; full(true); opt.mode = 'cpu'; begin().then(v => { if (!v) T.hidden = false; }); }; }
 let busy = false; async function begin() {
   if (busy) return false; let ok = false; busy = true; snd.start(); snd.play('grab'); const go = $('#fight'); go.disabled = true; go.textContent = 'LOADING'; body.classList.add('busy');
-  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); for (const id of sides()) if (FIN[id].motor) motor.build(FIN[id].motor.kind); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; ok = true; if (net) net.next(); else round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)'; return ok;
+  try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); for (const id of sides()) if (FIN[id].motor) motor.build(FIN[id].motor.kind); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); drama.warm(sides()); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; ok = true; if (net) net.next(); else round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)'; return ok;
 }
 const tuneOf = () => here().music;
 function round() { state = 'play'; body.dataset.at = ''; body.classList.add('play'); $('#won').hidden = true; $('#pause').hidden = true; $('#hud').classList.add('on'); fresh(); settle(); thrown.warm(sim.f.map(f => THROWS[f.id]?.things)); fx.warm(gl); snd.duck(1); snd.score(tuneOf()); snd.play('bell', 1, 0, 1.6); say(match.wins[0] && match.wins[1] ? 'LAST ROUND' : 'ROUND ' + match.n, 1300); }
@@ -145,7 +149,7 @@ function hear(e) {
   else if (e.k === 'intro') { const L = sim.f.filter(f => snd.speaks(f.id, 'start')), f = L[match.n % 2 % L.length]; if (f) snd.voice(f.id, 'start'); }
   else if (e.k === 'ready') { snd.play('parry', .8, x); }
   else if (e.k === 'land') { snd.play('step', 3, x); fx.floor(x, Z, .8); }
-  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power'); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; }
+  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; snd.play('boom', .9, x); snd.voice(f.id, 'power'); snd.play('cheer', 1, x, .1); say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; if (ring.near(f)) drama.look(f, f.d, W.colour); drama.ring(x, Z, 1); }
   /* his power has run out */
   else if (e.k === 'spent') { snd.play('lamp', .9, x); fx.floor(x, Z, 1.1); note(e.i, 'POWER OUT'); }
   /* the second half of a double blow */
@@ -155,14 +159,14 @@ function hear(e) {
   else if (e.k === 'exhale') { const f = sim.f[e.i], y = (art[f.id].tall || 1.8) * .93; snd.play('exhale', 1, x); for (let i = 0; i < 7; i++) fx.smoke(x + e.d * (.2 + i * .055), y - i * .012, z, .5 + i * .16); }
   else if (e.k === 'stride') { snd.play('step', 3, x); fx.floor(x, Z, .6); }
   else if (e.k === 'shot') { snd.duck(1); snd.play('boom', 1, x); snd.play('heavy', .8, x); snd.play('bigswing', 1.2, x); snd.play('ooh', 1, x, .1); fx.burst('heavy', x, .3, z, 1.6, e.d * Math.PI / 2); fx.gust(x, .4, z, e.d * Math.PI / 2, 30); fx.floor(x, Z, 2); shake = .1; zoom = 0; crowdUp = 1; }
-  else if (e.k === 'scored') { snd.play('heavy', .7, x); snd.play('boom', 1.1, x); snd.play('cheer', 1.2, x, .15); fx.burst('heavy', x, e.y, z, 2.6, e.d * Math.PI / 2); say('GOAL', 1000, 'low lime'); shake = .14; crowdUp = 1; if (!net) { slow = .4; slowT = 22; } }
+  else if (e.k === 'scored') { struck(e); snd.play('heavy', .7, x); snd.play('boom', 1.1, x); snd.play('cheer', 1.2, x, .15); fx.burst('heavy', x, e.y, z, 2.6, e.d * Math.PI / 2); say('GOAL', 1000, 'low lime'); shake = .14; crowdUp = 1; if (!net) { slow = .4; slowT = 22; } }
   else if (e.k === 'saved') { snd.play('block', 1.3, x); snd.play('ooh', 1, x, .05); fx.burst('block', x, e.y, z, 1.6, 0); shake = .05; note(e.i, 'SAVED'); }
   else if (e.k === 'returned') { snd.play('parry', 1.2, x); snd.play('boom', .7, x); snd.play('ooh', 1.2, x, .05); fx.burst('parry', x, e.y, z, 2, 0); shake = .07; zoom = 1; note(e.i, 'SENT IT BACK'); }
   else if (e.k === 'dodged') { snd.play('bigswing', 1.3, x); snd.play('ooh', 1, x, .1); note(e.i, 'DODGED'); }
   else if (e.k === 'wide') { snd.play('rail', 1.2, x); snd.play('clatter', 1, x, .04); snd.play('ooh', .8, x, .1); rails?.hit?.(e.d, 1); fx.burst('wall', Math.max(-4.1, Math.min(4.1, x)), 1, z, 1.3); shake = .04; }
   else if (e.k === 'stuffed') { snd.duck(1); note(e.i, 'STOPPED'); }
   else if (e.k === 'swing') snd.play(e.h ? 'bigswing' : 'swing', 1, x);
-  else if (e.k === 'hit') { swung(e.i, e.h); reeled(e.i, e.h); if (art[sim.f[e.by].id].moves[e.mv]?.throws) { thrown.bounce(e.by); snd.play('clatter', .9, x, .03); } snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.smash) { if (sim.f[e.i].bounce) { owed = e.smash; shake = .14; slow = .3; slowT = 22; snd.play('boom', .9, x); fx.burst('heavy', x, e.y, z, 2.6, e.d * Math.PI / 2); } else smash(x, e.y, z, e.smash); } if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
+  else if (e.k === 'hit') { swung(e.i, e.h); reeled(e.i, e.h); if (art[sim.f[e.by].id].moves[e.mv]?.throws) { thrown.bounce(e.by); snd.play('clatter', .9, x, .03); } snd.play(e.h ? 'heavy' : 'light', e.mv === 'cross' ? 1.15 : 1, x); fx.burst(e.h ? 'heavy' : 'light', x, e.y, z, e.h ? 1.5 : .95, e.d * Math.PI / 2); if (e.hang) { inkT[e.i] = 30; snd.play('parry', .7, x); } shake = e.h ? .07 : .022; if (e.end === 'launch') shake = .1; if (e.smash || e.end === 'launch' || e.sp && e.end === 'floor' || e.h && e.counter) struck(e); if (e.smash) { if (sim.f[e.i].bounce) { owed = e.smash; shake = .14; slow = .3; slowT = 22; snd.play('boom', .9, x); fx.burst('heavy', x, e.y, z, 2.6, e.d * Math.PI / 2); } else smash(x, e.y, z, e.smash); } if (e.h) { snd.play('ooh', 1, x, .1); zoom = 1; crowdUp = 1; } }
   else if (e.k === 'rewind') { inkT[e.i] = 40; snd.play('parry', .6, x); snd.play('swing', .5, x, .1); shake = .03; }
   else if (e.k === 'combo') { count(e); if (CHAINS) lies(e.i); if (e.name) { snd.play('ooh', 1, x); crowdUp = 1; } }
   else if (e.k === 'block') { if (sim.m(sim.f[other(e.i)])?.throws) { thrown.bounce(other(e.i)); snd.play('clatter', .7, x, .03); } snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
@@ -194,7 +198,7 @@ function hear(e) {
   }
   else if (e.k === 'coded') { landing(e); }
   else if (e.k === 'wait') { if (code) code.q.textContent = 'WAIT FOR THE RING'; }
-  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special'); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); }
+  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special'); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); if (ring.near(f)) drama.look(f, f.d, POWERS[f.id].colour); if (!sim.rumble) drama.rise(f); }
   else if (e.k === 'fin') { beam.off(); snd.hush(0); const s = sim, A = finArt(s.win), p = net && A && unpack(A); if (p) p.then(() => { if (s === sim) rollFilm(); }); else rollFilm(); }
   else if (e.k === 'over') { body.classList.remove('dial'); code = null; beam.off(); snd.hush(0); slow = .3; slowT = 70; $('#ask').textContent = ''; snd.duck(.1); snd.play('ko', 1, x); snd.play('cheer', 1, x, .5); say(e.how === 'time' ? 'TIME' : e.how === 'missed' ? 'TOO SLOW' : e.how === 'fumbled' ? 'FUMBLED IT' : 'K.O.', 1500, 'hot'); const s = sim; later(s, 2000, scored); }
 }
@@ -211,7 +215,7 @@ function dialling(w) {
 const pads = [...document.querySelectorAll('#arr button')]; let tap = null;
 function tapped(e) { if (!coarse || !tap || e.i !== mine()) return; tap.classList.remove('yes', 'no'); void tap.offsetWidth; tap.classList.add(e.got ? 'yes' : 'no'); }
 /* it is in: nothing to be heard, the light comes down on them, and then it lands */
-function landing(e) { const f = sim.f[e.i], c = code; snd.play('lock', 1.2, e.x); snd.hush(1); snd.play('beat', 1.4, e.x, .32); snd.play('beat', 1.4, e.x, .8); beam.on(POWERS[f.id].colour); if (c) say(c.el.querySelector('h4').textContent, 950, 'low call'); night.material.color.set('#05060c'); shake = 0; if (c) { c.at.forEach(a => { a.className = 'in'; }); c.el.classList.add('done'); body.classList.add('sent'); } }
+function landing(e) { const f = sim.f[e.i], c = code; drama.look(f, f.d, POWERS[f.id].colour); snd.play('lock', 1.2, e.x); snd.hush(1); snd.play('beat', 1.4, e.x, .32); snd.play('beat', 1.4, e.x, .8); beam.on(POWERS[f.id].colour); if (c) say(c.el.querySelector('h4').textContent, 950, 'low call'); night.material.color.set('#05060c'); shake = 0; if (c) { c.at.forEach(a => { a.className = 'in'; }); c.el.classList.add('done'); body.classList.add('sent'); } }
 function ringing() {
   if (!code || sim.phase !== 'finish' || sim.called) return; const left = cl(TIME - (sim.pt + acc - OPEN_AT), 0, TIME), t = left / TIME, n = sim.note, s = (left / 60).toFixed(1), bad = code.wrong !== undefined && time - code.wrong < 14;
   code.bar.style.transform = `scaleX(${t})`; if (code.s !== s) { if (left < 125 && code.s && Math.ceil(left / 60) < Math.ceil(+code.s)) snd.play('tick', .7, 0); code.s = s; code.sec.textContent = s; } code.el.classList.toggle('late', t < .36);
@@ -273,7 +277,7 @@ function draw(dt) {
     c.mat.userData.ink.value = cl((inkT[f.i] = Math.max(0, inkT[f.i] - dt)) / 18, 0, 1); const W = POWERS[f.id]; glow(f.i, f.x, .95 + f.up, f.out ? null : f.pow || f.sp || winding(f) || heat[f.i] > 0 || f.pw >= 100 && (P && P.by === f.i || sim.phase === 'finish' && sim.saved && f.i === sim.win) ? W.colour : null, 1.5, f.z || 0, f.pow || 999);
   }
   freekick(men, dt);
-  { const call = sim.phase === 'finish' && sim.called, on = sim.men().some(f => (f.sp || heat[f.i] > 0) && ring.near(f)) || call; if (call) { beam.draw(cards[1 - sim.win].m.position.x, cl((sim.pt + acc - sim.called) / SILENCE, 0, 1), time); zoom = Math.max(zoom, 1 + (sim.pt - sim.called) / SILENCE * 3.4); } for (const i in heat) heat[i] = Math.max(0, heat[i] - dt); const o = night.material; o.opacity += ((on ? .74 : 0) - o.opacity) * (1 - Math.pow(on ? .78 : .86, dt)); night.visible = o.opacity > .01; if (night.visible) { night.quaternion.copy(cam.quaternion); night.position.set(cam.position.x, cam.position.y, Z - .5); } if (on) zoom = Math.max(zoom, 1.3); }
+  { const call = sim.phase === 'finish' && sim.called, on = sim.men().some(f => (f.sp || heat[f.i] > 0) && ring.near(f)) || call; if (call) { beam.draw(cards[1 - sim.win].m.position.x, cl((sim.pt + acc - sim.called) / SILENCE, 0, 1), time); zoom = Math.max(zoom, 1 + (sim.pt - sim.called) / SILENCE * 3.4); } for (const i in heat) heat[i] = Math.max(0, heat[i] - dt); const o = night.material; o.opacity += ((on && !drama.on ? .74 : 0) - o.opacity) * (1 - Math.pow(on ? .78 : .86, dt)); night.visible = o.opacity > .01; if (night.visible) { night.quaternion.copy(cam.quaternion); night.position.set(cam.position.x, cam.position.y, Z - .5); } if (on) zoom = Math.max(zoom, 1.3); }
   /* a throw: the other man goes where the thrower's hands are, and the arms that hold him come in front of him */
   const grips = sim.grips || [P]; for (let i = 0; i < Math.max(2, grips.length); i++) {
     const P = grips[i], arm = i ? arms2 : arms; if (!P?.o || i > 1) { arm.m.visible = false; continue; } const f = sim.f[P.by], g = sim.foe(f), T = throwOf(P, f, sim.art), o = P.o, c = cards[f.i], q = cards[g.i], x = glide(f.x, f.x0), z = Z + (f.z || 0), deep = sim.rumble ? men.indexOf(f) * 2 : 0;
@@ -286,7 +290,7 @@ function camera(dt) {
   if (sim.rumble) { ring.camera(dt); return; } const e = r => 1 - Math.pow(1 - r, dt), [a, b] = sim.f, P = sim.toss, hand = P && by(P), on = P ? cl((P.t - startOf(P)) / (slamAt(P) - startOf(P)), 0, 1.3) : 0, low = f => f.mv === 'down' ? -f.d * .7 : 0, mid = P?.o ? hand.x + hand.d * (Math.min(-.4, P.o.from) + Math.max(.4, P.o.to)) / 2 : P ? (a.x + b.x) / 2 : (a.x + low(a) + b.x + low(b)) / 2, sep = P?.o ? Math.max(.4, P.o.to) - Math.min(-.4, P.o.from) - .6 : Math.abs(b.x - a.x), over = sim.phase === 'over' || sim.phase === 'finish', intro = sim.phase === 'intro' ? 1 - sim.t / 130 : 0;
   /* somebody held up over a head has to fit in the picture */
   const huge = Math.max(...cards.map(c => c.grow || 1)) - 1, tip = P?.o ? cl(P.o.high - 2.05, 0, 1) : 0; if (!P) lift = 0; zoom *= Math.pow(.95, dt); const want = (4.55 + Math.max(0, sep - 1.3) * .95 - (P ? .1 - tip * .9 : 0) - (sim.phase === 'finish' ? -.15 : over ? .5 : 0) + huge * 7 + intro * 1.6) * tall - zoom * .25; C.d += (want - C.d) * e(.07); const way = P ? hand.d : 0; turn += (way * (on - .35) * 1.7 - turn) * e(.06); roll += (way * (on < 1 ? -.05 : .045) - roll) * e(.08); C.x += (cl(mid, -3, 3) - C.x) * e(P ? .16 : .1); C.y += ((P ? .62 + tip * .45 : sim.phase === 'finish' ? 1.02 : over ? .92 : 1.12) + huge - C.y) * e(.05);
-  shake *= Math.pow(.84, dt); const hop = Math.max(a.up, b.up), s = shake, j = () => (Math.random() - .5) * s; cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.position.set(C.x * .9 + turn + j(), C.y + .16 + hop * .42 + j(), Z + C.d + hop * 1.5); aim.set(C.x, (P ? 1.12 + (lift += (tip * .42 - lift) * e(.12)) : C.y) - .02 * tall + hop * .42, Z); cam.lookAt(aim);
+  shake *= Math.pow(.84, dt); const hop = Math.max(a.up, b.up), s = shake, j = () => (Math.random() - .5) * s; cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.position.set(C.x * .9 + turn + j(), C.y + .16 + hop * .42 + j(), Z + C.d + hop * 1.5); aim.set(C.x, (P ? 1.12 + (lift += (tip * .42 - lift) * e(.12)) : C.y) - .02 * tall + hop * .42, Z); cam.lookAt(aim); drama.shot(cam, aim, dt, tall, Z);
 }
 const seenH = {}, E = {}, el = s => E[s] ||= $(s), put = (k, v, f) => { if (seenH[k] !== v) { seenH[k] = v; f(v); } }, bar = (s, v) => put(s, Math.round(v * 500) / 500, q => { el(s).style.transform = `scaleX(${q})`; });
 function hud() {
@@ -322,7 +326,7 @@ export function frame(ms) {
   if (state === 'pause') { acc = 0; show(); return; } if (slowT > 0 && (slowT -= dt) <= 0) slow = 1; if (net?.s) { slow = film ? 1 : pace(sim, slamAt); slowT = 0; } else if (ring.net) { slow = 1; slowT = 0; } acc += dt * slow * (net?.s?.rate || ring.net?.rate || 1); let n = 0;
   while (acc >= .999 && n++ < 6) { acc -= 1; if (!sim) continue; if (ring.net) { if (!ring.net.step(() => state === 'play' && $('#pause').hidden ? ring.own() : ring.nothing())) { acc = 0; break; } guessing(); continue; } if (net) { if (state === 'play' && net.s && !net.s.step(() => hands()[mine()])) { acc = 0; break; } guessing(); continue; } if (state === 'play') { for (const f of sim.f) { f.x0 = f.x; f.up0 = f.up; if (!sim.rumble) sim.fin[f.i] = ready(f.id, sim.foe(f).id); } if (drill === 'power' || drill === 'held') { const q = sim.f[mine()], v = sim.foe(q); if (!q.pow && q.pw < 100 && sim.t % 30 === 0 && !sim.toss) q.pw = 100; for (const f of [q, v]) if (f.hp < 30 && f.mv === 'idle') f.hp = 100; sim.clock = 99 * 60; } sim.step(hands()); } for (const e of sim.ev) hear(e); sim.ev = []; guessing(); const P = sim?.toss; if (P && slow === 1 && !P.slowed && P.t > slamAt(P) - 3) { P.slowed = 1; slow = .42; slowT = 26; } } if (acc > 1) acc = 0; acc = Math.max(0, acc);
   crowdUp *= Math.pow(.985, dt); let fr = Math.max(.4, slow);
-  if (film) { const was = film.done; fr = film.step(dt); if (film.done && !was) { film.end = film.beat; scored(); } if (film.camera(cam, dt, tall)) for (let i = 0; i < 12; i++) crowd.update(time, .6, cam, aim); aim.set(film.at(1), 1, Z); film.draw(cam); crowdUp = Math.max(crowdUp, .5); } else { camera(dt); if (sim) draw(dt); }
+  if (film) { const was = film.done; fr = film.step(dt); if (film.done && !was) { film.end = film.beat; scored(); } if (film.camera(cam, dt, tall)) for (let i = 0; i < 12; i++) crowd.update(time, .6, cam, aim); aim.set(film.at(1), 1, Z); film.draw(cam); crowdUp = Math.max(crowdUp, .5); } else { camera(dt); if (sim) draw(dt); } drama.update(dt, time, sim, film);
   thrown.update(dt * fr * (sim?.stop > 0 ? 0 : slow)); rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim) hud(); else lobby.pad(); ease(raw); show();
 }
 /* with the arena taken apart there is only what is left of it to draw */
@@ -362,4 +366,4 @@ const online = new Online({
   enter() { net = lobby.net = online; opt.mode = 'net'; lobby.turn = 0; out('pick'); }, exit() { net = lobby.net = null; opt.mode = 'cpu'; if (busy) asked++; out('title'); },
 });
 document.title = GAME.name; camera(1); frame(0); gl.compile(scene, cam); $('#load').remove(); if (!still0) (function loop(ms) { requestAnimationFrame(loop); if (ms) frame(ms); })(); else last = 0;
-window.__drawn = { get sim() { return sim; }, get film() { return film; }, get state() { return state; }, get match() { return match; }, art, lobby, dress, round, frame, begin, online, opt, leave, gl, press, held, cam, cards, ring };
+window.__drawn = { get sim() { return sim; }, get film() { return film; }, get state() { return state; }, get match() { return match; }, art, lobby, dress, round, frame, begin, online, opt, leave, gl, press, held, cam, cards, ring, drama };
