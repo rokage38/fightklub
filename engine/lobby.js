@@ -26,7 +26,7 @@ export class Lobby {
       }
     }
     document.querySelectorAll('.corner').forEach((b, i) => b.onclick = () => { if (this.net) return; this.turn = this.sides()[i] === opt.who ? 0 : 1; on.sound('ui'); this.fill(); });
-    $('#title').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => { if (this.net) this.net.set(false); else this.go('pick'); }; $('#fight').onclick = () => on.begin();
+    $('#title').onclick = $('#one').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => { if (this.net) this.net.set(false); else this.go('pick'); }; $('#fight').onclick = () => on.begin();
     for (const { id, name, line } of PLACES) { const b = el('button', 'place', `<img src="${new URL(`../img/arena-${id}.webp`, import.meta.url).href}" alt=""><b>${name}</b><span>${line}</span>`); b.dataset.id = id; b.onclick = () => this.set('place', id); $('#places').append(b); }
     $('#places').classList.toggle('many', PLACES.length > 3); document.querySelectorAll('.logo').forEach(b => { b.textContent = GAME.name; });
     this.show('title'); const see = new ResizeObserver(() => this.fit()); for (const k of ['#set', '#tiles', '#pick']) see.observe($(k));
@@ -50,7 +50,7 @@ export class Lobby {
     });
     for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
-    document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); if (this.net) row('#lvl', 'place', PLACES.map(p => [p.id, p.name])); else row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
+    document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); { const b = el('button', 'opt big', 'Royal Rumble'); b.onclick = () => $('#rumb').click(); $('#mode').append(b); } if (this.net) row('#lvl', 'place', PLACES.map(p => [p.id, p.name])); else row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
     const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his ? 'HERE WE GO' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER'; this.fit();
   }
   /* an upright phone: the two men get whatever height the buttons and tiles leave them */
