@@ -120,3 +120,7 @@ Rules for `engine/sim.js`, or the two fights drift apart: no sines, cosines or p
     sh tools/publish.sh /tmp/site
 
 What is in that folder goes on the `gh-pages` branch.
+
+## Full-screen shots
+`engine/reel.js` cuts one fighter's filmed shots together with whoever they are fighting: the stare-down before the first bell, a flash of them on their special, the finish, and the winner walking out of the smoke. `img/reels/<id>-n|a|v.reel` holds the drawings (n: stare-down, a: what they do, v: what is done to them). No file, no shot: the fight goes on without it.
+For a new fighter: write their lines in `tools/draw/shots.py`, film one 15-second clip, find its cuts with `python3 tools/cuts.py <clip>`, put the times in `tools/reels.sh` and run `sh tools/reels.sh <folder with the clips> <id>`.
