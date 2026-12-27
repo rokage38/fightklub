@@ -22,7 +22,7 @@ export function put(s, k) { const c = keep(k); for (const q of Object.keys(s)) i
 /* the same number on both sides, or they are not watching the same fight */
 export function mark(k) {
   let h = 2166136261; const add = v => { const t = String(v); for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); };
-  for (const v of [k.t, k.phase, k.stop, k.clock, k.win, k.note, k.bad, k.toss?.t]) add(v); for (const f of k.f) for (const v of [f.mv, f.p, f.x, f.d, f.hp, f.up, f.pw, f.pow, f.str, f.combo, f.push, f.wall, f.ch, f.guess, f.sp, f.pose]) add(v); return h >>> 0;
+  for (const v of [k.t, k.phase, k.stop, k.clock, k.win, k.note, k.bad, k.toss?.t, k.show?.t, k.show?.by]) add(v); for (const f of k.f) for (const v of [f.mv, f.p, f.x, f.d, f.hp, f.up, f.pw, f.pow, f.str, f.combo, f.push, f.wall, f.ch, f.guess, f.sp, f.pose]) add(v); return h >>> 0;
 }
 /* slow motion, from the fight itself, so both sides slow down at the same step */
 export function pace(s, slam) {
@@ -43,6 +43,8 @@ export class Session {
   one(t) { const s = this.sim; this.old[t] = keep(s); delete this.old[t - KEEP]; for (const f of s.f) { f.x0 = f.x; f.up0 = f.up; } s.step(this.buttons(t)); this.evs[t] = s.ev; s.ev = []; }
   /* waiting for him: he is too far behind to go on */
   get stuck() { return this.t - this.got >= AHEAD; }
+  /* a special has landed for certain, on both sides */
+  firm(show) { return this.sure >= show.at; }
   /* a step forward. press(): my buttons now, asked for only when there is a step to use them on */
   step(press) {
     this.fix(); if (this.stuck) { this.stats.waits++; this.tell(); return false; }

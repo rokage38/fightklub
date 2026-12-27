@@ -32,7 +32,8 @@ import { Demolish } from './demolish.js';
 import { Online } from './online.js';
 import { Ring } from './ring.js';
 import { Drama } from './drama.js';
-import { HEARD, Reel, last as winner, nose, story } from './reel.js';
+import { HEARD, Reel, last as winner, nose } from './reel.js';
+import { LEAD, story } from './scenes.js';
 import { WORLDS } from '../world/worlds.js';
 import { pace } from './net.js';
 import './steady.js';
@@ -80,14 +81,20 @@ let lamps = null, ruin = null, film = null;
 const drama = new Drama({ gl, scene, cam, cards, wide: small ? 2048 : 3072, Z, arena: () => scenery().filter(o => !rails.r.some(r => r.g === o)), plain: () => here().tint, near: f => ring.near(f), high: f => (art[f.id]?.tall || 1.8) * (cards[f.i]?.grow || 1) });
 
 /* full-screen shots, cut together from whoever is fighting whoever. While one is on, the film behind it waits */
-const cine = new Reel($('#reel'), c => { for (const [n, k, t] of HEARD[c.shot] || []) snd.play(n, k, 0, t); if (c.shot === 'hit' || c.shot === 'crater' || c.shot === 'car') { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } });
-const shown = [0, 0];      // which of his two shots he had on his last special
+const cine = new Reel($('#reel'), c => { for (const [n, k, t] of [...HEARD[c.shot] || [], ...c.struck ? HEARD.hit : []]) snd.play(n, k, 0, t); });
+/* a special has landed (sim.show): what he does to them, in full. The fight's own clock turns the pages, so it can't run ahead of it or behind. If the drawings aren't here there are the ones in drama.js */
+const cut = (i, n) => { const f = sim.f[i]; return story(f.id, sim.f[other(i)].id, n, WORLDS[f.id]?.tint); }; let acted = null;
+function acting() {
+  const S = sim?.show; if (!S || film) { if (acted) { acted = null; cine.stop(); body.classList.remove('scene'); } return false; } if (S.t < LEAD || net?.s && !net.s.firm(S)) return false;
+  const k = `${sim.seed} ${S.by} ${S.n}`; if (acted !== k) { acted = k; body.classList.add('scene'); const f = sim.f[S.by]; if (!cine.play(cut(S.by, S.n))) { drama.look(f, f.d, POWERS[f.id].colour); struck({ i: other(S.by), by: S.by, x: sim.f[other(S.by)].x, y: 1.2, d: f.d }); } }
+  if (!cine.on) return false; cine.at(S.t - LEAD + acc); return true;
+}
 /* a match: first to two rounds. The meters carry over */
 let match = { wins: [0, 0], n: 1, pw: [0, 0] };
 let sim = null, brains, state = 'title', roll = 0, turn = 0, time = 0, acc = 0, last = 0, slow = 1, slowT = 0, shake = 0, zoom = 0, seen = 0; const C = { x: 0, d: 5, y: 1.2 };
 const Q0 = new URLSearchParams(location.search), CHAINS = Q0.has('chains') || 'chains' in body.dataset, still0 = Q0.has('still'), held = {}, edge = [{}, {}], K1 = { KeyJ: 'L', KeyK: 'H', KeyL: 'G', KeyI: 'S', KeyO: 'X' }, K2 = { Comma: 'L', Period: 'H', Slash: 'G', KeyM: 'S', KeyN: 'X' };
 function fresh() {
-  cine.stop(); film?.stop(cam); film = null; body.classList.remove('film'); sim = new Sim(art, (Math.random() * 1e9) | 0, sides()); sim.free = CHAINS ? 1 : 0; sim.plus = 1; if (net) { sim.fin = [true, true]; net.session(sim, mine(), hear); } else sim.wait = w => { const A = finArt(w.i); if (A) unpack(A); return A && !A.tex; }; for (const i of [0, 1]) { const A = finArt(i); if (A) drop(A); } both.forget(); cards.forEach(c => c.forget()); aura.forEach(m => { m.visible = false; }); green.fill(0);
+  cine.stop(); film?.stop(cam); film = null; body.classList.remove('film'); sim = new Sim(art, (Math.random() * 1e9) | 0, sides()); sim.free = CHAINS ? 1 : 0; sim.plus = 1; sim.cine = 1; if (net) { sim.fin = [true, true]; net.session(sim, mine(), hear); } else sim.wait = w => { const A = finArt(w.i); if (A) unpack(A); return A && !A.tex; }; for (const i of [0, 1]) { const A = finArt(i); if (A) drop(A); } both.forget(); cards.forEach(c => c.forget()); aura.forEach(m => { m.visible = false; }); green.fill(0);
   beam.off(); snd.hush(0); body.classList.remove('dial'); sim.f.forEach((f, i) => { f.pw = drill === 'power' && i === mine() ? 100 : match.pw[i]; if (match.hurt?.[i]) f.hp = f.lag = 100 - HURT; if (drill === 'finish' && i !== mine()) f.hp = f.lag = 1; still(f.id); $(i ? '.b .nm' : '.a .nm').innerHTML = NAMES[f.id] + (net && f.id === opt.who ? ' <small>YOU</small>' : ''); $(i ? '.b .pips' : '.a .pips').innerHTML = [0, 1].map(k => `<s${k < match.wins[i] ? ' class="y"' : ''}></s>`).join(''); });      // the still pictures are fetched now, so the close-ups are there when the ending starts
   brains = [new Brain(0, LEVEL[opt.lvl]), new Brain(1, LEVEL[opt.lvl])]; slow = 1; slowT = 0; crowdUp = 0; rails.still(); thrown.still(); fx.mend(); $('#ask').textContent = ''; for (const c of [...cards, ...third, both]) c.mat.color.set(here().tint);
 }
@@ -203,7 +210,9 @@ function hear(e) {
   }
   else if (e.k === 'coded') { landing(e); }
   else if (e.k === 'wait') { if (code) code.q.textContent = 'WAIT FOR THE RING'; }
-  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special'); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); if (sim.rumble) { if (ring.near(f)) drama.look(f, f.d, POWERS[f.id].colour); } else if (!cine.play([{ id: f.id, part: 'a', shot: (shown[f.i]++ % 2) ? 'rush' : 'stomp', for: 32, rate: 1.25, push: .1 }])) { drama.look(f, f.d, POWERS[f.id].colour); drama.rise(f); } }
+  else if (e.k === 'special') { const f = sim.f[e.i]; snd.play('boom', 1, x); snd.voice(f.id, 'special'); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); if (sim.rumble) { if (ring.near(f)) drama.look(f, f.d, POWERS[f.id].colour); } else { if (!cine.play([{ id: f.id, part: 'a', shot: sim.shows[f.i] % 2 ? 'rush' : 'stomp', for: 32, rate: 1.25, push: .1 }])) { drama.look(f, f.d, POWERS[f.id].colour); drama.rise(f); } cine.prime(cut(f.i, sim.shows[f.i] + 1)[0]); } }
+  /* back from the drawings: he comes down where the last of them left him */
+  else if (e.k === 'landed') { cards.forEach(c => c.forget()); smash(x, .15, z, .8); C.x = x; }
   else if (e.k === 'fin') { beam.off(); snd.hush(0); const s = sim, A = finArt(s.win), p = net && A && unpack(A); if (p) p.then(() => { if (s === sim) rollFilm(); }); else rollFilm(); }
   else if (e.k === 'over') { body.classList.remove('dial'); code = null; beam.off(); snd.hush(0); slow = .3; slowT = 70; $('#ask').textContent = ''; snd.duck(.1); snd.play('ko', 1, x); snd.play('cheer', 1, x, .5); say(e.how === 'time' ? 'TIME' : e.how === 'missed' ? 'TOO SLOW' : e.how === 'fumbled' ? 'FUMBLED IT' : 'K.O.', 1500, 'hot'); const s = sim; later(s, 2000, scored); }
 }
@@ -240,7 +249,7 @@ function rematch() { if (ring.on) { ring.go(); return; } match = { wins: [0, 0],
 /* the ending: the screen goes wide and the film takes the camera */
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('dial'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
-  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, cannon, motor, third, rails, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1); cine.play(story(w.id, sim.foe(w).id, match.n, WORLDS[w.id]?.tint));
+  thrown.still(); film = new Film(w, sim.foe(w), { art, lights: FIN[w.id].dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, cannon, motor, third, rails, snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
 }
 /* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
 const back = Array(9).fill(0), faced = [1, -1, 1, 1, 1, 1, 1, 1, 1];      // how far he still has to turn back to face the other man
@@ -329,9 +338,9 @@ export function frame(ms) {
   /* screens tick at 60 or 120, never quite evenly. Within a few hundredths of a whole tick, call it a whole tick, or now and then a picture shows twice */
   let raw = (ms - last) / 16.667; for (const q of [.5, 1, 2]) if (Math.abs(raw - q) < q * .12) raw = q; const dt = cl(raw, 0, 5); last = ms; time += dt; if (due && time > due.t) { const d = due; due = null; if (d.s === sim && sim) d.f(); }
   if (state === 'pause') { acc = 0; show(); return; } if (slowT > 0 && (slowT -= dt) <= 0) slow = 1; if (net?.s) { slow = film ? 1 : pace(sim, slamAt); slowT = 0; } else if (ring.net) { slow = 1; slowT = 0; } acc += dt * slow * (net?.s?.rate || ring.net?.rate || 1); let n = 0;
-  while (acc >= .999 && n++ < 6) { acc -= 1; if (!sim) continue; if (ring.net) { if (!ring.net.step(() => state === 'play' && $('#pause').hidden ? ring.own() : ring.nothing())) { acc = 0; break; } guessing(); continue; } if (net) { if (state === 'play' && net.s && !net.s.step(() => hands()[mine()])) { acc = 0; break; } guessing(); continue; } if (state === 'play') { for (const f of sim.f) { f.x0 = f.x; f.up0 = f.up; if (!sim.rumble) sim.fin[f.i] = ready(f.id, sim.foe(f).id); } if (drill === 'power' || drill === 'held') { const q = sim.f[mine()], v = sim.foe(q); if (!q.pow && q.pw < 100 && sim.t % 30 === 0 && !sim.toss) q.pw = 100; for (const f of [q, v]) if (f.hp < 30 && f.mv === 'idle') f.hp = 100; sim.clock = 99 * 60; } sim.step(hands()); } for (const e of sim.ev) hear(e); sim.ev = []; guessing(); const P = sim?.toss; if (P && slow === 1 && !P.slowed && P.t > slamAt(P) - 3) { P.slowed = 1; slow = .42; slowT = 26; } } if (acc > 1) acc = 0; acc = Math.max(0, acc);
+  while (acc >= .999 && n++ < 6) { acc -= 1; if (!sim) continue; if (ring.net) { if (!ring.net.step(() => state === 'play' && $('#pause').hidden ? ring.own() : ring.nothing())) { acc = 0; break; } guessing(); continue; } if (net) { if (state === 'play' && net.s && !net.s.step(() => hands()[mine()])) { acc = 0; break; } guessing(); continue; } if (state === 'play') { for (const f of sim.f) { f.x0 = f.x; f.up0 = f.up; if (!sim.rumble) sim.fin[f.i] = ready(f.id, sim.foe(f).id); } if (!sim.rumble && !sim.show) sim.cine = cine.full(sides()) ? 1 : 0; if (drill === 'power' || drill === 'held') { const q = sim.f[mine()], v = sim.foe(q); if (!q.pow && q.pw < 100 && sim.t % 30 === 0 && !sim.toss) q.pw = 100; for (const f of [q, v]) if (f.hp < 30 && f.mv === 'idle') f.hp = 100; sim.clock = 99 * 60; } sim.step(hands()); } for (const e of sim.ev) hear(e); sim.ev = []; guessing(); const P = sim?.toss; if (P && slow === 1 && !P.slowed && P.t > slamAt(P) - 3) { P.slowed = 1; slow = .42; slowT = 26; } } if (acc > 1) acc = 0; acc = Math.max(0, acc);
   crowdUp *= Math.pow(.985, dt); let fr = Math.max(.4, slow);
-  const shot = cine.step(dt); if (shot && film) { drama.update(dt, time, sim, film); return; }
+  const act = acting(), shot = act || !sim?.show && cine.step(dt); if (act || shot && film) { drama.update(dt, time, sim, film); return; }
   if (film) { const was = film.done; fr = film.step(dt); if (film.done && !was) { film.end = film.beat; scored(); } if (film.camera(cam, dt, tall)) for (let i = 0; i < 12; i++) crowd.update(time, .6, cam, aim); aim.set(film.at(1), 1, Z); film.draw(cam); crowdUp = Math.max(crowdUp, .5); } else { camera(dt); if (sim) draw(dt); } drama.update(dt, time, sim, film);
   thrown.update(dt * fr * (sim?.stop > 0 ? 0 : slow)); rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim) hud(); else lobby.pad(); ease(raw); show();
 }
