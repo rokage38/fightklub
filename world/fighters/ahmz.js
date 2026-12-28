@@ -1,7 +1,7 @@
 /* Ahmz, the nak muay. Drawn, see art/ahmz.json. Elbows, knees and shins, and if you are too far away for those he throws something at you. */
 export default {
   id: 'ahmz', name: 'AHMZ', role: 'THE NAK MUAY', tall: 1.732, stats: [4, 4, 5],
-  weight: .95, mass: .98, might: .81,
+  weight: .95, mass: .98, might: .77,
   power: { name: 'EIGHT LIMBS', secs: 7, kick: 2, speed: 1.16, dmg: 1.35, colour: '#ff9a3c', pose: 'roar' },
   /* whatever is nearest first, then the leg, the elbow and the knee, and the shin to finish */
   special: { name: 'PHUKET RULES', by: [['lunge', { dmg: 4, hold: 5 }], ['low', { dmg: 3 }], ['hook', { dmg: 3, rate: 1.1 }], ['knee', { dmg: 5, end: 'launch' }], ['kick', { dmg: 11, end: 'floor' }]] },
