@@ -62,7 +62,7 @@ export class Lobby {
   fit() { if (this.at !== 'pick') return; const s = $('#pick').style, set = $('#set').offsetHeight + 24; s.setProperty('--set', set + 'px'); s.setProperty('--floor', set + $('#tiles').offsetHeight + 14 + 'px'); $('#pick').classList.remove('flat'); $('#pick').classList.toggle('flat', $('#ring').offsetHeight < 80); }
   /* keys and controllers. Left and right move along the tiles, confirm picks, back goes back */
   key(k) {
-    if (!$('#room').hidden) return;
+    if (!$('#room').hidden) return; if (!$('#story').hidden) { this.on.tale(k); return; }
     if (this.at === 'title') { this.go('pick'); return; } if (this.at === 'map') { const L = PLACES.map(p => p.id), n = L.length; if (k === 'left' || k === 'right') this.set('place', L[(L.indexOf(this.opt.place) + (k === 'left' ? n - 1 : 1)) % n]); else if (k === 'ok') this.on.begin(); else if (k === 'back') $('#backm').click(); return; }
     if (this.at !== 'pick') return; const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe', t = this.turn;
     if (k === 'left' || k === 'right') { const n = CAST.length; let j = CAST.indexOf(o[me]); do j = (j + (k === 'left' ? n - 1 : 1)) % n; while (CAST[j] === o[him]); this.pick(CAST[j]); this.turn = t; this.fill(); }
