@@ -27,6 +27,16 @@ export function score(name) {
   const T = TUNES[want]; if (!song[want]) { ahead(want); return; }
   if (song[want] === 1) return; const s = ac.createBufferSource(), v = gain(0, tune); s.buffer = song[want]; s.loop = true; s.loopStart = T.from; s.loopEnd = T.to; s.connect(v); s.start(0, T.first ?? T.from); v.gain.setTargetAtTime(T.g, ac.currentTime, .12); now = { name: want, s, v };
 }
+/* somebody's own track (anthems.js). It has a line of its own, so nothing else turns it down, and the arena's music makes way for it. lead: seconds from now until its drop should come. Without one that has arrived, nothing changes */
+const own = {}; let hero = null, lines, stay;
+export function bring(A) { if (!ac || own[A.file]) return; own[A.file] = 1; get(A.file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { own[A.file] = b; }).catch(e => { own[A.file] = 0; console.warn('No track', A.file, e); }); }
+export function anthem(A, lead = 0) {
+  if (hero) { const h = hero; hero = null; h.v.gain.cancelScheduledValues(ac.currentTime); h.v.gain.setTargetAtTime(0, ac.currentTime, .5); try { h.s.stop(ac.currentTime + 3); } catch { /* it had finished */ } stay.gain.setTargetAtTime(1, ac.currentTime + .6, .5); }
+  const b = A && own[A.file]; if (!ac || !b || b === 1) return false; const s = ac.createBufferSource(), v = gain(0, lines), late = Math.max(0, lead - A.drop), t = ac.currentTime + late; s.buffer = b; s.connect(v); s.start(t, Math.max(0, A.drop - lead)); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(A.g ?? .8, t + .25);
+  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, from: t - Math.max(0, A.drop - lead) }; return true;
+}
+/* how many seconds into its file somebody's track is, as it is heard. Before it has begun that is less than nothing */
+export const heard = () => hero && ac.state === 'running' ? ac.currentTime - (ac.outputLatency || 0) - hero.from : null;
 export const playing = () => now?.name || null;
 /* the crowd's murmur, from whenever both it and the speakers are ready */
 let humming = false;
@@ -54,7 +64,7 @@ function open() {
   const lim = ac.createDynamicsCompressor(); Object.assign(lim.threshold, { value: -4 }); lim.ratio.value = 8; lim.knee.value = 6; lim.attack.value = .002; lim.release.value = .12; main = gain(on ? .8 : 0, ac.destination); lim.connect(main);
   Object.assign(bank, clip); for (const k in raw) bank[k] = raw[k].map(ch => { const b = ac.createBuffer(ch.length, ch[0].length, SR); ch.forEach((c, i) => b.copyToChannel(c, i)); return b; });
   hits = gain(1, lim); sfx = gain(1, hits); mouth = gain(1, lim); const cv = ac.createConvolver(); cv.buffer = echo(raw.street[0]); cv.connect(gain(.55, lim)); room = gain(1, cv);
-  dip = gain(1, lim); under = gain(1, dip); tune = gain(1, under); crowd2 = gain(1, lim); crowd = gain(.0, crowd2); murmur(); crowd.connect(gain(.35, room));
+  lines = gain(1, lim); dip = gain(1, lim); under = gain(1, dip); stay = gain(1, under); tune = gain(1, stay); crowd2 = gain(1, lim); crowd = gain(.0, crowd2); murmur(); crowd.connect(gain(.35, room));
  
 }
 export function hype(h) { if (ac) crowd.gain.setTargetAtTime(.07 + h * .16, ac.currentTime, .4); }

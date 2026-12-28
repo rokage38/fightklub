@@ -15,7 +15,7 @@ for (let k = 0; k < N; k++) {
     const [one, jit, loss, gap, dead = 1e9, long = 0] = LINES[(i - 1 + k) % LINES.length], up = [], down = [], off = () => now > dead && now < dead + long, last = [-99, -99], put = (w, q, b, fresh) => { if (off() || !fresh && now - last[q] < gap - .5) return; last[q] = now; if (rnd() > loss) w.push([now + one + rnd() * jit, b.slice(0)]); };
     const g = new Guest(make(), { me: i, all: line.length, n: k, hear: e => heard[i].push(e.k), send: (b, f) => put(up, 0, b, f) }); H.seat(i, b => put(down, 1, b)); G.push({ g, up, down, off, acc: 0, waits: 0, i });
   }
-  let end = 0; const hands = (s, i) => { if (!s.f[i]) return brain[i].constructor && { x: 0, y: 0, block: 0, L: 0, H: 0, G: 0, S: 0 }; const o = Object.create(s); o.rnd = rnd; return brain[i].think(o); }; const top = [];
+  let end = 0; const hands = (s, i) => { if (!s.f[i]) return brain[i].constructor && { x: 0, y: 0, block: 0, L: 0, H: 0, G: 0, S: 0 }; if (s.f[i].out) return { x: (s.t >> 6) + i & 1 ? 1 : -1, y: 0, block: 0, L: rnd() < .1 ? 1 : 0, H: 0, G: 0, S: 0, X: 0 }; const o = Object.create(s); o.rnd = rnd; return brain[i].think(o); }; const top = [];
   for (now = 0; now < 60000 * 6 && end < 400; now += 1000 / 60) {
     H.step(() => hands(H.sim, 0)); if (H.sim.phase === 'over') end++;
     for (const q of G) { const arrive = (w, f) => { for (let j = w.length - 1; j >= 0; j--) if (w[j][0] <= now) { const [[, b]] = w.splice(j, 1); f(b); } }; arrive(q.up, b => H.take(q.i, b)); arrive(q.down, b => q.g.take(b)); if (q.off()) continue; q.acc += q.g.rate * (1 + q.i * .0007); while (q.acc >= 1) { q.acc--; if (!q.g.step(() => hands(q.g.sim, q.i))) { q.acc = 0; break; } } }

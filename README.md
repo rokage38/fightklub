@@ -70,7 +70,9 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
 
 ## Music
 
-`snd/music-menu.mp3` and `snd/music-fight.mp3`, set in `MUSIC` at the bottom of `world/world.js`: which part loops, and how loud.
+`snd/music-menu.mp3` and `snd/music-fight.mp3`, set in `MUSIC` at the bottom of `world/world.js`: which part loops, and how loud. The fights take the tunes in `FIGHTS` in turn.
+
+Somebody's own track for their ending: `sh tools/anthem.sh song.mp3 bk 63.5` cuts it, then add it to `ANTHEMS` there. Its drop lands on the big hit (`node tools/hits.mjs`). To put every blow on the beat, give the ending a `song` with `beats`, as in `world/fighters/yas.js`.
 
 ## Voices
 

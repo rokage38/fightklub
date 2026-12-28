@@ -26,6 +26,10 @@ export class Thrown {
     if (p < m.out) { o.g.position.set(x + d * (a[0] + (b[0] - a[0]) * k), a[1] + (b[1] - a[1]) * k + .1, this.z + .05); o.g.rotation.set(0, d > 0 ? 0 : Math.PI, .25 * p - .4); o.from = o.g.position.clone(); o.at = 0; return; }
     const q = Math.min(1, (p - m.out) / (hit - m.out)); if (!o.from) o.from = o.g.position.clone(); o.g.position.set(o.from.x + (to[0] - o.from.x) * q, o.from.y + (to[1] - o.from.y) * q + Math.sin(q * Math.PI) * .12, this.z + .05); o.g.rotation.z = d > 0 ? 1.1 - q * 5 : 1.1 - q * 5; o.v = d * .11; if (q >= 1) this.free(i);
   }
+  /* from this side of the street and over, for whoever is out of a Rumble (heckle.js). q: how far it has got, 0 to 1 */
+  lob(kind, i, x, q) { const g = this.get(kind, i), k = 1 - q; g.position.set(x * (1 - k * .35), .9 + Math.sin(q * Math.PI) * 1.5 + q * .5, this.z + k * 3.2); g.rotation.set(q * 9, q * 4, q * 6); return g; }
+  /* and off whatever it met */
+  land(kind, i, x, hit) { const g = this.lob(kind, i, x, 1), d = Math.random() < .5 ? -1 : 1; g.rotation.set(0, d, 0); this.loose = this.loose.filter(o => o.g !== g); this.loose.push({ i, g, vx: d * (hit ? .035 : .02), vy: hit ? .07 : -.02, vr: d * .25, t: 0 }); }
   /* it has got there. hit: it bounces off him, otherwise it goes on */
   free(i) { const o = this.now[i]; if (!o) return; this.now[i] = null; this.loose.push({ i, g: o.g, vx: (o.v || .02) * .8, vy: .01, vr: -.3, t: 0 }); }
   bounce(i) { if (this.now[i]) this.free(i); const o = this.loose.findLast(q => q.i === i); if (o) { o.vx = -Math.sign(o.vx) * (.03 + Math.random() * .02); o.vy = .075; o.vr = .28; } }

@@ -14,19 +14,30 @@ const step = (ks, t) => { let v = ks[0][1]; for (const [a, b] of ks) if (t >= a)
 export class Film {
   /* w, v: winner and loser from sim.js. kit: { art, cards, both, still(id), fx, snd, say, Z, flash, lights, glow, tape, ruin, snap } */
   constructor(w, v, kit) {
-    this.k = kit; this.w = w; this.v = v; this.F = ending(w.id, v.id, kit.alt); this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
+    this.k = kit; this.w = w; this.v = v; this.F = ending(w.id, v.id, kit.alt); if (kit.song && this.F.song) this.F = { ...this.F, ...this.F.song }; else this.F.beats = null; this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
     this.d = w.d; const back = this.F.back || 0, front = this.F.front || 3.4; this.x = cl(w.x, this.d > 0 ? -EDGE + back : -EDGE + front, this.d > 0 ? EDGE - front : EDGE - back);      // room in front of him for the other man to land, and behind him for whatever is on its way
     this.big = [kit.still(w.id), kit.still(v.id)]; this.green = kit.cards[w.i].mat.userData.skin.value.w; kit.cards.forEach(c => c.tone(0));      // whoever went in with his power on keeps its colour
   }
   /* where a man faces: his drawing is turned round when he stands on the side it was not drawn for */
   flip(f) { return (this.k.art[f.id].side || 1) !== f.d; }
   at(q) { return this.x + this.d * q; }
+  /* cut to his own track: beats says which moment of the ending comes at which second of the song. It keeps to the song's own clock, a little at a time, so a slow phone stays on the beat. Skipping lets go of it */
+  onbeat(dt) {
+    const B = this.F.beats, now = this.k.clock?.(); if (this.sec === undefined) this.sec = B[0][1]; else if (this.t !== this.was) { this.F = { ...this.F, beats: null }; return 0; }
+    this.sec += dt / 60; if (now != null) this.sec += cl(now - this.sec, -dt / 180, dt / 60); let i = 0; while (i < B.length - 2 && this.sec >= B[i + 1][1]) i++;
+    const [t0, s0] = B[i], [t1, s1] = B[i + 1], t = Math.max(this.t, t0 + (t1 - t0) * cl((this.sec - s0) / (s1 - s0), 0, 1)), d = t - this.t; this.was = this.t = t; return d;
+  }
   /* dt in 60ths of a second of real time. Returns how fast time is running, for the dust */
   step(dt) {
-    const F = this.F, s = shot(F, this.t); this.beat += dt; if (this.done) { this.after += dt; return .8; } const go = this.hold > 0 ? .07 : 1; this.hold -= dt; this.t += dt * s.rate * go; while (this.next < F.ev.length && this.t >= F.ev[this.next][0]) this.ev(F.ev[this.next++]);
-    if (this.t >= F.len) { this.t = F.len - .01; this.done = true; this.after = 0; } return Math.max(.25, s.rate);
+    const F = this.F, s = shot(F, this.t); this.beat += dt; if (this.done) { this.after += dt; return .8; } let r = s.rate; if (F.beats) r = this.onbeat(dt) / dt; else { const go = this.hold > 0 ? .07 : 1; this.hold -= dt; this.t += dt * s.rate * go; } while (this.next < F.ev.length && this.t >= F.ev[this.next][0]) this.ev(F.ev[this.next++]);
+    if (this.t >= F.len) { this.t = F.len - .01; this.done = true; this.after = 0; } return Math.max(.25, Math.min(1.5, r));
   }
   ev([, e, q = 0, y = 1]) {
+    /* in the song: the days go by, in the order they are sung */
+    if (e === 'sung') { this.k.say(['SUN', 'MON', 'TUES', 'WEDNES', 'THURS', 'FRI', 'SATUR'][q] + 'DAY', 440, 'low'); this.k.snd.play('swing', .7, this.x); this.shake = .04; return; }
+    /* a blow on every clap in the song */
+    if (e === 'clapped') { const { fx, snd, say, Z } = this.k, x = this.at(q); this.claps = (this.claps || 0) + 1; say(this.claps % 2 ? 'CLAP' : 'CLAP CLAP', 340, 'low'); snd.play('heavy', 1, x); fx.burst('heavy', x, y, Z + .14, 1.25, this.d * Math.PI / 2); this.shake = .07; return; }
+    if (e === 'next') { this.k.say('NEXT WEEK', 1300, 'low'); this.k.snd.play('bell', 1, this.x); return; }
     if (e === 'day') { const n = ['SUN', 'MON', 'TUES', 'WEDNES', 'THURS', 'FRI', 'SATUR'][(new Date().getDay() + q) % 7] + 'DAY'; this.k.say(q === 7 ? 'NEXT ' + n : n, q === 7 ? 1500 : 420, 'low'); this.k.snd.play(q === 7 ? 'bell' : 'swing', 1, this.x); return; }
     if (e === 'say') { this.k.say(q, 900, 'low'); return; }
     if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end'); return; }
@@ -98,7 +109,7 @@ export class Film {
       b?.at(x, Z, ry, !!large, turn, p.up, .004 + .006 * Math.sin(this.beat * .07)); const own = p.mv === 'big' || A.moves[p.mv], m = p.mv === 'big' ? A.moves.idle : p.m, n = m.f[p.p % m.f.length]; c.show(own ? A : X, n, undefined, 0, undefined, hang); c.m.renderOrder = i ? 2 : 3; c.at(x, Z + (i ? 0 : .03), ry, true, 0, turn, p.up, turn === this.d < 0 ? lean : -lean); if (large) c.m.visible = false; if (D) this.light(c, i, dim, flash, turn, x, ry); if (!i) { const Q = own ? A : X; this.top = -Q.spots[n][6] / Q.ppm; } else if (this.quaking() && !p.up) c.m.position.x += (Math.random() - .5) * .05; out.push([x, p.up]);
     });
     if (H) this.held(H, cam); if (this.k.third) this.third(F.third, cam); if (F.open && this.t >= F.open) this.k.rails?.open(-this.d); this.k.motor?.set(F.motor && this.t >= F.motor.from && this.t < F.motor.to ? F.motor.kind : null, F.motor && between(F.motor.keys, this.t), this.at(0), this.d);
-    if (F.ruin) this.ruin(out); if (F.week && this.k.week) { const W = F.week, on = this.t >= W.from && this.t < W.to, q = (this.t - W.from) / (W.to - W.from); this.k.week.set(on ? W.at + q * 7 : null, this.beat * .05, this.d, out[1][0], out[1][1] + .9, Z, cam); if (on) { const c = cards[this.w.i]; c.m.visible = c.sh.visible = cards[this.v.i].sh.visible = false; } }
+    if (F.ruin) this.ruin(out); if (F.week && this.k.week) { const W = F.week, on = this.t >= W.from && this.t < W.to, q = (this.t - W.from) / (W.to - W.from); this.k.week.set(on ? W.at + q * 7 : null, this.beat * .05, this.d, out[1][0], out[1][1] + .9, Z, cam); if (on) { const c = cards[this.w.i]; c.sh.visible = cards[this.v.i].sh.visible = false; if (!W.hits?.some(h => this.t > h - 8 && this.t < h + 9)) c.m.visible = false; } }
     if (F.vault && this.k.vault) { const V = F.vault, on = this.t >= V.from && this.t < V.to, n = ks => between(ks, this.t)[1]; this.k.vault.set(on ? n(V.open) : null, n(V.spin), n(V.bolts), this.at(0), this.d, Z); if (on) cards[this.v.i].sh.visible = false; if (this.t >= V.shut) cards[this.v.i].m.visible = cards[this.v.i].sh.visible = false; }
     if (F.cell && this.k.cell) this.cell(F.cell, out);
     if (F.cannon && this.k.cannon) this.cannon(F.cannon);
