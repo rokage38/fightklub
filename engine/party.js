@@ -17,7 +17,7 @@ export class Party {
   call() { if (this.host) this.here()?.say('rum', { n: this.men.length, face: this.mine.who }); this.show(); }
   /* what is said in the lobby about it */
   hear(m) {
-    const me = this.here()?.id; if (m.t === 'rum') { if (!this.host) { this.near = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; this.show(); } return; }
+    const me = this.here()?.id; if (m.t === 'rum') { if (!this.host) { this.near = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; /* there are eight of them to fetch, so it starts before he has even pressed JOIN */ this.ahead([String(m.face), ...CAST]); this.show(); } return; }
     if (m.to !== me) return; if (m.t === 'rjoin' && this.host) this.let(m.id); else if (m.t === 'rcode' && this.role === 'guest' && !this.link) this.follow(m.code); else if (m.t === 'rfull' && this.role === 'guest') this.quit('It\'s full. Eight is the most.');
   }
   /* ---- whoever opens it ---- */
@@ -32,7 +32,7 @@ export class Party {
     if (q.m === 'hello') { if (q.v !== BUILD) { m.link.send({ m: 'old' }); return; } if (!m.who) m.who = this.free(q.who, m) ? q.who : CAST.find(w => this.free(w, m)); this.room(); if (this.line && this.line.keys.includes(m.k)) m.link.send(this.lineFor(m)); }
     else if (q.m === 'face') { if (this.free(q.who, m)) m.who = q.who; this.room(); } else if (q.m === 'load') { m.load = q.p; if (q.p >= 100 && q.n === this.line?.n) this.seat(m); this.show(); } else if (q.m === 'bye') this.drop(m);
   }
-  get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, Math.max(0, 4 - this.men.filter(q => q.who).length)); }
+  get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, Math.max(0, MOST - this.men.filter(q => q.who).length)); }
   /* everybody's list, to everybody */
   room() { if (!this.host) return; const men = this.men.filter(q => q.who).map(({ k, who }) => ({ k, who })); for (const m of this.men) if (m.on) m.link?.send({ m: 'room', men, you: m.k, fill: this.fill, busy: !!this.net }); this.show(); this.ahead([...men.map(q => q.who), ...this.fill]); }
   lineFor(m) { return { ...this.line, keys: undefined, m: 'line', me: this.line.keys.indexOf(m.k) }; }

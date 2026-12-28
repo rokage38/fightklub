@@ -1,7 +1,7 @@
 /* Gus, the banker. Drawn, see art/gus.json. He should have gone pro: volleys, headers, a slide tackle, and a shot from anywhere. */
 export default {
   id: 'gus', name: 'GUS', role: 'THE BANKER', tall: 1.81, stats: [4, 4, 5],
-  weight: 1, mass: 1, might: .69,
+  weight: 1, mass: 1, might: .72,
   /* feet apart, a long breath out, a run-up, and the ball goes the whole length of the arena. engine/shot.js */
   power: { name: 'FREE KICK', shot: 1, colour: '#45d69a' },
   /* takes the ball off them, a header, up with the punt, and the volley before they come down */

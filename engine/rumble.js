@@ -1,4 +1,4 @@
-/* The Royal Rumble: up to four in the arena at once, everybody for themselves, and a buzzer that sends in the next one. With friends it runs on every device at once: many.js.
+/* The Royal Rumble: up to eight in the arena at once, everybody for themselves. If there are more to come, or they start with fewer, a buzzer sends in the next one. With friends it runs on every device at once: many.js.
    It is the same fight as sim.js. What is different: everybody has somebody they are going for (`at`), stands nearer or further back (`z`, by itself, so that two fights don't stand in each other), and stops for a moment on their own when a blow lands instead of all together.
    Nobody is knocked out: over the rails is out, and it has to be earned. Hurt them, then put them into the rails, and they go over, but they catch hold of the rail and HANG there. Whoever is quick knocks them off it. If nobody is, they climb back in.
    Somebody with no health left is WEAK: the next good blow or throw sends them the length of the street and over, with nothing to catch hold of. No drawing in here. */
@@ -9,11 +9,13 @@ const cl = (v, a, b) => v < a ? a : v > b ? b : v, sgn = v => v < 0 ? -1 : 1;
    OVER: with this much health or less, being knocked into the rails puts him over them. GRIP: the same for being thrown at them. NEARLY: how close to the rails a throw has to land. PRIZE: health for putting somebody out. REST: how far health comes back by itself, for somebody nobody has touched for a while. Not once the last one is in.
    SECOND, FRESH, LEAST: coming in last used to win nearly half of them. So at every buzzer everybody in there gets SECOND health back, and whoever comes in has FRESH of what they have on average, with LEAST at least. Over 90 of them with eight in, the first four won half and the last one a tenth.
    HANG: how long he can hold on, in ticks. PULL: how much of the way back up one press is, a little less each time he has been there before. CLING: how many light blows it takes to get him off; a big one counts double. Nobody can touch him for the first moment. BACKUP: the health he has at least when he is back in */
-export const MOST = 4, EVERY = 12 * 60, LINE = .36, BACK = -.62, FRONT = .5, OVER = 20, GRIP = 34, NEARLY = 1.5, HANG = 330, PULL = .075, CLING = 3, BACKUP = 24, OUTSIDE = .56, PRIZE = 15, REST = 45, SECOND = 20, FRESH = .75, LEAST = 25;
+export const MOST = 8, EVERY = 12 * 60, LINE = .36, BACK = -.62, FRONT = .5, OVER = 20, GRIP = 34, NEARLY = 1.5, HANG = 330, PULL = .075, CLING = 3, BACKUP = 24, OUTSIDE = .56, PRIZE = 15, REST = 45, SECOND = 20, FRESH = .75, LEAST = 25;
 const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land']), LOOSE = new Set(['hit', 'down', 'air', 'airkick', 'roll']);
+/* where they stand to begin with: from the middle outwards, and with a lot of them in two rows */
+const STARTS = n => n <= 4 ? [[-1.5, 0], [1.5, 0], [-3.2, 0], [3.2, 0]].slice(0, n) : Array.from({ length: n }, (_, i) => { const k = i >> 1, d = i % 2 ? 1 : -1; return [d * (.65 + k * .93), (k + i) % 2 ? -.36 : .24]; });
 export class Rumble extends Sim {
   /* line: who comes in, in order. start: how many of them start. people: which of them have a player */
-  constructor(art, seed, line, { start = 2, people = [0] } = {}) { super(art, seed, []); this.rumble = 1; this.plus = 1; this.fin = []; this.all = line.length; this.line = [...line]; this.people = [...people]; this.grips = []; this.last = 0; for (const x of [-1.5, 1.5, -3.2, 3.2].slice(0, start)) this.enter(x); this.bell = INTRO + EVERY; }
+  constructor(art, seed, line, { start = 2, people = [0] } = {}) { super(art, seed, []); this.rumble = 1; this.plus = 1; this.fin = []; this.all = line.length; this.line = [...line]; this.people = [...people]; this.grips = []; this.last = 0; STARTS(start).forEach(([x, z]) => { this.enter(x).z = z; }); if (start > 4) for (const f of this.f) f.at = this.f.reduce((a, g) => g === f || Math.sign(g.x - f.x) !== f.d ? a : !a || Math.abs(g.x - f.x) < Math.abs(a.x - f.x) ? g : a, null)?.i ?? f.at; this.bell = INTRO + EVERY; }
   men() { return this.f.filter(f => f.on); }
   /* still in it: not on the way out over the rails */
   left() { return this.f.filter(f => f.on && !f.out); }
@@ -68,7 +70,7 @@ export class Rumble extends Sim {
   over() { }
   /* whoever is in the way of it gets it, not only the one it was meant for */
   strike(f, g, m) {
-    const can = h => h !== f && !h.inv && !h.enter && Math.abs(h.z - f.z) <= LINE && (h.x - f.x) * f.d > 0 && (h.x - f.x) * f.d <= m.reach + .14 && (h.mv !== 'down' || h.air); if (!can(g)) { g = this.left().find(can); if (!g) return; } if (g.hang) { this.pry(f, g, m); return; } const was = g.hp, weak = g.weak, at = f.at; f.at = g.i; if (!g.combo || this.foe(g) === f) g.at = f.i; else if (g.mv !== 'hit') g.at = f.i;
+    const can = h => h !== f && !h.inv && !h.enter && !h.out && Math.abs(h.z - f.z) <= LINE && (h.x - f.x) * f.d > 0 && (h.x - f.x) * f.d <= m.reach + .14 && (h.mv !== 'down' || h.air); if (!can(g)) { g = this.left().find(can); if (!g) return; } if (g.hang) { this.pry(f, g, m); return; } const was = g.hp, weak = g.weak, at = f.at; f.at = g.i; if (!g.combo || this.foe(g) === f) g.at = f.i; else if (g.mv !== 'hit') g.at = f.i;
     const had = f.hits; super.strike(f, g, m); if (f.hits === had) { if (g !== this.f[at] && this.f[at]?.on) f.at = at; return; } g.hurt = this.t; g.from = f.i; g.at = f.i; g.keep = 0; if (weak && !this.toss && (this.big(f, m) || g.mv === 'down' || f.mod?.end)) this.send(g, f.d); else if (g.hp < was - 8) g.keep = 0;
   }
   grab(f, g, sure) { if (Math.abs(f.z - g.z) > LINE + .06 || g.enter || g.grip || g.out || g.hang) return false; if (sure) f.at = g.i; const ok = super.grab(f, g, sure); if (ok) { g.at = f.i; f.at = g.i; } return ok; }
