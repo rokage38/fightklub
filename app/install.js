@@ -10,7 +10,7 @@ function say(text, act, ms) { clearTimeout(noteT); note.textContent = text; note
 
 /* ---- new builds ----
    Opening the game always gets the newest one. This is for a game left open: it starts again by itself on the title and when the phone is picked up on a menu, offers it on the other menus, and never touches a fight */
-const at = () => body.classList.contains('play') || body.classList.contains('film') ? 'fight' : body.dataset.at || 'loading', menu = () => ['title', 'pick', 'map'].includes(at());
+const at = () => body.classList.contains('play') || body.classList.contains('film') ? 'fight' : document.querySelector('#story:not([hidden])') ? 'pick' : body.dataset.at || 'loading', menu = () => ['title', 'pick', 'map'].includes(at());
 let looked = 0, fresh = null;
 function again(id) { if (mem.get(KEEP) === id) return false; mem.set(KEEP, id); location.reload(); return true; }      // once for each build, so it can't go round and round
 async function look(auto, soon) {
