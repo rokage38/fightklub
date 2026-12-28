@@ -1,7 +1,7 @@
 /* Aram. Drawn, see art/aram.json. Runs the shisha place, and fights like the boss of it: hardly moves, does not hurry, and if he sees it coming he catches it and throws them with it. */
 export default {
   id: 'aram', name: 'ARAM', role: 'THE MANAGER', tall: 1.78, stats: [4, 2, 4],
-  weight: 1.04, mass: 1.02, might: .75,
+  weight: 1.04, mass: 1.02, might: .845, stride: 1.3,
   /* where anybody else would only turn a blow aside, he has hold of the arm. cost: with his power on he catches whatever is thrown at him standing up without even guarding, and each one takes this many seconds off it. hurt: how much of an ordinary throw a caught one is worth */
   catch: { cost: 1.5, hurt: .8 },
   power: { name: 'SHISHA BREAK', secs: 6, soft: .9, colour: '#8fd0ff', pose: 'roar' },

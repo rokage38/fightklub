@@ -23,6 +23,8 @@ const WEIGHT = of('weight');
 const MASS = of('mass');
 /* how much each of his blows takes, against the others. 1 is the middle. It keeps the fight fair: tools/rounds.mjs says who wins how often */
 export const MIGHT = of('might');
+/* stride: he walks this much quicker than that, feet and all. bare: how much more it hurts him to be caught in the middle of one of his own blows. 1.25 for most; BK turns his back to you, so for him it is a lot */
+const STRIDE = of('stride'), BARE = of('bare');
 const far = f => even((MASS[f.id] || 1) ** -1.5), high = f => even((MASS[f.id] || 1) ** -.35);
 const HEAVY = new Set(['kick', 'lunge', 'sweep', 'airkick', 'heavy']), PACE = 1.18;     // PACE: how much quicker everybody walks than he was drawn
 /* defence, all in 60ths. ESCAPE: how long he has to press throw himself once he is held, and how long if he was caught out of a blow. PARRY: how fresh a guard has to be. OPEN: how long a parried man is left standing there. LIE: how long he may stay down */
@@ -226,7 +228,7 @@ export class Sim {
         if (f.dash) { const s = Math.sign(f.dash), k = Math.abs(f.dash) / 13, mv = s > 0 ? 'walk' : 'back'; f.dash -= s; if (f.mv !== mv) this.go(f, mv); if (s < 0 && k > .6) f.inv = Math.max(f.inv, 1); f.x += s * f.d * (2.4 + 4.6 * k) / 60; this.play(f, 2.2); return; }
         const w = u.x * f.d, want = w > .2 ? 'walk' : w < -.2 ? 'back' : 'idle';
         if (f.mv === 'block') { if (f.p < m.hold + 1) f.p = m.hold + 1; if (want === 'idle') { if (this.play(f)) this.go(f, 'idle'); return; } }
-        if (f.mv !== want) this.go(f, want, want === 'idle' && f.mv !== 'block' && this.m2(f, 'idle').start || 0); const M = this.m(f); if (want !== 'idle') f.x += PACE * M.speed * (f.pow && POWERS[f.id].speed || 1) * (want === 'walk' ? 1 : -1) * f.d / 60; this.play(f, want === 'idle' ? 1 : PACE); return;
+        if (f.mv !== want) this.go(f, want, want === 'idle' && f.mv !== 'block' && this.m2(f, 'idle').start || 0); const M = this.m(f); const S = PACE * (STRIDE[f.id] || 1); if (want !== 'idle') f.x += S * M.speed * (f.pow && POWERS[f.id].speed || 1) * (want === 'walk' ? 1 : -1) * f.d / 60; this.play(f, want === 'idle' ? 1 : S); return;
       }
       /* wheel: a cartwheel in place of the quick step, for whoever has one drawn. Once his feet are down again he may do anything */
       case 'wheel': if (this.play(f) || f.p >= m.free && (u.x || u.y || u.block || f.buf.L || f.buf.H || f.buf.G)) { this.go(f, 'idle'); return this.tick(f, u); } return;
@@ -329,7 +331,7 @@ export class Sim {
     }
     if (!more) { f.combo = f.sum = f.own = 0; f.ch = ''; g.guess = ''; } f.ch += f.key + (scoop ? 'scoop ' : ''); f.hitT = this.t; f.own++; f.combo++; f.hitting = (f.hitting || 0) + 1; const n = f.combo;
     /* every blow of a combo takes a little less than the one before */
-    const dmg = f.sp ? D.dmg * f.spx * (V.soft || 1) : (D.dmg || m.dmg) * (D.x || 1) * (this.free ? Math.max(.12, 1 - .13 * (f.own - 1)) * .78 : Math.max(.4, 1 - .11 * (n - 1))) * (counter ? 1.25 : 1) * (W.dmg || 1) * (H && W.kick || 1) * (V.soft || 1); g.hp = Math.max(S ? 1 : 0, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); if (W.twice) { f.echo = dmg * W.twice * (MIGHT[f.id] || 1) * LONG.HURT; f.echoT = this.t + 7; f.echoI = g.i; } f.sum += dmg; f.hits++; if (!S) this.gain(f, dmg * 1.5); this.gain(g, dmg * 1.1);
+    const dmg = f.sp ? D.dmg * f.spx * (V.soft || 1) : (D.dmg || m.dmg) * (D.x || 1) * (this.free ? Math.max(.12, 1 - .13 * (f.own - 1)) * .78 : Math.max(.4, 1 - .11 * (n - 1))) * (counter ? BARE[g.id] || 1.25 : 1) * (W.dmg || 1) * (H && W.kick || 1) * (V.soft || 1); g.hp = Math.max(S ? 1 : 0, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); if (W.twice) { f.echo = dmg * W.twice * (MIGHT[f.id] || 1) * LONG.HURT; f.echoT = this.t + 7; f.echoI = g.i; } f.sum += dmg; f.hits++; if (!S) this.gain(f, dmg * 1.5); this.gain(g, dmg * 1.1);
     this.stop = g.hp <= 0 ? 16 : D.smash ? 12 : this.free && n > 2 && !f.sp ? H ? 5 : 3 : H ? 8 : dmg > 5 ? 5 : 4; /* a long chain does not stop and start */ if (D.smash) this.drag(D.bounce && loft ? 7 : 10, D.bounce && loft ? .3 : .4); this.emit('hit', { x: meet, y, h: H, i: g.i, by: f.i, d: f.d, counter, mv: f.mv, end, sp: f.sp, smash: D.smash, hang: D.hang }); if (n > 1 || D.name) this.emit('combo', { i: f.i, n, dmg: f.sum, name: D.name });
     if (g.hp <= 0 && this.almost(f, g)) return; if (g.hp > 0 && V.armour && !H && !S) return;
     if (g.hp > 0 && (end === 'launch' && !loft || loft && g.air < (this.free ? 7 : 3) && end !== 'floor')) { const a = loft ? g.air + 1 : 1, land = this.art[g.id].moves.down.land, at = loft ? Math.max(0, Math.min(g.p, land - 3) - 1) : scoop ? land - 3 : 0; this.go(g, 'down'); g.p = at; g.air = a; g.up = Math.max(g.up, .05); g.vy = (loft ? g.wall ? .045 : H ? .05 : .062 : .086) * high(g) * (g.up > 1.2 ? .55 : 1); g.push = f.d * (loft ? H ? 7 * far(g) : 2.4 : 2.2); g.said = 0; if (D.bounce && loft) { g.vy = -.11; g.push = f.d * 1.2; g.bounce = 1; } return; }

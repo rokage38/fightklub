@@ -4,10 +4,10 @@ import { BLUE } from './demolish.js';
 import { mono } from './mono.js';
 /* small: the phone's set of pictures, SMALL times the size (tools/pack.py). step: told how much has arrived, 0 to 1 */
 export const PPM = 360, SMALL = .5625;
-export async function loadArt(id, base, small = false, step, late = false) {
+export async function loadArt(id, base, small = false, step, late = false, fit = 1) {
   const r = await fetch(new URL(`${id}.json`, base)); if (!r.ok) throw Error('No drawings for ' + id); const j = await r.json();
   if (small) { j.ppm *= SMALL; for (const s of j.spots) for (let i = 1; i < 7; i++) s[i] *= SMALL; }
-  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const r = await fetch(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)); if (!r.ok) throw Error('No picture ' + id + k); const b = await r.blob(), t = late ? b : await sheet(b); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
+  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const r = await fetch(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)); if (!r.ok) throw Error('No picture ' + id + k); const b = await r.blob(), t = late ? b : await sheet(b, fit); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
   j.id = id; if (j.big) j.still = new URL(`${id}-big.webp`, base).href; return j;
 }
 /* A sheet goes to the graphics card once, while the bar is filling, and stays there. Drawing a man is then only a matter of pointing at another part of it.
@@ -15,16 +15,18 @@ export async function loadArt(id, base, small = false, step, late = false) {
 export const GPU = { gl: null };
 /* one number for every fighter at once. 0 as they are drawn, 1 white ink on black, 2 black ink on white: the instant of a very hard blow (engine/impact.js) */
 export const SHOCK = { value: 0 };
-async function sheet(b) {
-  let img, t;
-  try { img = await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); t = new THREE.Texture(img); }
+/* fit: less than 1 and it is made that much smaller on the way in, for a phone with eight of them to hold. Everything is measured in the sheet's own pixels (userData), so nothing else has to know */
+async function sheet(b, fit = 1) {
+  let img, t, w = 0, h = 0; const O = { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' };
+  if (fit < 1) try { img = await createImageBitmap(b, O); w = img.width; h = img.height; const q = await createImageBitmap(img, { ...O, resizeWidth: Math.round(w * fit), resizeHeight: Math.round(h * fit), resizeQuality: 'medium' }); img.close(); img = q; t = new THREE.Texture(img); } catch { img?.close?.(); img = t = null; w = h = 0; }
+  if (!t) try { img = await createImageBitmap(b, O); t = new THREE.Texture(img); }
   catch { img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); t = new THREE.Texture(img); t.premultiplyAlpha = true; }
-  t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.userData = { w: img.width, h: img.height }; t.needsUpdate = true;
+  t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.userData = { w: w || img.width, h: h || img.height }; t.needsUpdate = true;
   await new Promise(q => setTimeout(q)); GPU.gl?.initTexture(t); if (img.close) img.close(); else URL.revokeObjectURL(img.src); return t;
 }
 export function drop(art) { art.tex?.forEach(t => t.dispose()); art.tex = art.opening = null; }
 /* pictures only an ending uses: unpacked when somebody is out on his feet, and put away again for the next round. All of them at once is more than a laptop should have to hold */
-export const unpack = art => art.tex || !art.packed ? null : art.opening ||= Promise.all(art.packed.map(sheet)).then(t => { if (art.opening) art.tex = t; else t.forEach(q => q.dispose()); }, () => { art.opening = null; });
+export const unpack = art => art.tex || !art.packed ? null : art.opening ||= Promise.all(art.packed.map(b => sheet(b))).then(t => { if (art.opening) art.tex = t; else t.forEach(q => q.dispose()); }, () => { art.opening = null; });
 /* one picture on a card of exactly its own size, feet at 0,0 */
 const STRIPS = 14;
 const pane = (shadow, part, name = 'part') => {
