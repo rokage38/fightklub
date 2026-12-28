@@ -24,7 +24,7 @@ function shards(W, H, x, y) {
 export function pack(id, part) {
   const k = `${id}-${part}`; if (packs.has(k)) return packs.get(k); const o = { ready: false }; packs.set(k, o);
   o.wait = fetch(`img/reels/${k}.reel`, { priority: part === 'n' ? 'auto' : 'low' }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(async b => {
-    const n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), L = JSON.parse(await b.slice(4, 4 + n).text()); let at = 4 + n; o.f = L.sizes.map(s => { const q = b.slice(at, at + s, 'image/webp'); at += s; return q; }); Object.assign(o, { w: L.w, h: L.h, fps: L.fps, shots: L.shots, ready: true });
+    const n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), L = JSON.parse(await b.slice(4, 4 + n).text()); let at = 4 + n; o.f = L.sizes.map(s => { const q = b.slice(at, at + s, 'image/webp'); at += s; return q; }); Object.assign(o, { w: L.w, h: L.h, fps: L.fps, shots: L.shots, at: L.at, tall: L.tall, ready: true });
   }).catch(() => { packs.delete(k); }); return o;
 }
 export class Reel {
@@ -33,6 +33,16 @@ export class Reel {
   /* one after another, so that a friend's line isn't filled while the fight is on */
   async warm(ids, parts = 'av') { for (const part of parts) for (const id of new Set(ids)) { const p = pack(id, part).wait; if (part !== 'n') await p; } }
   has(id, part, shot) { return !!packs.get(`${id}-${part}`)?.shots?.[shot]; }
+  /* A finisher is filmed once and has to fit anybody, so the other man was only ever a shadow in it. tools/stand.py has taken the shadow out (part g) and says where he was in every drawing (at: [x, y, how he lies, box]), and here whoever it really is goes in his place, in poses of his own (part s).
+     c.stand: { pose, size: how tall he would be standing up, in the film's pixels, or under 9 a multiple of the shadow, lie: 1 and he is turned the way the shadow lay, turn: [from, to] on top of that, pick: [from, to] of the pose's pictures, x, y: a nudge in heights of his, wash: a colour of the place on him } */
+  stand(c, i, b) {
+    const o = c.stand, S = o && packs.get(`${c.foe}-s`), m = c.P.at?.[c.shot]?.[c.first + i - c.P.shots[c.shot][0]]; if (!m || !S?.ready) return b; const cv = this.mix ||= document.createElement('canvas'), t = this.man ||= document.createElement('canvas'), { w, h } = c.P; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.drawImage(b, 0, 0, w, h);
+    const [a, n] = S.shots[o.pose], u = c.many > 1 ? i / (c.many - 1) : 0, [p, q] = o.pick || [0, 1], k = a + Math.min(n - 1, Math.floor((p + (q - p) * u) * n)), z0 = this.men?.get(`${c.foe}${k}`); if (!z0) return b; const [cx, cy, lie, W, H] = S.at[k], tall = o.size > 9 ? o.size : o.size * Math.max(m[5] - m[3], m[6] - m[4]), z = tall / S.tall, [r0, r1] = o.turn || [0, 0], r = (o.lie ? m[2] + lie : 0) + r0 + (r1 - r0) * u;
+    let pic = z0; if (o.wash) { t.width = W; t.height = H; const q = t.getContext('2d'); q.drawImage(z0, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = o.wash; q.fillRect(0, 0, W, H); pic = t; }
+    g.save(); g.imageSmoothingQuality = 'high'; g.translate(m[0] + (o.x || 0) * tall, m[1] + (o.y || 0) * tall); g.rotate(r); g.scale(-z, z); g.drawImage(pic, -cx, -cy); g.restore(); return cv;
+  }
+  /* his poses, unpacked for as long as the film runs */
+  cast() { const M = this.men = new Map(); for (const c of this.cuts) { const S = c.stand && packs.get(`${c.foe}-s`); if (!S?.ready) continue; const [a, n] = S.shots[c.stand.pose]; for (let k = a; k < a + n; k++) { const q = `${c.foe}${k}`; if (M.has(q)) continue; M.set(q, null); createImageBitmap(S.f[k]).then(b => { if (this.men === M) M.set(q, b); else b.close(); }).catch(() => {}); } } }
   /* everything a special between these two could need is here */
   full(ids) { return ids.every(id => this.has(id, 'a', 'fist') && this.has(id, 'v', 'crater')); }
   /* cuts: [{ id, part, shot, for: ticks, from: 0 to 1, rate, flip, push: how much it grows, pull: how much closer it starts, spin: how far the whole picture turns, side: 'l' or 'r' for half a screen }]. For a blow that has to hurt there is more, each as ks() has it: time, look (how close, and where: [u, zoom, across, down]), quake, blur, lines, drain (of colour), dark, bars; cracks: [first tick, last, across, down], and smash: at the end of it the picture itself breaks like glass. Cuts with the same start time ('with') share the screen. Those that haven't arrived are left out */
@@ -40,7 +50,7 @@ export class Reel {
     const L = cuts.filter(c => this.has(c.id, c.part, c.shot)); if (L.length < cuts.length * .6) return false; this.stop(); let t = 0, last = 0;
     this.cuts = L.map(c => { const P = packs.get(`${c.id}-${c.part}`), [a, n] = P.shots[c.shot], at = c.with ? last : t; last = at; t = Math.max(t, at + c.for); const step = 60 / P.fps / (c.rate || 1), first = a + Math.floor((c.from || 0) * n), many = c.time ? Math.max(1, Math.round((c.to || 1) * n) - (first - a)) : Math.min(a + n - first, Math.ceil(c.for / step)); return { ...c, P, at, step, first, many, bmp: [], asked: 0, shown: null }; });
     let was = -APART; if (!this.calm.matches) for (const c of this.cuts) if ((c.struck || c.shot === 'hit' || c.shot === 'crater') && c.at - was >= APART) { c.ink = 1; was = c.at; }      // never twice within a second and a bit, so it can't flicker
-    this.len = t; this.t = 0; this.end = end; this.n = -1; this.on = true; { const c = this.cuts[0]; if (this.pre?.k === `${c.id} ${c.shot} ${c.first}`) { c.bmp = this.pre.bmp; c.asked = c.bmp.length; this.pre = null; } } document.body.classList.add('cine'); this.size(); this.ask(); return true;
+    this.len = t; this.t = 0; this.end = end; this.n = -1; this.on = true; this.cast(); { const c = this.cuts[0]; if (this.pre?.k === `${c.id} ${c.shot} ${c.first}`) { c.bmp = this.pre.bmp; c.asked = c.bmp.length; this.pre = null; } } document.body.classList.add('cine'); this.size(); this.ask(); return true;
   }
   /* the first drawings of what may be about to happen, so that it is there the instant it does */
   prime(c) {
@@ -63,7 +73,7 @@ export class Reel {
     if (cv.style.visibility !== 'visible') cv.style.visibility = 'visible';
     this.cuts.forEach((c, k) => {
       const q = this.t - c.at; if (q >= c.for) { if (c.smash && c.shown && !this.calm.matches) this.break(c); c.bmp.forEach(b => b?.close?.()); c.bmp = []; c.shown = null; return; } if (q < 0) return; if (k > this.n) { this.n = k; this.hear?.(c); }
-      let i = Math.min(c.many - 1, pic(c, q)); while (i > 0 && !c.bmp[i]) i--; const b = c.bmp[i]; if (b && c.shown !== b) { for (let j = 0; j < i; j++) { c.bmp[j]?.close?.(); c.bmp[j] = null; } c.shown = b; } if (!c.shown) return;
+      let i = Math.min(c.many - 1, pic(c, q)); while (i > 0 && !c.bmp[i]) i--; const b = c.bmp[i]; if (b && c.raw !== b) { for (let j = 0; j < i; j++) { c.bmp[j]?.close?.(); c.bmp[j] = null; } c.raw = b; c.shown = this.stand(c, i, b); } if (!c.shown) return;
       const u = cl(q / c.for, 0, 1), spin = this.calm.matches ? 0 : (c.spin || 0) * (u - .5), grow = (1 + (c.push ?? .06) * u + (c.pull || 0) * Math.pow(1 - u, 3)) * (1 + Math.abs(spin) * 1.1) * (c.look ? ks(c.look, u) : 1) * (1 + (c.burst || 0) * Math.pow(u, 5)) + (this.calm.matches ? 0 : (c.struck || BLOW[c.shot] ? .12 : .05) * Math.pow(cl(1 - q / 9, 0, 1), 2)), shock = this.calm.matches || !(c.struck || BLOW[c.shot]) ? 0 : Math.min(W, H) * .028 * Math.pow(cl(1 - q / 16, 0, 1), 2), qk = c.quake && !this.calm.matches ? ks(c.quake, u) * Math.min(W, H) : 0, sx = shock * Math.sin(q * 2.9) + (Math.random() - .5) * qk, sy = shock * Math.cos(q * 3.7) + (Math.random() - .5) * qk, half = c.side, w = half && W > H ? W * .56 : W, h = half && W <= H ? H * .5 : tall ? Math.min(H, W * 1.12) : H, x0 = half === 'r' && W > H ? W - w : 0, y0 = half === 'r' && W <= H ? H - h : (H - h) / (half ? 1e9 : 2), s = Math.max(w / c.P.w, h / c.P.h) * grow, cx = c.look ? ks(c.look, u, 2) : c.cx ?? .5;
       g.save(); if (tall && !half) { g.fillStyle = '#05060a'; g.fillRect(0, 0, W, H); g.beginPath(); g.rect(0, y0, w, h); g.clip(); } if (half) { const cut = Math.min(W, H) * .07; g.beginPath(); if (W > H) half === 'l' ? (g.moveTo(0, 0), g.lineTo(W / 2 + cut, 0), g.lineTo(W / 2 - cut, H), g.lineTo(0, H)) : (g.moveTo(W / 2 + cut, 0), g.lineTo(W, 0), g.lineTo(W, H), g.lineTo(W / 2 - cut, H)); else half === 'l' ? (g.moveTo(0, 0), g.lineTo(W, 0), g.lineTo(W, H / 2 - cut), g.lineTo(0, H / 2 + cut)) : (g.moveTo(0, H / 2 + cut), g.lineTo(W, H / 2 - cut), g.lineTo(W, H), g.lineTo(0, H)); g.clip(); }
       const dw = c.P.w * s, dh = c.P.h * s, dx = x0 + cl(w / 2 - dw * (c.flip ? 1 - cx : cx), w - dw, 0), at = CY[c.shot] || HALF, dy = c.look ? y0 + cl(h / 2 - dh * ks(c.look, u, 3), h - dh, 0) : y0 + (h - dh) * (at[0] + (at[1] - at[0]) * cl(u * 1.6, 0, 1)); if (spin) { g.translate(W / 2, H / 2); g.rotate(spin); g.translate(-W / 2, -H / 2); } if (c.flip) { g.translate(dx * 2 + dw, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(c.shown, dx + sx, dy + sy, dw, dh); if (c.blur && !this.calm.matches) this.rush(c.shown, dx + sx, dy + sy, dw, dh, ks(c.blur, u));
@@ -96,7 +106,7 @@ export class Reel {
     const R = Math.hypot(W, H) / 2, n = 46; g.beginPath(); for (let i = 0; i < n; i++) { const a = (i + Math.random() * .8) / n * Math.PI * 2, t = .006 + Math.random() * .022, r = R * (.42 + Math.random() * .4); g.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); g.lineTo(W / 2 + Math.cos(a - t) * R * 1.1, H / 2 + Math.sin(a - t) * R * 1.1); g.lineTo(W / 2 + Math.cos(a + t) * R * 1.1, H / 2 + Math.sin(a + t) * R * 1.1); } g.fill();
   }
   skip() { const e = this.end; this.stop(); e?.(); }
-  stop() { this.glass = null; this.cuts?.forEach(c => c.bmp.forEach(b => b?.close?.())); this.cuts = []; this.on = false; document.body.classList.remove('cine'); this.t = 0; this.cv.style.visibility = 'hidden'; }
+  stop() { this.glass = null; this.men?.forEach(b => b?.close()); this.men = null; this.cuts?.forEach(c => c.bmp.forEach(b => b?.close?.())); this.cuts = []; this.on = false; document.body.classList.remove('cine'); this.t = 0; this.cv.style.visibility = 'hidden'; }
 }
 /* before the first bell: nose to nose, each on his own half */
 export const nose = (a, b) => [{ id: a, part: 'n', shot: 'nose', for: 80, rate: .75, side: 'l', push: .1, cx: .5 }, { id: b, part: 'n', shot: 'nose', for: 80, rate: .75, side: 'r', flip: 1, push: .1, cx: .5, with: 1 }];
