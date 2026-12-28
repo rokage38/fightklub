@@ -26,7 +26,7 @@ const reached = (B, g) => (g.x - B.x0) * B.d > -.1 && (g.x - B.x) * B.d <= .2;
 export function roll(s) {
   const B = s.ball; if (!B) return; if (s.phase !== 'fight') { s.ball = null; return; } B.x0 = B.x; B.x += B.d * SHOT.FAST;
   for (const g of s.men()) {
-    if (g.i === B.by || B.past.includes(g.i) || g.out || g.enter || g.grip || s.rumble && Math.abs((g.z || 0) - B.z) > .45 || !reached(B, g)) continue; const f = s.f[B.by], x = g.x - B.d * .15, i = g.i, wait = n => { if (s.rumble) g.halt = n; else s.stop = n; };
+    if (g.i === B.by || B.past.includes(g.i) || s.mates?.(s.f[B.by], g) || g.out || g.enter || g.grip || s.rumble && Math.abs((g.z || 0) - B.z) > .45 || !reached(B, g)) continue; const f = s.f[B.by], x = g.x - B.d * .15, i = g.i, wait = n => { if (s.rumble) g.halt = n; else s.stop = n; };
     if (g.inv || g.up > SHOT.OVER && !g.air || LOW.has(g.mv) && !g.air) { B.past.push(i); s.emit('dodged', { i, x: g.x, up: g.up > .1 ? 1 : 0 }); continue; }
     if (GUARD.has(g.mv) && g.d === -B.d && g.fresh <= 9) { B.by = i; B.d = -B.d; B.x = B.x0 = g.x + B.d * .3; B.past = []; g.fresh = 99; wait(10); s.emit('returned', { i, x, y: SHOT.HIGH }); return; }
     s.ball = null; if (GUARD.has(g.mv) && g.d === -B.d) { g.hp = Math.max(1, g.hp - SHOT.HELD); s.go(g, 'jolt'); g.push = B.d * 9; wait(7); s.emit('saved', { i, x, y: SHOT.HIGH, d: B.d }); return; }
