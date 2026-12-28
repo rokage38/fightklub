@@ -114,7 +114,7 @@ Who can see each other: everybody. There is one room for the whole game, `LOBBY`
 
 Story mode is `world/story.js` (everything anybody says: change it freely) and `engine/story.js` (the group chat, one fight after another, and what the night cost). It keeps where you are and the cheapest night with each fighter on the device.
 
-The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). Low on health and into the rails puts somebody over them, but they hang on (`HANG`, `PULL`, `CLING`): whoever is quick knocks them off, or they climb back in. You go for whoever you walk towards. `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
+The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). Up to eight in there at once (`MOST`), and whoever won the last one with friends wears a crown worth two points. Low on health and into the rails puts somebody over them, but they hang on (`HANG`, `PULL`, `CLING`): whoever is quick knocks them off, or they climb back in. You go for whoever you walk towards. `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
 
 An ending with `calm` (see `scribz.js`) drifts back and forth through its last move until the next round, never twice the same way, so it doesn't look like a loop.
 

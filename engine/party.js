@@ -21,7 +21,7 @@ export class Party {
     if (m.to !== me) return; if (m.t === 'rjoin' && this.host) this.let(m.id); else if (m.t === 'rcode' && this.role === 'guest' && !this.link) this.follow(m.code); else if (m.t === 'rfull' && this.role === 'guest') this.quit('It\'s full. Eight is the most.');
   }
   /* ---- whoever opens it ---- */
-  open(who) { if (this.seen) { this.join(); return; } this.role = 'host'; this.word = ''; this.men = [{ k: 0, who, on: true, ready: true }]; this.next = 1; this.spare = mix(CAST); this.points = {}; this.here()?.set(true); this.call(); }
+  open(who) { if (this.seen) { this.join(); return; } this.role = 'host'; this.word = ''; this.men = [{ k: 0, who, on: true, ready: true }]; this.next = 1; this.spare = mix(CAST); this.points = {}; this.champ = undefined; this.here()?.set(true); this.call(); }
   let(id) {
     let m = this.men.find(q => q.id === id); if (!m) { if (this.men.length >= MOST) { this.here().say('rfull', { to: id }); return; } m = { k: this.next++, id, who: '', on: false, code: code() }; this.men.push(m); const l = m.link = new Link({ state() {}, open: () => { m.on = true; this.room(); }, lost: () => { m.on = m.ready = false; this.room(); }, say: q => this.said(m, q), quick: b => { if (this.net && m.at !== undefined) this.net.take(m.at, b); } }); l.open(m.code); setTimeout(() => { if (!m.who && this.men.includes(m)) this.drop(m); }, 45000); }
     this.here().say('rcode', { to: id, code: m.code });
@@ -39,7 +39,7 @@ export class Party {
   /* off they go. The next time the ones who came in last go first, so nobody always has to wait */
   start() {
     if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = 0; }
-    this.line = { n: (this.line?.n || 0) + 1, line: [...men.map(q => q.who), ...this.fill], people: men.map((_, i) => i), keys: men.map(q => q.k), seed: Math.random() * 1e9 | 0, place: this.ring.G.opt.place }; for (const m of men) if (m.k) m.link.send(this.lineFor(m)); this.net = null; this.play({ ...this.line, me: this.line.keys.indexOf(0) });
+    this.line = { n: (this.line?.n || 0) + 1, line: [...men.map(q => q.who), ...this.fill], people: men.map((_, i) => i), keys: men.map(q => q.k), seed: Math.random() * 1e9 | 0, place: this.ring.G.opt.place, king: men.find(q => q.k === this.champ)?.who || '' }; for (const m of men) if (m.k) m.link.send(this.lineFor(m)); this.net = null; this.play({ ...this.line, me: this.line.keys.indexOf(0) });
   }
   seat(m) { m.ready = true; const at = this.line.keys.indexOf(m.k); if (this.net && at >= 0 && m.at === undefined) { this.net.seat(at, b => m.link.fast(b)); m.at = at; } this.show(); }
   /* ---- whoever joins ---- */
@@ -60,13 +60,13 @@ export class Party {
   /* pictures are fetched while everybody is still picking, so there is less to wait for */
   async ahead(ids) { this.got ||= new Set(); for (const id of ids) { if (this.got.has(id) || this.net) continue; this.got.add(id); try { const b = this.ring.G.base, j = await (await fetch(new URL(`${id}.json`, b))).json(); for (let k = 0; k < j.sheets; k++) await (await fetch(new URL(`s/${id}-${k}.webp`, b))).blob(); } catch { this.got.delete(id); } } }
   async play(l) {
-    this.score = null; const step = p => { if (!this.host && p !== this.said1) { this.said1 = p; this.link?.send({ m: 'load', p: Math.min(99, p), n: l.n }); } }, ok = await this.ring.net1(l, step).catch(e => { console.warn(e); return null; }); if (!this.on || this.game !== l.n && !this.host || this.host && this.line?.n !== l.n) return;
+    this.score = null; this.king = l.king || ''; const step = p => { if (!this.host && p !== this.said1) { this.said1 = p; this.link?.send({ m: 'load', p: Math.min(99, p), n: l.n }); } }, ok = await this.ring.net1(l, step).catch(e => { console.warn(e); return null; }); if (!this.on || this.game !== l.n && !this.host || this.host && this.line?.n !== l.n) return;
     if (!ok) { this.word = 'That didn\'t load. Check your connection.'; this.ring.away(); return; } const { sim, brains, hear, make } = ok;
     if (this.host) { const t0 = Date.now(); while (this.host && this.line?.n === l.n && Date.now() - t0 < SLOWEST && this.men.some(q => l.keys.includes(q.k) && q.on && !q.ready)) { this.ring.waiting(this.men.filter(q => l.keys.includes(q.k) && q.on && !q.ready).map(q => `${NAMES[q.who]} ${q.load || 0}%`)); await wait(200); } if (!this.host || this.line?.n !== l.n) return; this.net = new Host(sim, { me: l.me, brains, n: l.n, hear }); for (const m of this.men) if (m.k && m.ready) this.seat(m); }
     else { this.net = new Guest(sim, { me: l.me, all: l.line.length, n: l.n, hear, again: make, send: (b, f) => this.link?.fast(b, f) }); this.done = l.n; this.link?.send({ m: 'load', p: 100, n: l.n }); } this.ring.begin();
   }
-  /* it is over: a point for everybody you threw out, and three for being the last one */
-  over(sim) { if (!this.host) return; this.line.keys.forEach((k, i) => { const f = sim.f[i]; if (f) this.points[k] = (this.points[k] || 0) + f.outs + (sim.win === i ? 3 : 0); }); this.score = this.men.filter(q => q.who).map(q => [q.who, this.points[q.k] || 0]).sort((a, b) => b[1] - a[1]); for (const m of this.men) if (m.on && m.k) m.link.send({ m: 'end', score: this.score }); this.ring.scores(); }
+  /* it is over: a point for everybody you threw out, and three for being the last one. Whoever won the last one wears the crown, and is worth two more */
+  over(sim) { if (!this.host) return; this.line.keys.forEach((k, i) => { const f = sim.f[i]; if (f) this.points[k] = (this.points[k] || 0) + f.outs + (sim.win === i ? 3 : 0) + (sim.f.some(g => g.id === this.king && g.out && g.from === i && g !== f) ? 2 : 0); }); this.champ = this.line.keys[sim.win]; this.score = this.men.filter(q => q.who).map(q => [q.who, this.points[q.k] || 0]).sort((a, b) => b[1] - a[1]); for (const m of this.men) if (m.on && m.k) m.link.send({ m: 'end', score: this.score }); this.ring.scores(); }
   /* back to picking, together */
   back() { if (this.host) for (const m of this.men) if (m.k && m.on) m.link.send({ m: 'back' }); this.net = null; this.done = 0; if (this.host) this.room(); }
   quit(word = '') {
