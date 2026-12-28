@@ -49,6 +49,8 @@ export class FX {
     for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.chipG, mat), a = Math.random() * 6.3, v = sp * (.3 + Math.random()), sz = .25 + Math.random() ** 2 * 1.1, sx = mat === this.doorM ? 1.6 + Math.random() * 3 : .6 + Math.random() * .9, sy = mat === this.doorM ? .35 : .4 + Math.random() * .7, rx = Math.random() * 16 - 8, ry = Math.random() * 16 - 8; let vx = Math.cos(a) * v, vz = Math.sin(a) * v, vy = up * (.3 + Math.random()); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.castShadow = true; this.s.add(m);
       this.p.push({ m, t: 0, d: 80 + Math.random() * 50, f: (o, k, dt) => { const h = dt / 60; vy -= 9.8 * h; m.position.x += vx * h; m.position.y += vy * h; m.position.z += vz * h; if (m.position.y < .02) { m.position.y = .02; vy = Math.abs(vy) > .8 ? -vy * .3 : 0; vx *= .5; vz *= .5; } else { m.rotation.x += rx * h; m.rotation.y += ry * h; } const q = sz * (k > .85 ? (1 - k) / .15 : 1); m.scale.set(q * sx, q * sy, q); } }); }
   }
+  /* a car's windows, all over the road */
+  glass(x, y, z, n = 26) { this.glassM ||= new THREE.MeshBasicMaterial({ color: '#cfe6f2', transparent: true, opacity: .85 }); this.bits(x, y, z, n, 2.6, this.glassM, 3); }
   /* a body lands: dust pushed out low along the ground */
   floor(x, z, r = 2.4) { this.dust(x, .14, z, Math.round(6 + r * 2.6), .42 + r * .1, r * .85, .12, .25); }
   /* the ground breaks: black cracks running out from where the blow came down, which close again after a while */

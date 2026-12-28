@@ -7,7 +7,7 @@ import { dive, due as kickDue, roll, setUp, shoot } from './shot.js';
 import { doing, left, sitting } from './chains.js';
 import { leads, route, ways } from './combos.js';
 import { THROW, even, hold, pace, picture, spin } from './grip.js';
-import { long } from './scenes.js';
+import { into, long } from './scenes.js';
 import { AGAIN, CODE, EARLY, HOLD, LATE, MISSES, SPECIAL, SPOT, due } from './specials.js';
 import { RUN, READ, SHOVE, TAKES, lands, lays, thrown } from './grabs.js';
 import { ARROWS, CALL, OPEN_AT, SILENCE, TIME, WEAK } from './call.js';
@@ -272,12 +272,12 @@ export class Sim {
   /* it has landed, and there are drawings of what happens next (scenes.js): the fight stands still under them, and goes on with the other one on the floor. With cine off, in the Rumble and where the drawings haven't arrived, he does all of its blows here instead */
   scene(f, g) { const n = ++this.shows[f.i]; this.show = { by: f.i, n, t: 0, len: long(f.id, g.id, n), at: this.t }; this.stop = 0; this.slow = 0; this.emit('scene', { i: f.i, x: g.x }); }
   shown() {
-    const f = this.f[this.show.by], g = this.foe(f), L = SPECIAL[f.id].by, W = g.pow ? POWERS[g.id] : {}, dmg = L.reduce((a, [, D]) => a + D.dmg, 0) * f.spx * CINE * (W.soft || 1); this.show = null;
+    const f = this.f[this.show.by], g = this.foe(f), L = SPECIAL[f.id].by, W = g.pow ? POWERS[g.id] : {}, car = into(this.show.n) === 'car', dmg = L.reduce((a, [, D]) => a + D.dmg, 0) * f.spx * CINE * (W.soft || 1); this.show = null;
     g.hp = Math.max(1, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); this.gain(g, dmg * 1.1); f.hits += L.length; f.combo += L.length; f.sum += dmg; f.hitT = this.t;
     /* where they come down again: a good step apart, both well inside */
     const mid = cl((f.x + g.x) / 2, -EDGE + 1.7, EDGE - 1.7); f.x = mid - f.d * 1.15; g.x = mid + f.d * 1.15; f.push = g.push = f.up = g.up = f.air = g.air = g.vy = g.bounce = g.wall = 0; g.d = -f.d; g.guess = ''; g.ch = ''; f.ch = '';
-    for (const q of [f, g]) { for (const k of 'LHGS') q.buf[k] = 0; q.que = []; q.dash = 0; } this.go(f, 'idle'); f.inv = 14; const m = this.art[g.id].moves.down; this.go(g, 'down', m.land); g.said = 1; g.x0 = g.x; f.x0 = f.x;
-    this.emit('landed', { x: g.x, i: g.i, by: f.i }); this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum, name: SPECIAL[f.id].name });
+    for (const q of [f, g]) { for (const k of 'LHGS') q.buf[k] = 0; q.que = []; q.dash = 0; } this.go(f, 'idle'); f.inv = 14; const m = this.art[g.id].moves.down; this.go(g, 'down', car ? m.land - 2 : m.land); if (car) { /* out of the dent in the side of it, and down on to the road */ g.up = .5; g.air = 9; g.inv = 40; } else g.said = 1; g.x0 = g.x; f.x0 = f.x;
+    this.emit('landed', { x: g.x, i: g.i, by: f.i, d: f.d, car }); this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum, name: SPECIAL[f.id].name, whole: 1 }); f.combo = f.own = 0;      // that was all of it: nothing to follow or to steal
   }
   run(f, g, m, i) {
     const D = f.mod, first = f.sp === 1, far = this.ahead(f) - m.reach + (D.leap ? .4 : .06);
