@@ -29,7 +29,7 @@ import { CAST, Lobby } from './lobby.js';
 import { FIGHTS, GAME, PLACES, START } from '../world/world.js';
 import { of } from './cast.js';
 import { Film } from './film.js';
-import { FIN, ending, version } from './fin.js';
+import { FIN, FIN2, ending, version } from './fin.js';
 import { Demolish } from './demolish.js';
 import { Online } from './online.js';
 import { Story } from './story.js';
@@ -117,7 +117,7 @@ function dummy(f) { const u = NONE(), g = sim.foe(f); if (drill !== 'held' || si
   for (const b of T.querySelectorAll('[data-d]')) b.onclick = () => { shut(); drill = b.dataset.d; snd.start(); $('#tip').textContent = TIPS()[drill]; $('#tip').hidden = false; full(true); opt.mode = 'cpu'; begin().then(v => { if (!v) T.hidden = false; }); }; }
 let busy = false; async function begin() {
   if (busy) return false; let ok = false; busy = true; snd.start(); snd.play('grab'); const go = $('#fight'); go.disabled = true; go.textContent = 'LOADING'; body.classList.add('busy');
-  cine.warm(sides(), 'n'); try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; net?.load(Math.min(q, .99)); story.load(Math.round(q * 99)); })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); for (const id of sides()) if (FIN[id].motor) motor.build(FIN[id].motor.kind); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); drama.warm(sides()); cine.warm(sides()).then(() => cine.warm(sides().filter(id => FIN[id].drawn), 'f')); wreck.warm(); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; ok = true; if (net) { net.load(1); net.next(); } else round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)'; return ok;
+  cine.warm(sides(), 'n'); try { if (await dress(q => { $('#bar').style.transform = `scaleX(${q})`; net?.load(Math.min(q, .99)); story.load(Math.round(q * 99)); })) { if (sides().some(id => FIN[id].cannon)) cannon.build(); for (const id of sides()) if (FIN[id].motor) motor.build(FIN[id].motor.kind); await Promise.race([crowd.ready, new Promise(r => setTimeout(r, 8000))]); drama.warm(sides()); cine.warm(sides()).then(() => cine.warm(sides().filter(id => FIN[id].drawn || FIN2[id]?.drawn), 'f')); wreck.warm(); match = { wins: [0, 0], n: 1, pw: [0, 0] }; go.textContent = 'FIGHT'; ok = true; if (net) { net.load(1); net.next(); } else round(); } } catch (e) { console.warn(e); go.textContent = 'TRY AGAIN'; } busy = false; go.disabled = false; body.classList.remove('busy'); $('#bar').style.transform = 'scaleX(0)'; return ok;
 }
 /* which of the fight tunes (FIGHTS in world/world.js) is on. After every fight it is the next one's turn */
 let tuneNo = Math.random() * FIGHTS.length | 0; const tuneOf = () => FIGHTS[tuneNo % FIGHTS.length], another = () => { tuneNo++; snd.ahead(tuneOf()); };

@@ -33,8 +33,10 @@ export function bring(A) { if (!ac || own[A.file]) return; own[A.file] = 1; get(
 export function anthem(A, lead = 0) {
   if (hero) { const h = hero; hero = null; h.v.gain.cancelScheduledValues(ac.currentTime); h.v.gain.setTargetAtTime(0, ac.currentTime, .5); try { h.s.stop(ac.currentTime + 3); } catch { /* it had finished */ } stay.gain.setTargetAtTime(1, ac.currentTime + .6, .5); }
   const b = A && own[A.file]; if (!ac || !b || b === 1) return false; const s = ac.createBufferSource(), v = gain(0, lines), late = Math.max(0, lead - A.drop), t = ac.currentTime + late; s.buffer = b; s.connect(v); s.start(t, Math.max(0, A.drop - lead)); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(A.g ?? .8, t + .25);
-  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, from: t - Math.max(0, A.drop - lead) }; return true;
+  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, g: A.g ?? .8, from: t - Math.max(0, A.drop - lead) }; return true;
 }
+/* that track, turned down for a moment and up again */
+export function lull(q) { if (hero) hero.v.gain.setTargetAtTime(hero.g * q, ac.currentTime, q < 1 ? .06 : .01); }
 /* how many seconds into its file somebody's track is, as it is heard. Before it has begun that is less than nothing */
 export const heard = () => hero && ac.state === 'running' ? ac.currentTime - (ac.outputLatency || 0) - hero.from : null;
 export const playing = () => now?.name || null;

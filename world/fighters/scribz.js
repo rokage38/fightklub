@@ -72,5 +72,20 @@ export default {
         [763.2, .8, [2.7, 1.1, 4.4, -.02], [2.6, 1.1, 3.6, 0], [2.6, .95], [2.4, 1.1], 38],
       ],
     },
+    /* the way it is played when the drawings are here (img/reels/scribz-f.reel): he dances round everything they throw, and his palms land on every clap in the song, two by two. The last one goes into their chest */
+    drawn: {
+      len: 890, calm: 0, vr: null,
+      reel: { to: 721, cuts: [['dodge', 106], ['dance', 113], ['clapa', 66, 0, { rate: 1.2 }], ['ring', 40, 0, { rate: 1.55 }], ['clapb', 67, 0, { rate: 1.35 }], ['whirl', 30, 0, { rate: 2.1 }], ['front', 35], ['push', 30], ['fly', 99], ['sip', 135]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
+      face: { a: [[0, 1]], v: [[0, 1]] },
+      a: [[0, 'cup', 9, 0], [740, 'cup', 9, .7], [752, 'cup', 13, .5], [775, 'sway', 0, .83], [800, 'sway', 6, .28], [826, 'sway', 8, .45], [858, 'sway', 12, .2]], v: [[0, 'down', 'lie', 0]],
+      ax: [[0, 0, 0], [890, 0, 0]], vx: [[0, 2.9, 0], [890, 2.9, 0]],
+      ev: [[14, 'swoosh', 1], [44, 'gust', .5, 1.4], [62, 'swoosh', 0], [80, 'whip', 0], [110, 'breath'], [156, 'swoosh', 1], [185, 'whip', 0], [238, 'clapped', 1, 1.5], [263, 'clapped', 1, 1.5], [288, 'whip', 0], [300, 'whip', 0], [339, 'clapped', 1, 1.5], [365, 'clapped', 1, 1.5], [394, 'swoosh', 0], [430, 'tap', 0], [441, 'clapped', 1, 1.5], [466, 'clapped', 1, 1.5], [467, 'blast', 1, 1.4], [492, 'swoosh', 3], [548, 'crash', 2.9, 0], [600, 'cheer', 0], [650, 'beat'], [690, 'pit', 2.9], [745, 'cheer', 0], [778, 'roar']],
+      shots: [
+        [0, 1, [.7, 1.1, 3.7, 0], [.6, 1.12, 3.3, .01], [.52, 1.08], [.5, 1.1], 36],
+        [721, .9, [3.2, .45, 3.6, .05], [2.3, .75, 4.4, .02], [2.2, .45], [1.4, .8], 40],
+        [785, .9, [.7, .9, 4.0, -.03], [.4, 1.05, 3.4, 0], [.6, .95], [.25, 1.0], 38],
+      ],
+      song: { beats: [[0, 0], [890, 14.833]] },
+    },
   },
 };

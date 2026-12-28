@@ -42,6 +42,7 @@ export class Film {
     if (e === 'next') { this.k.say('NEXT WEEK', 1300, 'low'); this.k.snd.play('bell', 1, this.x); return; }
     if (e === 'day') { const n = ['SUN', 'MON', 'TUES', 'WEDNES', 'THURS', 'FRI', 'SATUR'][(new Date().getDay() + q) % 7] + 'DAY'; this.k.say(q === 7 ? 'NEXT ' + n : n, q === 7 ? 1500 : 420, 'low'); this.k.snd.play(q === 7 ? 'bell' : 'swing', 1, this.x); return; }
     if (e === 'say') { this.k.say(q, 900, 'low'); return; }
+    if (e === 'hush') { this.k.snd.lull(q); return; }
     if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end'); return; }
     const { fx, snd, say, Z, flash } = this.k, x = this.at(q), z = Z + .14, dir = this.d * Math.PI / 2;
     if (e === 'hit') { snd.play('light', 1, x); fx.burst('light', x, y, z, 1, dir); this.shake = .03; }
