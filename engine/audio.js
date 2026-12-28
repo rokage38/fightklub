@@ -36,6 +36,13 @@ export function anthem(A, lead = 0) {
   stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, g: A.g ?? .8, from: t - Math.max(0, A.drop - lead) }; return true;
 }
 /* that track, turned down for a moment and up again */
+/* made here and not recorded, for the one blow that everything stops for. suck: the air going out of the place. ring: what is left in the ears. drop: the ground */
+export function deep(k, p = 1) {
+  if (!ac || !on) return; const t = ac.currentTime, tone = (type, f0, f1, secs, g, at = t) => { const o = ac.createOscillator(), v = gain(0); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + secs); v.gain.setValueAtTime(g, at); v.gain.exponentialRampToValueAtTime(.0008, at + secs); o.connect(v); v.connect(sfx); o.start(at); o.stop(at + secs); return v; }, hiss = (secs, from, to, g, up) => { const b = ac.createBuffer(1, ac.sampleRate * secs | 0, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = gain(0); s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + secs); v.gain.setValueAtTime(up ? .001 : g, t); v.gain.exponentialRampToValueAtTime(up ? g : .001, t + secs * (up ? .97 : 1)); s.connect(f); f.connect(v); v.connect(sfx); s.start(t); };
+  if (k === 'suck') hiss(.55, 300, 5200, .32 * p, 1);
+  else if (k === 'ring') tone('sine', 4100, 4050, 2.4, .035 * p);
+  else { tone('sine', 118, 27, 1.9, .95 * p); tone('triangle', 62, 24, 1.1, .5 * p); hiss(1.5, 2600, 60, .75 * p); }
+}
 export function lull(q) { if (hero) hero.v.gain.setTargetAtTime(hero.g * q, ac.currentTime, q < 1 ? .06 : .01); }
 /* how many seconds into its file somebody's track is, as it is heard. Before it has begun that is less than nothing */
 export const heard = () => hero && ac.state === 'running' ? ac.currentTime - (ac.outputLatency || 0) - hero.from : null;

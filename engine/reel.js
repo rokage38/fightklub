@@ -5,9 +5,22 @@
 /* a phone on its side is wider than the drawings, so the top or the bottom is lost. How far down each shot is held, from the start of it to the end: heads stay in, and the stamp tilts down with the foot */
 const HALF = [.5, .5], CY = { nose: [.4, .4], stomp: [0, .35], rush: [0, 0], fist: [.15, .3], dive: [.3, .3], win: [0, 0], hit: [.3, .3], car: [.6, .6] };
 const INK = 6, APART = 75, BLOW = { hit: 1, car: 1, crater: 1 };
-const AHEAD = 9, packs = new Map();
-const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v, AHEAD = 9, packs = new Map();
+/* a value by how far through the shot it is: [[from 0 to 1, value, ...]], easing from each to the next */
+const ks = (L, u, n = 1) => { let i = 0; while (i < L.length - 1 && u >= L[i + 1][0]) i++; const a = L[i], b = L[i + 1] || a, k = Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0] || 1))), e = k * k * (3 - 2 * k); return a[n] + ((b[n] ?? a[n]) - a[n]) * e; };
+/* which drawing it is on. time: not at one speed, but wherever it says: [[how far through the shot, how far through its drawings]] */
+const pic = (c, q) => c.time ? Math.floor(ks(c.time, cl(q / c.for, 0, 1)) * (c.many - .01)) : Math.floor(q / c.step);
 
+/* how a pane breaks: rays out from where it was hit, and rings across them */
+function shards(W, H, x, y) {
+  const n = 13, R = Math.hypot(W, H), rings = [0, .07, .17, .34, .62, 1.05], a0 = Math.random() * 6, A = Array.from({ length: n }, (_, i) => a0 + (i + Math.random() * .6) / n * Math.PI * 2), P = A.map(a => rings.map((r, j) => { const q = r * R * (j && j < 5 ? .85 + Math.random() * .3 : 1), b = a + (j ? (Math.random() - .5) * .12 : 0); return [x + Math.cos(b) * q, y + Math.sin(b) * q]; })), lines = [], bits = [];
+  for (let i = 0; i < n; i++) for (let j = 1; j < rings.length; j++) {
+    const p = P[i], o = P[(i + 1) % n]; lines.push({ r: rings[j - 1] * R, p: [...p[j - 1], ...p[j]] }); if (j < rings.length - 1 && Math.random() < .8) lines.push({ r: rings[j] * R, p: [...p[j], ...o[j]] });
+    const q = j === 1 ? [p[0], p[1], o[1]] : [p[j - 1], p[j], o[j], o[j - 1]], X = q.map(v => v[0]), Y = q.map(v => v[1]), l = Math.max(0, Math.min(...X)), t = Math.max(0, Math.min(...Y)), w = Math.min(W, Math.max(...X)) - l, h = Math.min(H, Math.max(...Y)) - t; if (w < 2 || h < 2) continue; const cx = X.reduce((a, b) => a + b) / q.length, cy = Y.reduce((a, b) => a + b) / q.length, d = Math.hypot(cx - x, cy - y) || 1;
+    bits.push({ p: q, x: cx, y: cy, b: [l, t, w, h], dx: (cx - x) / d * H * .006, dy: (cy - y) / d * H * .006, v: .6 + Math.random() * 1.5, w: (Math.random() - .5) * .06 });
+  }
+  return { lines, bits };
+}
 export function pack(id, part) {
   const k = `${id}-${part}`; if (packs.has(k)) return packs.get(k); const o = { ready: false }; packs.set(k, o);
   o.wait = fetch(`img/reels/${k}.reel`, { priority: part === 'n' ? 'auto' : 'low' }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(async b => {
@@ -22,10 +35,10 @@ export class Reel {
   has(id, part, shot) { return !!packs.get(`${id}-${part}`)?.shots?.[shot]; }
   /* everything a special between these two could need is here */
   full(ids) { return ids.every(id => this.has(id, 'a', 'fist') && this.has(id, 'v', 'crater')); }
-  /* cuts: [{ id, part, shot, for: ticks, from: 0 to 1, rate, flip, push: how much it grows, pull: how much closer it starts, spin: how far the whole picture turns, side: 'l' or 'r' for half a screen }]. Cuts with the same start time ('with') share the screen. Those that haven't arrived are left out */
+  /* cuts: [{ id, part, shot, for: ticks, from: 0 to 1, rate, flip, push: how much it grows, pull: how much closer it starts, spin: how far the whole picture turns, side: 'l' or 'r' for half a screen }]. For a blow that has to hurt there is more, each as ks() has it: time, look (how close, and where: [u, zoom, across, down]), quake, blur, lines, drain (of colour), dark, bars; cracks: [first tick, last, across, down], and smash: at the end of it the picture itself breaks like glass. Cuts with the same start time ('with') share the screen. Those that haven't arrived are left out */
   play(cuts, end) {
     const L = cuts.filter(c => this.has(c.id, c.part, c.shot)); if (L.length < cuts.length * .6) return false; this.stop(); let t = 0, last = 0;
-    this.cuts = L.map(c => { const P = packs.get(`${c.id}-${c.part}`), [a, n] = P.shots[c.shot], at = c.with ? last : t; last = at; t = Math.max(t, at + c.for); const step = 60 / P.fps / (c.rate || 1), first = a + Math.floor((c.from || 0) * n), many = Math.min(a + n - first, Math.ceil(c.for / step)); return { ...c, P, at, step, first, many, bmp: [], asked: 0, shown: null }; });
+    this.cuts = L.map(c => { const P = packs.get(`${c.id}-${c.part}`), [a, n] = P.shots[c.shot], at = c.with ? last : t; last = at; t = Math.max(t, at + c.for); const step = 60 / P.fps / (c.rate || 1), first = a + Math.floor((c.from || 0) * n), many = c.time ? Math.max(1, Math.round((c.to || 1) * n) - (first - a)) : Math.min(a + n - first, Math.ceil(c.for / step)); return { ...c, P, at, step, first, many, bmp: [], asked: 0, shown: null }; });
     let was = -APART; if (!this.calm.matches) for (const c of this.cuts) if ((c.struck || c.shot === 'hit' || c.shot === 'crater') && c.at - was >= APART) { c.ink = 1; was = c.at; }      // never twice within a second and a bit, so it can't flicker
     this.len = t; this.t = 0; this.end = end; this.n = -1; this.on = true; { const c = this.cuts[0]; if (this.pre?.k === `${c.id} ${c.shot} ${c.first}`) { c.bmp = this.pre.bmp; c.asked = c.bmp.length; this.pre = null; } } document.body.classList.add('cine'); this.size(); this.ask(); return true;
   }
@@ -40,8 +53,8 @@ export class Reel {
   size() { const r = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, 1400 / (Math.max(innerWidth, innerHeight) * r)); this.cv.width = innerWidth * r * k | 0; this.cv.height = innerHeight * r * k | 0; }
   ask() {
     const pair = this.cuts.some(q => q.with), go = (c, i) => { c.asked = i + 1; createImageBitmap(c.P.f[c.first + i]).then(b => { if (this.on && this.cuts.includes(c)) c.bmp[i] = b; else b.close(); }).catch(() => {}); };
-    if (pair) { for (let n = 0; n < 5; n++) for (const c of this.cuts) { const i = Math.max(0, Math.floor((this.t - c.at) / c.step)) + n; if (i >= c.asked && i < c.many) go(c, i); } return; }      // two at once: turn and turn about, so that both are there together
-    let room = AHEAD; for (const c of this.cuts) { if (this.t >= c.at + c.for) continue; const now = Math.max(0, Math.floor((this.t - c.at) / c.step)); for (let i = Math.max(now, c.asked); i < c.many && i < now + AHEAD && room > 0; i++) { room--; go(c, i); } if (c.asked < c.many) break; }
+    if (pair) { for (let n = 0; n < 5; n++) for (const c of this.cuts) { const i = Math.max(0, pic(c, this.t - c.at)) + n; if (i >= c.asked && i < c.many) go(c, i); } return; }      // two at once: turn and turn about, so that both are there together
+    let room = AHEAD; for (const c of this.cuts) { if (this.t >= c.at + c.for) continue; const now = Math.max(0, pic(c, this.t - c.at)); for (let i = Math.max(now, c.asked); i < c.many && i < now + AHEAD && room > 0; i++) { room--; go(c, i); } if (c.asked < c.many) break; }
   }
   /* dt in ticks. False once it is over */
   step(dt) {
@@ -49,16 +62,32 @@ export class Reel {
     this.t += dt; if (this.t >= this.len) { const e = this.end; this.stop(); e?.(); return false; } this.ask(); const { g, cv } = this, W = cv.width, H = cv.height, tall = H > W * 1.12;      // a phone held upright: a wide band across the middle, or a punch would start outside the picture
     if (cv.style.visibility !== 'visible') cv.style.visibility = 'visible';
     this.cuts.forEach((c, k) => {
-      const q = this.t - c.at; if (q >= c.for) { c.bmp.forEach(b => b?.close?.()); c.bmp = []; c.shown = null; return; } if (q < 0) return; if (k > this.n) { this.n = k; this.hear?.(c); }
-      let i = Math.min(c.many - 1, Math.floor(q / c.step)); while (i > 0 && !c.bmp[i]) i--; const b = c.bmp[i]; if (b && c.shown !== b) { for (let j = 0; j < i; j++) { c.bmp[j]?.close?.(); c.bmp[j] = null; } c.shown = b; } if (!c.shown) return;
-      const u = cl(q / c.for, 0, 1), spin = this.calm.matches ? 0 : (c.spin || 0) * (u - .5), grow = (1 + (c.push ?? .06) * u + (c.pull || 0) * Math.pow(1 - u, 3)) * (1 + Math.abs(spin) * 1.1) * (1 + (c.burst || 0) * Math.pow(u, 5)) + (this.calm.matches ? 0 : (c.struck || BLOW[c.shot] ? .12 : .05) * Math.pow(cl(1 - q / 9, 0, 1), 2)), shock = this.calm.matches || !(c.struck || BLOW[c.shot]) ? 0 : Math.min(W, H) * .028 * Math.pow(cl(1 - q / 16, 0, 1), 2), sx = shock * Math.sin(q * 2.9), sy = shock * Math.cos(q * 3.7), half = c.side, w = half && W > H ? W * .56 : W, h = half && W <= H ? H * .5 : tall ? Math.min(H, W * 1.12) : H, x0 = half === 'r' && W > H ? W - w : 0, y0 = half === 'r' && W <= H ? H - h : (H - h) / (half ? 1e9 : 2), s = Math.max(w / c.P.w, h / c.P.h) * grow, cx = c.cx ?? .5;
+      const q = this.t - c.at; if (q >= c.for) { if (c.smash && c.shown && !this.calm.matches) this.break(c); c.bmp.forEach(b => b?.close?.()); c.bmp = []; c.shown = null; return; } if (q < 0) return; if (k > this.n) { this.n = k; this.hear?.(c); }
+      let i = Math.min(c.many - 1, pic(c, q)); while (i > 0 && !c.bmp[i]) i--; const b = c.bmp[i]; if (b && c.shown !== b) { for (let j = 0; j < i; j++) { c.bmp[j]?.close?.(); c.bmp[j] = null; } c.shown = b; } if (!c.shown) return;
+      const u = cl(q / c.for, 0, 1), spin = this.calm.matches ? 0 : (c.spin || 0) * (u - .5), grow = (1 + (c.push ?? .06) * u + (c.pull || 0) * Math.pow(1 - u, 3)) * (1 + Math.abs(spin) * 1.1) * (c.look ? ks(c.look, u) : 1) * (1 + (c.burst || 0) * Math.pow(u, 5)) + (this.calm.matches ? 0 : (c.struck || BLOW[c.shot] ? .12 : .05) * Math.pow(cl(1 - q / 9, 0, 1), 2)), shock = this.calm.matches || !(c.struck || BLOW[c.shot]) ? 0 : Math.min(W, H) * .028 * Math.pow(cl(1 - q / 16, 0, 1), 2), qk = c.quake && !this.calm.matches ? ks(c.quake, u) * Math.min(W, H) : 0, sx = shock * Math.sin(q * 2.9) + (Math.random() - .5) * qk, sy = shock * Math.cos(q * 3.7) + (Math.random() - .5) * qk, half = c.side, w = half && W > H ? W * .56 : W, h = half && W <= H ? H * .5 : tall ? Math.min(H, W * 1.12) : H, x0 = half === 'r' && W > H ? W - w : 0, y0 = half === 'r' && W <= H ? H - h : (H - h) / (half ? 1e9 : 2), s = Math.max(w / c.P.w, h / c.P.h) * grow, cx = c.look ? ks(c.look, u, 2) : c.cx ?? .5;
       g.save(); if (tall && !half) { g.fillStyle = '#05060a'; g.fillRect(0, 0, W, H); g.beginPath(); g.rect(0, y0, w, h); g.clip(); } if (half) { const cut = Math.min(W, H) * .07; g.beginPath(); if (W > H) half === 'l' ? (g.moveTo(0, 0), g.lineTo(W / 2 + cut, 0), g.lineTo(W / 2 - cut, H), g.lineTo(0, H)) : (g.moveTo(W / 2 + cut, 0), g.lineTo(W, 0), g.lineTo(W, H), g.lineTo(W / 2 - cut, H)); else half === 'l' ? (g.moveTo(0, 0), g.lineTo(W, 0), g.lineTo(W, H / 2 - cut), g.lineTo(0, H / 2 + cut)) : (g.moveTo(0, H / 2 + cut), g.lineTo(W, H / 2 - cut), g.lineTo(W, H), g.lineTo(0, H)); g.clip(); }
-      const dw = c.P.w * s, dh = c.P.h * s, dx = x0 + cl(w / 2 - dw * (c.flip ? 1 - cx : cx), w - dw, 0), at = CY[c.shot] || HALF, dy = y0 + (h - dh) * (at[0] + (at[1] - at[0]) * cl(u * 1.6, 0, 1)); if (spin) { g.translate(W / 2, H / 2); g.rotate(spin); g.translate(-W / 2, -H / 2); } if (c.flip) { g.translate(dx * 2 + dw, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(c.shown, dx + sx, dy + sy, dw, dh);
+      const dw = c.P.w * s, dh = c.P.h * s, dx = x0 + cl(w / 2 - dw * (c.flip ? 1 - cx : cx), w - dw, 0), at = CY[c.shot] || HALF, dy = c.look ? y0 + cl(h / 2 - dh * ks(c.look, u, 3), h - dh, 0) : y0 + (h - dh) * (at[0] + (at[1] - at[0]) * cl(u * 1.6, 0, 1)); if (spin) { g.translate(W / 2, H / 2); g.rotate(spin); g.translate(-W / 2, -H / 2); } if (c.flip) { g.translate(dx * 2 + dw, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(c.shown, dx + sx, dy + sy, dw, dh); if (c.blur && !this.calm.matches) this.rush(c.shown, dx + sx, dy + sy, dw, dh, ks(c.blur, u));
       if (c.tint) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = .4; g.fillStyle = c.tint; g.fillRect(dx, dy, dw, dh); g.globalAlpha = 1; }
-      if (c.ink && q < INK) this.ink(c.shown, dx + sx, dy + sy, dw, dh, q); g.restore();
+      if (c.ink && q < INK) this.ink(c.shown, dx + sx, dy + sy, dw, dh, q); g.restore(); this.mood(c, q, u, W, H);
     });
     if (this.cuts.some(c => c.side && this.t >= c.at && this.t < c.at + c.for)) { const cut = Math.min(W, H) * .07; g.lineWidth = Math.min(W, H) * .012; g.strokeStyle = '#ece9dd'; g.beginPath(); W > H ? (g.moveTo(W / 2 + cut, 0), g.lineTo(W / 2 - cut, H)) : (g.moveTo(0, H / 2 + cut), g.lineTo(W, H / 2 - cut)); g.stroke(); }
-    return true;
+    if (this.glass) this.fall(); return true;
+  }
+  /* the picture tearing outwards from the middle */
+  rush(b, x, y, w, h, k) { if (k < .004) return; const g = this.g, W = this.cv.width / 2, H = this.cv.height / 2; g.globalAlpha = .3; for (let j = 1; j < 5; j++) { const s = 1 + k * j; g.drawImage(b, W + (x - W) * s, H + (y - H) * s, w * s, h * s); } g.globalAlpha = 1; }
+  /* the light going, the colour going, lines tearing in, the picture closing up, and the cracks */
+  mood(c, q, u, W, H) {
+    const g = this.g, R = Math.hypot(W, H) / 2; g.save(); if (c.drain) { g.globalCompositeOperation = 'saturation'; g.globalAlpha = ks(c.drain, u); g.fillStyle = '#808080'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    if (c.dark) { const k = ks(c.dark, u), G = g.createRadialGradient(W / 2, H / 2, R * .25, W / 2, H / 2, R); G.addColorStop(0, `rgba(4,5,9,${k * .35})`); G.addColorStop(1, `rgba(4,5,9,${k})`); g.fillStyle = G; g.fillRect(0, 0, W, H); }
+    const l = c.lines && !this.calm.matches ? ks(c.lines, u) : 0; if (l > .02) { g.fillStyle = '#f4f7ff'; g.globalAlpha = Math.min(.9, l); g.beginPath(); for (let i = 0; i < 38; i++) { const a = (i + Math.random()) / 38 * Math.PI * 2, t = .003 + Math.random() * .012, r = R * (.95 - Math.random() * .45 * l); g.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); g.lineTo(W / 2 + Math.cos(a - t) * R * 1.1, H / 2 + Math.sin(a - t) * R * 1.1); g.lineTo(W / 2 + Math.cos(a + t) * R * 1.1, H / 2 + Math.sin(a + t) * R * 1.1); } g.fill(); g.globalAlpha = 1; }
+    if (c.cracks && q >= c.cracks[0]) { const [a, b, x, y] = c.cracks, S = c.net ||= shards(W, H, x * W, y * H), far = Math.hypot(W, H) * Math.pow(cl((q - a) / (b - a), 0, 1), .6) + 20; g.lineJoin = 'round'; for (const [w, k] of [[.0055, '#05060a99'], [.0024, '#f6f9ff']]) { g.strokeStyle = k; g.lineWidth = Math.max(1, Math.min(W, H) * w); g.beginPath(); for (const L of S.lines) if (L.r < far) { g.moveTo(L.p[0], L.p[1]); g.lineTo(L.p[2], L.p[3]); } g.stroke(); } }
+    if (c.bars) { const b = ks(c.bars, u) * H; g.fillStyle = '#05060a'; g.fillRect(0, 0, W, b); g.fillRect(0, H - b, W, b); }
+    if (c.black && q >= c.black) { g.fillStyle = '#05060a'; g.fillRect(0, 0, W, H); } g.restore();
+  }
+  /* what is on the screen just now comes apart along its cracks, and falls away from whatever is next */
+  break(c) { const { cv } = this, W = cv.width, H = cv.height, o = this.pane ||= document.createElement('canvas'); o.width = W; o.height = H; o.getContext('2d').drawImage(cv, 0, 0); this.glass = { t: this.t, S: c.net || shards(W, H, W / 2, H / 2) }; c.smash = 0; }
+  fall() {
+    const g = this.g, H = this.cv.height, t = this.t - this.glass.t; if (t > 48 || t < 0) { this.glass = null; return; } g.save(); for (const s of this.glass.S.bits) { const k = 1 + t * s.v * .012, x = s.x + s.dx * t * s.v, y = s.y + s.dy * t * s.v + t * t * H * .00042; g.save(); g.globalAlpha = cl((48 - t) / 14, 0, 1); g.translate(x, y); g.rotate(s.w * t); g.scale(k, k); g.beginPath(); s.p.forEach((q, i) => i ? g.lineTo(q[0] - s.x, q[1] - s.y) : g.moveTo(q[0] - s.x, q[1] - s.y)); g.closePath(); g.save(); g.clip(); const b = s.b; g.drawImage(this.pane, b[0], b[1], b[2], b[3], b[0] - s.x, b[1] - s.y, b[2], b[3]); g.restore(); g.strokeStyle = '#eef4ffcc'; g.lineWidth = 1.5; g.stroke(); g.restore(); } g.restore();
   }
   /* the instant it lands: black and white, as hard as ink, with lines tearing in from the edges */
   ink(b, x, y, w, h, q) {
@@ -67,7 +96,7 @@ export class Reel {
     const R = Math.hypot(W, H) / 2, n = 46; g.beginPath(); for (let i = 0; i < n; i++) { const a = (i + Math.random() * .8) / n * Math.PI * 2, t = .006 + Math.random() * .022, r = R * (.42 + Math.random() * .4); g.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); g.lineTo(W / 2 + Math.cos(a - t) * R * 1.1, H / 2 + Math.sin(a - t) * R * 1.1); g.lineTo(W / 2 + Math.cos(a + t) * R * 1.1, H / 2 + Math.sin(a + t) * R * 1.1); } g.fill();
   }
   skip() { const e = this.end; this.stop(); e?.(); }
-  stop() { this.cuts?.forEach(c => c.bmp.forEach(b => b?.close?.())); this.cuts = []; this.on = false; document.body.classList.remove('cine'); this.t = 0; this.cv.style.visibility = 'hidden'; }
+  stop() { this.glass = null; this.cuts?.forEach(c => c.bmp.forEach(b => b?.close?.())); this.cuts = []; this.on = false; document.body.classList.remove('cine'); this.t = 0; this.cv.style.visibility = 'hidden'; }
 }
 /* before the first bell: nose to nose, each on his own half */
 export const nose = (a, b) => [{ id: a, part: 'n', shot: 'nose', for: 80, rate: .75, side: 'l', push: .1, cx: .5 }, { id: b, part: 'n', shot: 'nose', for: 80, rate: .75, side: 'r', flip: 1, push: .1, cx: .5, with: 1 }];

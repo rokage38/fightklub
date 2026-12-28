@@ -42,6 +42,9 @@ export class Film {
     if (e === 'next') { this.k.say('NEXT WEEK', 1300, 'low'); this.k.snd.play('bell', 1, this.x); return; }
     if (e === 'day') { const n = ['SUN', 'MON', 'TUES', 'WEDNES', 'THURS', 'FRI', 'SATUR'][(new Date().getDay() + q) % 7] + 'DAY'; this.k.say(q === 7 ? 'NEXT ' + n : n, q === 7 ? 1500 : 420, 'low'); this.k.snd.play(q === 7 ? 'bell' : 'swing', 1, this.x); return; }
     if (e === 'say') { this.k.say(q, 900, 'low'); return; }
+    if (e === 'deep') { this.k.snd.deep(q, y); return; }
+    /* the one the whole ending was for: everything there is, one on top of the other */
+    if (e === 'doom') { const { snd } = this.k, x = this.at(q); snd.deep('drop', y); snd.play('boom', 1.5 * y, x); snd.play('heavy', 1.3 * y, x); snd.play('slam', 1.2 * y, x, .02); snd.play('boom', 1.1 * y, x, .07); snd.play('clang', .5 * y, x, .03); return; }
     if (e === 'hush') { this.k.snd.lull(q); return; }
     if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end'); return; }
     const { fx, snd, say, Z, flash } = this.k, x = this.at(q), z = Z + .14, dir = this.d * Math.PI / 2;
@@ -84,7 +87,7 @@ export class Film {
     /* right through the floor he stands on, and what is left of it */
     else if (e === 'through') { flash(); snd.play('slam', 1.2, x); snd.play('boom', 1.1, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, .15, z, 2.6, 0); fx.floor(x, Z, 3.4); this.shake = .22; this.hold = 5; this.k.ruin?.pit(x); }
     /* what the last of the drawings left behind: the hole they are lying in, and smoke that takes its time */
-    else if (e === 'pit') fx.crater(x, Z, 1.25);
+    else if (e === 'pit') fx.crater(x, Z, 1.25 * y);
     else if (e === 'haze') fx.bank(x, Z);
     else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('boom', 1, x); this.shake = .1; }
     else if (e === 'breath') { snd.duck(.15); snd.play('hey', .8, x, .1); }
