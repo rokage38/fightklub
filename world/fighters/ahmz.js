@@ -1,6 +1,8 @@
 /* Ahmz, the nak muay. Drawn, see art/ahmz.json. Elbows, knees and shins, and if you are too far away for those he throws something at you. */
 export default {
   id: 'ahmz', name: 'AHMZ', role: 'THE NAK MUAY', tall: 1.732, stats: [4, 4, 5],
+  /* what to know about them, in the moves list */
+  good: 'Kicks that run into more kicks, and things to throw.', bad: 'Punches fall short: step back, then go in.',
   weight: .95, mass: .98, might: .82, stride: 1.25,
   power: { name: 'EIGHT LIMBS', secs: 7, kick: 2, speed: 1.16, dmg: 1.35, colour: '#ff9a3c', pose: 'roar' },
   /* whatever is nearest first, then the leg, the elbow and the knee, and the shin to finish */

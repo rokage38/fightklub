@@ -1,6 +1,8 @@
 /* Hass. Drawn, see art/hass.json. Boxes like it's Queensberry rules and there is a title on it: jabs, hooks, uppercuts and digs to the ribs. No kicks at all: the kick button is his big punches. */
 export default {
   id: 'hass', name: 'HASS', role: 'THE GOONER', tall: 1.81, stats: [4, 3, 4],
+  /* what to know about them, in the moves list */
+  good: 'The longest jab here.', bad: 'Short down low: crouch and sweep.',
   weight: 1, mass: 1.04, might: .725, stride: 1.15,
   power: { name: 'NORTH LONDON', secs: 7, speed: 1.22, dmg: 1.85, colour: '#ff4b4b', pose: 'roar' },
   special: { name: 'STOPPAGE TIME', by: [['jab', { dmg: 2, rate: 1.3 }], ['jab', { dmg: 2, rate: 1.5 }], ['cross', { dmg: 3, rate: 1.3 }], ['knee', { dmg: 3, rate: 1.4 }], ['hook', { dmg: 3, rate: 1.4 }], ['knee', { dmg: 3, rate: 1.5 }], ['upper', { dmg: 5, end: 'launch' }], ['kick', { dmg: 8, end: 'floor' }]] },

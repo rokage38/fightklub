@@ -1,6 +1,8 @@
 /* Pun, the unit. Drawn, see art/pun.json. Heavy and slow, and once he has hold of somebody it is over. When he gets angry he changes colour. */
 export default {
   id: 'pun', name: 'PUN', role: 'THE UNIT', tall: 1.791, stats: [2, 5, 3],
+  /* what to know about them, in the moves list */
+  good: 'Too heavy to knock about, and hits hard.', bad: 'Slow hands: a quick punch gets there first.',
   weight: 1.12, mass: 1.35, might: .915, stride: 1.15,
   power: { name: 'SEEING GREEN', secs: 8, armour: 1, soft: .75, dmg: 1.3, colour: '#5fe05a', skin: '#5a9a3e', grow: 1.1, pose: 'roar' },
   /* he goes green, puts his shoulder into him, knocks him up in the air, jumps after him and drives him into the ground with both fists. tone: his power's colour for as long as it lasts */

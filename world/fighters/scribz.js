@@ -1,6 +1,8 @@
 /* Scribz. Drawn, see art/scribz.json. Drunken style: he looks like he is about to fall over, and that is the punch. Never spills his cup. */
 export default {
   id: 'scribz', name: 'SCRIBZ', role: 'STILL OUT', tall: 1.811, stats: [4, 4, 3],
+  /* what to know about them, in the moves list */
+  good: 'Hits hard, and a drink brings health back.', bad: 'Slow feet and short kicks.',
   weight: 1, mass: 1, might: .88, stride: 1.25,
   /* a long drink: he feels less of it, and keeps getting a bit back */
   power: { name: 'ONE FOR THE ROAD', secs: 7, soft: .62, heal: 2.2, speed: 1.08, colour: '#ff9a4d', pose: 'roar' },
