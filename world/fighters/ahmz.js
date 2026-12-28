@@ -68,10 +68,27 @@ export default {
     /* the way it is played when the drawings are here (img/reels/ahmz-f.reel): one punch, and they fly through the week on their own, a day on every beat it is sung on, into the sand on the last one */
     drawn: {
       len: 803, week: null, glow: null, vr: null,
-      reel: { to: 633, cuts: [['arm', 116], ['sea', 81], ['mon', 28, 0, { rate: 1.5 }], ['tue', 27, 0, { rate: 1.5 }], ['wed', 27, 0, { rate: 1.5 }], ['thu', 28, 0, { rate: 1.5 }], ['fri', 27, 0, { rate: 1.5 }], ['sat', 109], ['sit', 190, 0, { rate: .95 }]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
+      part: 'g', stand: { sit: { pose: 'lie', size: 60, wash: 'rgba(255,130,60,.2)' } },
+      /* three looks at each other, the picture shuts, one punch, and it breaks. A day on every beat, each one harder, and it is really them flying through it. Which is whose: g his film, a his special, v, va and vn the other one's */
+      reel: { to: 633, cuts: [
+        ['arm', 40, 'g', { to: .42, time: [[0, 0], [1, 1]], look: [[0, 1, .5, .5], [1, 1.35, .64, .42]], bars: [[0, 0], [1, .05]] }],
+        ['nose', 22, 'vn', { flip: 1, look: [[0, 1.2, .58, .4], [1, 1.5, .6, .4]], bars: [[0, .05]], quake: [[0, 0], [1, .008]] }],
+        ['arm', 34, 'g', { from: .42, time: [[0, 0], [1, 1]], look: [[0, 1.15, .6, .45], [1, 1.5, .52, .45]], quake: [[0, .006], [1, .03]], lines: [[0, 0], [1, .5]], bars: [[0, .05], [1, .08]] }],
+        ['hit', 20, 'v', { to: .1, time: [[0, 0], [1, .3]], look: [[0, 2.1, .4, .4], [1, 2.6, .4, .38]], drain: [[0, .6], [1, 1]], dark: [[0, .4], [1, .9]], bars: [[0, .12], [1, .2]], black: 15 }],
+        ['hit', 24, 'v', { struck: 1, time: [[0, .1], [.12, .7], [1, 1]], look: [[0, 1.9, .36, .45], [.15, 1.25, .38, .45], [1, 1.45, .37, .45]], blur: [[0, .12], [.3, .012], [1, .04]], quake: [[0, .11], [.4, .03], [1, .06]], lines: [[0, 1], [1, .8]], cracks: [3, 18, .62, .45], smash: 1 }],
+        ['sea', 57, 'g', { from: .24, time: [[0, 0], [.75, .4], [1, 1]], stand: { pose: 'fly', size: 250, lie: 1, wash: 'rgba(255,120,60,.2)' }, look: [[0, 2.2, .5, .6], [.35, 1.25, .5, .55], [1, 1, .5, .5]], quake: [[0, .06], [.5, .015], [1, .02]], lines: [[0, .8], [.6, 0]] }],
+        ['mon', 28, 'g', { rate: 1.5, struck: 1, stand: { pose: 'fly', size: 360, lie: 1, turn: [0, 0.2], pick: [0, 0.4], wash: 'rgba(60,74,92,.24)' }, look: [[0, 1.55, .42, .46], [.25, 1.33, .44, .46], [1, 1.4, .5, .46]], quake: [[0, 0.05], [.35, .006], [1, .012]], blur: [[0, 0.05], [.3, .008], [1, .012]], lines: [[0, 0.5], [1, 0.2]] }],
+        ['tue', 27, 'g', { rate: 1.5, struck: 0, stand: { pose: 'fly', size: 368, lie: 1, turn: [0.2, 0.05], pick: [0.3, 0.7], wash: 'rgba(255,220,220,.08)' }, look: [[0, 1.5, .42, .46], [.25, 1.29, .44, .46], [1, 1.3, .5, .46]], quake: [[0, 0.058], [.35, .006], [1, .012]], blur: [[0, 0.062], [.3, .008], [1, .012]], lines: [[0, 0.6], [1, 0.3]] }],
+        ['wed', 27, 'g', { rate: 1.5, struck: 0, stand: { pose: 'fly', size: 376, lie: 1, turn: [-0.25, 0.15], pick: [0.5, 1], wash: 'rgba(40,90,30,.12)' }, look: [[0, 1.5, .42, .46], [.25, 1.29, .44, .46], [1, 1.3, .5, .46]], quake: [[0, 0.066], [.35, .006], [1, .012]], blur: [[0, 0.074], [.3, .008], [1, .012]], lines: [[0, 0.7], [1, 0.4]] }],
+        ['thu', 28, 'g', { rate: 1.5, struck: 1, stand: { pose: 'fly', size: 384, lie: 1, turn: [-0.2, 0.5], pick: [0, 1], wash: 'rgba(60,20,130,.36)' }, look: [[0, 1.45, .42, .46], [.25, 1.25, .44, .46], [1, 1.25, .5, .46]], quake: [[0, 0.074], [.35, .006], [1, .012]], blur: [[0, 0.086], [.3, .008], [1, .012]], lines: [[0, 0.8], [1, 0.5]] }],
+        ['fri', 27, 'g', { rate: 1.5, struck: 0, stand: { pose: 'fly', size: 392, lie: 1, turn: [0, 6.28], pick: [0, 1], wash: 'rgba(200,30,190,.26)' }, look: [[0, 1.4, .42, .46], [.25, 1.2, .44, .46], [1, 1.2, .5, .46]], quake: [[0, 0.082], [.35, .006], [1, .012]], blur: [[0, 0.098], [.3, .008], [1, .012]], lines: [[0, 0.9], [1, 0.6]] }],
+        ['sat', 38, 'g', { to: .4, stand: { pose: 'fly', size: 260, lie: 1, wash: 'rgba(255,130,60,.18)' }, time: [[0, 0], [.27, .16], [1, 1]], look: [[0, 1.25, .4, .5], [.27, 1.6, .55, .6], [1, 1.4, .62, .6]], quake: [[0, .02], [.25, .02], [.27, .13], [1, .02]], blur: [[0, .03], [.27, .07], [.6, 0]] }],
+        ['sat', 71, 'g', { from: .4, stand: { pose: 'lie', size: 250, y: .06, wash: 'rgba(255,130,60,.18)' }, look: [[0, 1.5, .62, .6], [1, 1.15, .6, .58]], quake: [[0, .02], [.5, 0]] }],
+        ['sit', 190, 'g', { rate: .95 }],
+      ].map(([shot, ticks, who, o]) => ({ part: { g: 'g', a: 'a', v: 'v', va: 'a', vn: 'n' }[who], by: who[0] === 'v' ? 'v' : 0, shot, for: ticks, push: .03, ...o })) },
       a: [[0, 'arms', 36, 0], [660, 'roar', 11, .7]], v: [[0, 'down', 'lie', 0]],
       ax: [[0, 0, 0], [803, 0, 0]], vx: [[0, 1.9, 0], [803, 1.9, 0]],
-      ev: [[10, 'breath'], [52, 'chain'], [70, 'iron', 0], [104, 'swoosh', .8], [115, 'blast', 1, 1.4], [116, 'slam', 1], [122, 'gust', 1.8, 1.4], [170, 'sung', 0], [197, 'sung', 1], [225, 'sung', 2], [252, 'sung', 3], [279, 'sung', 4], [307, 'sung', 5], [334, 'sung', 6], [342, 'crash', 1.9, 0], [343, 'slam', 1.9], [400, 'cheer', 0], [462, 'chain'], [560, 'hey', 0], [600, 'pit', 1.9], [668, 'cheer', 0], [690, 'roar']],
+      ev: [[10, 'breath'], [52, 'chain'], [70, 'iron', 0], [92, 'deep', 'suck', 1.1], [96, 'quiet', 0], [115, 'doom', 1, 1.2], [116, 'blast', 1, 1.6], [122, 'gust', 1.8, 1.4], [170, 'sung', 0], [197, 'sung', 1], [225, 'sung', 2], [252, 'sung', 3], [279, 'sung', 4], [307, 'sung', 5], [334, 'sung', 6], [344, 'doom', 1.9, .8], [345, 'crash', 1.9, 0], [400, 'cheer', 0], [462, 'chain'], [560, 'hey', 0], [600, 'pit', 1.9], [668, 'cheer', 0], [690, 'roar']],
       shots: [
         [0, 1, [.8, 1.2, 3.8, 0], [.8, 1.2, 3.5, 0], [.75, 1.1], [.75, 1.1], 36],
         [633, .9, [2.3, .5, 3.4, .05], [1.5, .75, 4.0, .02], [1.5, .45], [.9, .8], 40],
