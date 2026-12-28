@@ -69,7 +69,7 @@ export class Link {
   get seen() { return / typ srflx/.test(this.sdp || ''); }
   begin(way) { this.way = way; this.live = true; this.heard = performance.now(); this.beat(++this.pulse || (this.pulse = 1)); this.on.open(); }
   got(b) {
-    this.heard = performance.now(); const d = new DataView(b), k = b.byteLength && d.getUint8(0); if (k === 1) this.on.quick(b); else if (b.byteLength === 9 && k === 2) { d.setUint8(0, 3); this.fast(b, true); } else if (b.byteLength === 9 && k === 3) { const at = d.getFloat64(1), ms = performance.now() - at; if (at === this.echo) return; this.echo = at; if (ms >= 0 && ms < 5000) this.ms = this.clocked ? this.ms + (ms - this.ms) * .15 : ms; this.clocked = true; }
+    this.heard = performance.now(); const d = new DataView(b), k = b.byteLength && d.getUint8(0); if (k === 1 || k === 4) this.on.quick(b); else if (b.byteLength === 9 && k === 2) { d.setUint8(0, 3); this.fast(b, true); } else if (b.byteLength === 9 && k === 3) { const at = d.getFloat64(1), ms = performance.now() - at; if (at === this.echo) return; this.echo = at; if (ms >= 0 && ms < 5000) this.ms = this.clocked ? this.ms + (ms - this.ms) * .15 : ms; this.clocked = true; }
   }
   /* how long there and back, twice a second, and whether he is still there at all */
   async beat(me) {

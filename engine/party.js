@@ -6,10 +6,12 @@ import { code } from './meet.js';
 import { Guest, Host } from './many.js';
 import { CAST } from './lobby.js';
 import { NAMES } from './sim.js';
+import { fillTo, line, sides, tidy } from './rules.js';
+import { PLACES } from '../world/world.js';
 const BUILD = document.querySelector('meta[name=build]')?.content || 'dev', MOST = 8, QUIET = 4500, SLOWEST = 60000, wait = ms => new Promise(r => setTimeout(r, ms)), mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export class Party {
   /* ring: the Rumble on the screen (ring.js). here(): the lobby. show(): something on the panel has changed */
-  constructor(ring, here, show) { Object.assign(this, { ring, here, show, role: '', near: null, men: [], points: {} }); setInterval(() => this.call(), 2000); setInterval(() => { this.watch(); this.behind(); }, 250); addEventListener('pagehide', () => this.quit()); }
+  constructor(ring, here, show) { Object.assign(this, { ring, here, show, role: '', near: null, men: [], points: {} }); setInterval(() => this.call(), 2000); setInterval(() => this.beat(), 50); setInterval(() => { this.watch(); this.behind(); }, 250); addEventListener('pagehide', () => this.quit()); }
   get host() { return this.role === 'host'; }
   get on() { return !!this.role; }
   /* somebody else's, if there is one */
@@ -20,6 +22,16 @@ export class Party {
   get kept() { this.nap(); const t = performance.now(), from = Math.max(this.woke || 0, t - 5000); return t > (this.woke || 0) && this.men.some(m => m.k && m.on && m.link?.live && m.link.heard > from); }
   /* has this page been asleep just now */
   nap() { const now = Date.now(), slept = now - (this.eye || now) > 1500; this.eye = now; if (slept) this.woke = performance.now() + 1500; return slept; }
+  /* ---- the street everybody waits in (yard.js) ---- */
+  /* where everybody is, twenty times a second. The host hands round what he has been told, to whoever is not in a fight */
+  beat() {
+    const Y = this.ring.yard, me = Y?.on ? Y.say1() : null; if (this.role === 'guest') { if (me && this.link?.live) this.link.fast(Uint8Array.of(4, ...me).buffer); return; } if (!this.host) return; const now = performance.now(), all = []; if (me) all.push([0, me]); for (const m of this.men) if (m.k && m.on && m.rec && now - m.recT < 2500) all.push([m.k, m.rec]);
+    for (const m of this.men) if (m.k && m.on && m.at === undefined && m.link?.live) { const b = [4]; for (const [k, r] of all) if (k !== m.k) b.push(...r); if (b.length > 1) m.link.fast(Uint8Array.from(b).buffer); }
+  }
+  around(m, b) { if (b.byteLength < 14) return; m.rec = new Uint8Array(b, 1, 13); m.recT = performance.now(); this.ring.yard?.take(b); }
+  /* something one of them did, to all the others */
+  yell(e, from) { if (this.host) { for (const m of this.men) if (m.k && m !== from && m.on && m.at === undefined) m.link?.send({ m: 'y', e }); } else this.link?.send({ m: 'y', e }); }
+  up() { const m = this.mine; if (!m) return; m.up = m.up ? 0 : 1; if (this.host) this.room(); else this.link?.send({ m: 'up', on: m.up }); this.show(); }
   /* what is said in the lobby about it */
   hear(m) {
     const me = this.here()?.id; if (m.t === 'rum') { if (this.other(m)) return; if (!this.host) { this.near = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; /* there are eight of them to fetch, so it starts before he has even pressed JOIN */ this.ahead([String(m.face), ...CAST]); this.show(); } return; }
@@ -29,23 +41,29 @@ export class Party {
   open(who) { if (this.seen) { this.join(); return; } this.role = 'host'; this.word = ''; this.of = this.wasK = undefined; this.faces = {}; this.men = [{ k: 0, who, on: true, ready: true }]; this.next = 1; this.spare = mix(CAST); this.points = {}; this.champ = undefined; this.here()?.set(true); this.call(); }
   /* k: who they were with the last host */
   let(id, k) {
-    let m = this.men.find(q => q.id === id); if (!m && k && this.men.some(q => q.k === k)) k = 0; if (!m) { if (this.men.length >= MOST) { this.here().say('rfull', { to: id }); return; } m = { k: k || this.next++, id, who: '', on: false, code: code() }; this.men.push(m); const l = m.link = new Link({ state() {}, open: () => { m.on = true; this.room(); }, lost: () => { m.on = m.ready = false; this.room(); }, say: q => this.said(m, q), quick: b => { if (this.net && m.at !== undefined) this.net.take(m.at, b); } }); l.open(m.code); setTimeout(() => { if (!m.who && this.men.includes(m)) this.drop(m); }, 45000); }
+    let m = this.men.find(q => q.id === id); if (!m && k && this.men.some(q => q.k === k)) k = 0; if (!m) { if (this.men.length >= MOST) { this.here().say('rfull', { to: id }); return; } m = { k: k || this.next++, id, who: '', on: false, code: code() }; this.men.push(m); const l = m.link = new Link({ state() {}, open: () => { m.on = true; this.room(); }, lost: () => { m.on = m.ready = false; this.room(); }, say: q => this.said(m, q), quick: b => { if (new Uint8Array(b)[0] === 4) this.around(m, b); else if (this.net && m.at !== undefined) this.net.take(m.at, b); } }); l.open(m.code); setTimeout(() => { if (!m.who && this.men.includes(m)) this.drop(m); }, 45000); }
     this.here().say('rcode', { to: id, code: m.code });
   }
   drop(m) { this.men = this.men.filter(q => q !== m); m.link?.close(); this.room(); }
   free(who, m) { return CAST.includes(who) && !this.men.some(q => q !== m && q.who === who); }
   said(m, q) {
     if (q.m === 'stale') { this.word = 'THERE IS A NEW VERSION. CLOSE THIS AND TAP UPDATE, SO THE OTHERS CAN GET IN'; this.show(); return; } if (q.m === 'hello') { if (q.v !== BUILD) { m.link.send({ m: 'old' }); return; } if (!m.who) { const w = this.faces[m.k]; m.who = w && this.free(w, m) ? w : this.free(q.who, m) ? q.who : CAST.find(w => this.free(w, m)); } this.room(); if (this.line && this.line.keys.includes(m.k)) m.link.send(this.lineFor(m)); else if (q.n) m.link.send({ m: 'back' }); }
-    else if (q.m === 'face') { if (this.free(q.who, m)) m.who = q.who; this.room(); } else if (q.m === 'load') { m.load = q.p; if (q.p >= 100 && q.n === this.line?.n) this.seat(m); this.show(); } else if (q.m === 'bye') this.drop(m);
+    else if (q.m === 'face') { if (this.free(q.who, m)) m.who = q.who; this.room(); } else if (q.m === 'y') { this.ring.yard?.got(q.e); this.yell(q.e, m); } else if (q.m === 'up') { m.up = q.on ? 1 : 0; this.room(); } else if (q.m === 'load') { m.load = q.p; if (q.p >= 100 && q.n === this.line?.n) this.seat(m); this.show(); } else if (q.m === 'bye') this.drop(m);
   }
-  get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, Math.max(0, MOST - this.men.filter(q => q.who).length)); }
+  get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, fillTo(this.rules, this.men.filter(q => q.who).length)); }
+  /* how it is set up: the host's own choice, or what he has told us */
+  get rules() { return this.role === 'guest' ? this.rules1 || tidy() : tidy(this.ring.G.opt.rules); }
+  said2() { return this.on ? line(this.rules) : ''; }
+  /* which side somebody is on as things stand now, for the street. -1: there are no sides */
+  team(who, x) { const t = this.rules.teams; return this.rules.mode === 'king' || !t ? -1 : t === 'two' ? x < 0 ? 0 : 1 : this.men.filter(q => q.who).findIndex(q => q.who === who) >> 1; }
   /* everybody's list, to everybody */
-  room() { if (!this.host) return; const men = this.men.filter(q => q.who).map(({ k, who }) => ({ k, who })); for (const m of this.men) if (m.on) m.link?.send({ m: 'room', men, you: m.k, fill: this.fill, busy: !!this.net, points: this.points, champ: this.champ }); this.show(); this.ahead([...men.map(q => q.who), ...this.fill]); }
+  room() { if (!this.host) return; const men = this.men.filter(q => q.who).map(({ k, who, up }) => ({ k, who, up: up || 0 })); for (const m of this.men) if (m.on) m.link?.send({ m: 'room', men, you: m.k, fill: this.fill, rules: this.rules, place: this.ring.G.opt.place, busy: !!this.net, points: this.points, champ: this.champ }); this.show(); this.ahead([...men.map(q => q.who), ...this.fill]); }
   lineFor(m) { return { ...this.line, m: 'line', me: this.line.keys.indexOf(m.k) }; }
   /* off they go. The next time the ones who came in last go first, so nobody always has to wait */
   start() {
-    if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = 0; }
-    this.line = { n: (this.line?.n || 0) + 1, line: [...men.map(q => q.who), ...this.fill], people: men.map((_, i) => i), keys: men.map(q => q.k), seed: Math.random() * 1e9 | 0, place: this.ring.G.opt.place, king: men.find(q => q.k === this.champ)?.who || '' }; for (const m of men) if (m.k) m.link.send(this.lineFor(m)); this.net = null; this.play({ ...this.line, me: this.line.keys.indexOf(0) });
+    if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)), r = this.rules, king = r.mode === 'king', pair = new Map(men.map((q, i) => [q, i >> 1])); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = m.up = 0; }
+    const rest = this.fill, all = men.length + rest.length, S = king || !r.teams ? null : r.teams === 'pairs' ? [...men.map(q => pair.get(q)), ...rest.map((_, i) => men.length + i >> 1)] : sides('two', men.map((q, i) => this.ring.yard?.where(q.who) ?? (i % 2 ? 1 : -1)), all), place = r.place === 'any' ? PLACES[Math.random() * PLACES.length | 0].id : this.ring.G.opt.place;
+    this.line = { n: (this.line?.n || 0) + 1, line: [...men.map(q => q.who), ...rest], rules: r, sides: S, people: men.map((_, i) => i), keys: men.map(q => q.k), seed: Math.random() * 1e9 | 0, place, king: men.find(q => q.k === this.champ)?.who || '' }; for (const m of men) if (m.k) m.link.send(this.lineFor(m)); this.net = null; this.play({ ...this.line, me: this.line.keys.indexOf(0) });
   }
   seat(m) { m.ready = true; const at = this.line.keys.indexOf(m.k); if (this.net && at >= 0 && m.at === undefined) { this.net.seat(at, b => m.link.fast(b)); m.at = at; } this.show(); }
   /* ---- whoever joins ---- */
@@ -53,10 +71,10 @@ export class Party {
     const q = this.seen; if (!q || this.on) return; this.role = 'guest'; this.boss = q.who; this.bossId = q.id; this.bossAt = Date.now(); this.you = undefined; this.lost = 0; this.men = []; this.word = 'GETTING YOU IN'; this.here()?.set(true); this.show(); for (let i = 0; this.role === 'guest' && !this.link && i < 12; i++) { this.here().say('rjoin', { to: q.id }); await wait(2000); } if (this.role === 'guest' && !this.link) this.quit('That didn\'t work. Try again.');
   }
   follow(c) {
-    const S = { calling: 'CONNECTING', round: 'THE QUICK WAY IS BLOCKED. GOING ANOTHER WAY', blocked: 'COULDN\'T CONNECT. TRY WIFI OR PHONE DATA INSTEAD', down: 'NO CONNECTION. TRY WIFI OR PHONE DATA INSTEAD' }, l = this.link = new Link({ state: s => { if (S[s] && !this.net) { this.word = S[s]; this.show(); } }, open: () => { if (l !== this.link) return; this.word = ''; this.lost = 0; l.send({ m: 'hello', v: BUILD, who: this.mine?.who || this.ring.who(), n: this.game }); if (this.done && !this.moved) l.send({ m: 'load', p: 100, n: this.done }); this.show(); }, lost: () => { if (l !== this.link) return; this.lost = Date.now(); this.word = 'LOST THEM. TRYING AGAIN'; this.show(); }, say: m => { if (l === this.link) this.told(m); }, quick: b => { if (l === this.link && !this.moved) this.net?.take(b); } }); l.join(c);
+    const S = { calling: 'CONNECTING', round: 'THE QUICK WAY IS BLOCKED. GOING ANOTHER WAY', blocked: 'COULDN\'T CONNECT. TRY WIFI OR PHONE DATA INSTEAD', down: 'NO CONNECTION. TRY WIFI OR PHONE DATA INSTEAD' }, l = this.link = new Link({ state: s => { if (S[s] && !this.net) { this.word = S[s]; this.show(); } }, open: () => { if (l !== this.link) return; this.word = ''; this.lost = 0; l.send({ m: 'hello', v: BUILD, who: this.mine?.who || this.ring.who(), n: this.game }); if (this.done && !this.moved) l.send({ m: 'load', p: 100, n: this.done }); this.show(); }, lost: () => { if (l !== this.link) return; this.lost = Date.now(); this.word = 'LOST THEM. TRYING AGAIN'; this.show(); }, say: m => { if (l === this.link) this.told(m); }, quick: b => { if (l !== this.link) return; if (new Uint8Array(b)[0] === 4) this.ring.yard?.take(b); else if (!this.moved) this.net?.take(b); } }); l.join(c);
   }
   told(m) {
-    if (m.m === 'room') { this.men = m.men; this.you = m.you; this.fills = m.fill; this.word = ''; this.boss = m.men.find(q => !q.k)?.who || this.boss; this.busy = m.busy; this.points = m.points || {}; this.champ = m.champ; this.show(); this.ahead([...m.men.map(q => q.who), ...m.fill]); }
+    if (m.m === 'y') this.ring.yard?.got(m.e); else if (m.m === 'room') { this.men = m.men; this.you = m.you; this.fills = m.fill; this.word = ''; this.boss = m.men.find(q => !q.k)?.who || this.boss; this.busy = m.busy; this.points = m.points || {}; this.champ = m.champ; this.rules1 = tidy(m.rules); if (!this.net && !this.ring.loading) this.ring.moved(m.place); this.show(); this.ahead([...m.men.map(q => q.who), ...m.fill]); }
     else if (m.m === 'line') { this.line1 = m; if (m.n !== this.game) { this.game = m.n; this.done = this.moved = 0; this.net = null; this.play(m); } else if (this.moved) { this.moved = 0; if (this.net) { if (m.from !== undefined) this.net.cut(m.from); this.link.send({ m: 'load', p: 100, n: m.n }); } } } else if (m.m === 'end') { this.score = m.score; this.points = m.points || {}; this.champ = m.champ; this.ring.scores(); } else if (m.m === 'back') { this.net = null; this.game = this.done = this.moved = 0; this.ring.away(); } else if (m.m === 'bye') this.left();
     else if (m.m === 'old') { if (sessionStorage.fkr === BUILD) { this.link?.send({ m: 'stale' }); setTimeout(() => this.quit(`${this.name} HAS THE OLD VERSION AND NEEDS TO TAP UPDATE FIRST`), 300); } else { sessionStorage.fkr = BUILD; location.reload(); } }
   }
@@ -76,7 +94,7 @@ export class Party {
   inherit() {
     const old = `${this.name} ${this.bye ? 'LEFT' : 'DROPPED OUT'}`, k0 = this.you, me = this.mine, go = k => k === k0 ? 0 : k === 0 ? -1 : k, l = this.line1, was = this.net, men = this.men.filter(q => q.k && q.k !== k0); this.link?.close(); this.link = null; this.of = [...(this.of || []), this.bossId]; this.wasK = k0; this.role = 'host'; this.word = `${old}. YOU'RE THE HOST NOW`; this.gone = this.bye = this.moved = this.lost = 0;
     this.faces = Object.fromEntries(men.map(q => [q.k, q.who])); this.points = Object.fromEntries(Object.entries(this.points || {}).map(([k, n]) => [go(+k), n])); if (this.champ !== undefined) this.champ = go(this.champ); this.men = [{ k: 0, who: me.who, on: true, ready: true }]; this.next = Math.max(k0, ...men.map(q => q.k)) + 1; this.spare = mix(CAST);
-    if (was && l) { const keys = l.keys.map(go), from = was.got; this.net = Host.heir(was, { brains: this.brains, hold: men.map(q => keys.indexOf(q.k)).filter(i => i >= 0) }); this.line = { ...l, keys, from }; this.ring.heir(`${old}. YOU'RE HOSTING`); } else { this.line = null; this.net = null; if (this.game) this.ring.away(); } this.game = this.done = 0; this.call(); this.room();
+    if (was && l) { const keys = l.keys.map(go), from = was.got; this.net = Host.heir(was, { brains: this.brains, hold: men.map(q => keys.indexOf(q.k)).filter(i => i >= 0) }); this.line = { ...l, keys, from }; this.ring.heir(`${old}. YOU'RE HOSTING`); } else { this.line = null; this.net = null; if (this.game) this.ring.away(); } this.game = this.done = 0; { const w = this.word; setTimeout(() => { if (this.word === w) { this.word = ''; this.show(); } }, 8000); } this.call(); this.room();
   }
   /* something said by a host about their Rumble. True if it was about this one */
   other(m) {
@@ -104,9 +122,11 @@ export class Party {
     else { this.net = new Guest(sim, { me: l.me, all: l.line.length, n: l.n, hear, again: make, send: (b, f) => this.link?.fast(b, f) }); this.done = l.n; this.link?.send({ m: 'load', p: 100, n: l.n }); } this.ring.begin();
   }
   /* it is over: a point for everybody you threw out, and three for being the last one. Whoever won the last one wears the crown, and is worth two more */
-  over(sim) { if (!this.host) return; this.line.keys.forEach((k, i) => { const f = sim.f[i]; if (f) this.points[k] = (this.points[k] || 0) + f.outs + (sim.win === i ? 3 : 0) + (sim.f.some(g => g.id === this.king && g.out && g.from === i && g !== f) ? 2 : 0); }); this.champ = this.line.keys[sim.win]; this.score = this.men.filter(q => q.who).map(q => [q.who, this.points[q.k] || 0]).sort((a, b) => b[1] - a[1]); for (const m of this.men) if (m.on && m.k) m.link.send({ m: 'end', score: this.score, points: this.points, champ: this.champ }); this.ring.scores(); }
+  over(sim) { if (!this.host) return; this.line.keys.forEach((k, i) => { const f = sim.f[i]; if (f) this.points[k] = (this.points[k] || 0) + f.outs + (sim.win === i || sim.mates(f, sim.f[sim.win]) ? 3 : 0) + (sim.f.some(g => g.id === this.king && g.out && g.from === i && g !== f) ? 2 : 0); }); this.champ = this.line.keys[sim.win]; this.score = this.men.filter(q => q.who).map(q => [q.who, this.points[q.k] || 0]).sort((a, b) => b[1] - a[1]); for (const m of this.men) if (m.on && m.k) m.link.send({ m: 'end', score: this.score, points: this.points, champ: this.champ }); this.ring.scores(); }
   /* back to picking, together */
-  back() { if (this.host) for (const m of this.men) if (m.k && m.on) m.link.send({ m: 'back' }); this.net = null; this.done = 0; if (this.host) this.room(); }
+  /* the host has changed something about it */
+  ruled() { if (this.host) this.room(); this.show(); }
+  back() { if (this.host) for (const m of this.men) if (m.k && m.on) m.link.send({ m: 'back' }); this.net = null; this.done = 0; for (const m of this.men) m.at = undefined; if (this.host) this.room(); }
   quit(word = '') {
     if (!this.on) return; const ls = this.host ? this.men.map(m => m.link) : [this.link]; for (const l of ls) l?.send({ m: 'bye' }); setTimeout(() => ls.forEach(l => l?.close()), 400); this.role = ''; this.link = null; this.net = null; this.line = null; this.game = this.done = this.moved = this.gone = this.bye = 0; this.you = this.of = this.line1 = undefined; this.men = []; this.near = null; this.word = word; this.here()?.set(false); this.ring.gone(word); this.show();
   }

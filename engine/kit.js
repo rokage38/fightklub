@@ -17,4 +17,4 @@ export const lit = (color, o = {}) => mono(new THREE.MeshBasicMaterial({ color, 
 /* the same random numbers every time, so a place always looks the same */
 export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 /* a flat floor with a picture on it */
-export function ground(map, size = 24) { const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), toon({ map })); g.receiveShadow = true; return g; }
+export function ground(map, size = 24) { const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), toon({ map })); g.receiveShadow = true; g.userData.floor = size; return g; }

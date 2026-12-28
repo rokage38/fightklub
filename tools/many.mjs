@@ -4,13 +4,16 @@ import { readFileSync } from 'node:fs';
 import { Rumble, Rumbler } from '../engine/rumble.js';
 import { Host, Guest } from '../engine/many.js';
 import { keep, mark, unpack } from '../engine/net.js';
+import { sides } from '../engine/rules.js';
 import { NAMES } from '../engine/sim.js';
 const N = +process.argv[2] || 10, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 /* one way in ms, how uneven, how much gets lost, how far apart packets are, when it goes dead and for how long */
 const LINES = [[30, 25, .02, 0], [220, 110, .03, 40], [90, 60, .1, 33], [40, 20, .01, 0, 15000, 9000], [120, 40, .02, 33], [25, 10, 0, 0], [60, 30, .02, 0]];
+/* and a different way of playing each time (engine/rules.js) */
+const SETS = process.argv[3] === 'rules' ? [{ mode: 'king', wins: 2 }, { lives: 2 }, { teams: 'two', lives: 2 }, { teams: 'pairs' }, { mins: 1, lives: 3 }, { mode: 'king', wins: 3, junk: 0 }] : [{}];
 let bad = 0, all = 2166136261; let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; Math.random = rnd;
 for (let k = 0; k < N; k++) {
-  const men = 4 + k % 4, line = IDS.map((_, i) => IDS[(i * 2 + k) % IDS.length]).slice(0, k % 2 ? Math.max(4, men) : 8), opt = { start: k % 2 ? 4 : 8, people: Array.from({ length: men }, (_, i) => i) }, make = () => new Rumble(art, 100 + k, line, opt); let now = 0; const heard = line.map(() => []), brain = line.map((_, i) => new Rumbler(i, .6)), wires = [];
+  const men = 4 + k % 4, line = IDS.map((_, i) => IDS[(i * 2 + k) % IDS.length]).slice(0, k % 2 ? Math.max(4, men) : 8), opt = { start: k % 2 ? 4 : 8, people: Array.from({ length: men }, (_, i) => i), rules: SETS[k % SETS.length] }; if (opt.rules.teams) opt.sides = sides(opt.rules.teams, [-1, 1, 1], line.length); const make = () => new Rumble(art, 100 + k, line, opt); let now = 0; const heard = line.map(() => []), brain = line.map((_, i) => new Rumbler(i, .6)), wires = [];
   const H = new Host(make(), { me: 0, brains: line.map((_, i) => new Rumbler(i, .4)), n: k, now: () => now, hear: e => heard[0].push(e.k) }), G = []; for (let i = 1; i < men; i++) {
     const [one, jit, loss, gap, dead = 1e9, long = 0] = LINES[(i - 1 + k) % LINES.length], up = [], down = [], off = () => now > dead && now < dead + long, last = [-99, -99], put = (w, q, b, fresh) => { if (off() || !fresh && now - last[q] < gap - .5) return; last[q] = now; if (rnd() > loss) w.push([now + one + rnd() * jit, b.slice(0)]); };
     const g = new Guest(make(), { me: i, all: line.length, n: k, hear: e => heard[i].push(e.k), send: (b, f) => put(up, 0, b, f) }); H.seat(i, b => put(down, 1, b)); G.push({ g, up, down, off, acc: 0, waits: 0, i });
