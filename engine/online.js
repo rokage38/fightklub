@@ -45,7 +45,7 @@ export class Online {
     let q; try { q = new URL(url.trim().split(/\s+/).find(w => w.startsWith('http'))).searchParams; } catch { return false; } const room = q.get('room')?.toUpperCase(), c = q.get('crew')?.toUpperCase(); if (c) crew(c); if (!CODE.test(room || '') || room === kept('mine')) return false;
     this.code = room; if (kept('me')) this.act('join'); else this.panel('me'); return true;
   }
-  reset() { this.k = 0; this.ready = this.his = false; this.want = this.hisWant = 0; this.more = this.hisMore = false; this.s = null; }
+  reset() { this.k = 0; this.busy = ''; this.ready = this.his = false; this.want = this.hisWant = 0; this.more = this.hisMore = false; this.s = null; }
   get host() { return !!this.link?.host; }
   get open() { return !$('#room').hidden; }
   get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', own('mine')); return u.href; }
@@ -133,29 +133,31 @@ export class Online {
   send(m) { this.link?.send(m); }
   /* ---- who and where ---- */
   pick() { this.send({ m: 'pick', who: this.g.opt.who }); }
-  set(ready) { if (ready === this.ready) return; this.ready = ready; this.send({ m: 'ready', on: ready }); this.both(); }
+  set(ready) { if (ready === this.ready || this.busy) return; this.ready = ready; this.send({ m: 'ready', on: ready }); this.both(); }
   /* both ready: off they go, in the arena either of them chose last */
   both() { this.g.lobby.fill(); clearTimeout(this.soon); if (this.host && this.ready && this.his) this.soon = setTimeout(() => this.start(), 500); }
   place() { this.send({ m: 'place', place: this.g.opt.place }); }
   start() { if (!this.on || !this.host || !this.ready || !this.his || this.busy) return; const { opt } = this.g; this.delay = delayFor(this.link.ms); this.send({ m: 'start', who: opt.who, foe: opt.foe, place: opt.place, delay: this.delay }); this.fight(); }
-  async fight() { this.busy = true; this.g.lobby.show('map'); this.more = this.hisMore = false; const ok = await this.g.begin(); this.busy = false; if (!ok && this.on) this.back(); }
+  async fight() { this.busy = 'LOADING'; this.g.lobby.show('pick'); this.more = this.hisMore = false; const ok = await this.g.begin(); if (!ok) { this.busy = ''; if (this.on) this.back(); } }
+  /* how much of the two fighters is here. 1: all of it, and now it is up to them */
+  load(q) { if (!this.busy) return; this.busy = q < 1 ? `LOADING ${Math.round(q * 100)}%` : `WAITING FOR ${NAMES[this.g.opt.foe]} TO LOAD`; this.g.lobby.word(); }
   /* ---- rounds: nobody starts until both are there ---- */
   next() { this.want++; this.send({ m: 'here', n: this.want }); this.go(); }
   go() { if (!this.host || !this.want || this.hisWant !== this.want || this.k === this.want) return; this.k = this.want; this.delay = delayFor(this.link.ms); this.send({ m: 'go', n: this.k, delay: this.delay }); const k = this.k; setTimeout(() => { if (this.on && this.k === k) this.g.round(); }, Math.min(300, this.link.ms / 2)); }
   session(sim, me, hear) { this.s = new Session(sim, { me, n: this.k, delay: this.delay, send: (p, fresh) => this.link?.fast(p, fresh), hear }); return this.s; }
-  again() { this.more = true; this.send({ m: 'again' }); this.rematch(); }
-  rematch() { if (this.more && this.hisMore) { this.more = this.hisMore = false; this.g.rematch(); } }
+  again() { if (this.more) return; this.more = true; this.send({ m: 'again' }); this.rematch(); }
+  rematch() { this.g.asked(NAMES[this.g.opt.foe], this.more, this.hisMore); if (this.more && this.hisMore) { this.more = this.hisMore = false; this.g.rematch(); } }
   /* back to the fighters, both of them */
   back(told) { if (!told) this.send({ m: 'back' }); this.reset(); this.g.leave(); }
   take(m) {
     const { opt, lobby } = this.g;
     if (m.m === 'hello') { if (m.v !== BUILD) { this.renew(); return; } this.theirs(m.who); }
     else if (m.m === 'pick') this.theirs(m.who);
-    else if (m.m === 'ready') { this.his = !!m.on; this.both(); }
+    else if (m.m === 'ready') { this.his = !!m.on; if (this.his) this.g.nudge(); this.both(); }
     else if (m.m === 'start' && !this.host) { if (!NAMES[m.who] || !NAMES[m.foe] || m.who === m.foe) return; opt.foe = m.who; opt.who = m.foe; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.travel(m.place); this.fight(); }
     else if (m.m === 'place') { this.g.travel(m.place); lobby.fill(); }
     else if (m.m === 'here') { this.hisWant = m.n; this.go(); } else if (m.m === 'go' && !this.host) { this.k = m.n; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.round(); }
-    else if (m.m === 'again') { this.hisMore = true; this.rematch(); } else if (m.m === 'back') this.back(true); else if (m.m === 'bye') { this.quit(true); this.panel('left'); }
+    else if (m.m === 'again') { this.hisMore = true; if (!this.more) this.g.nudge(); this.rematch(); } else if (m.m === 'back') this.back(true); else if (m.m === 'bye') { this.quit(true); this.panel('left'); }
   }
   /* one of them has an older game. Loading the page again gets the newest, and the two find each other again by themselves. Once: after that it is up to them */
   renew() { if (tab('renew') === BUILD) { this.quit(true); this.panel('old'); return; } tab('renew', BUILD); location.reload(); }
