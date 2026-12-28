@@ -17,7 +17,9 @@ export class Party {
   get name() { return NAMES[this.role === 'guest' ? this.boss : this.near?.who] || 'SOMEBODY'; }
   call() { if (this.host) this.here()?.say('rum', { n: this.men.length, face: this.mine.who, of: this.of, k: this.wasK, live: this.kept }); this.show(); }
   /* host: is anybody really still here. A page that has been asleep thinks they all are, so that only counts from what it has heard since */
-  get kept() { return performance.now() > (this.woke || 0) && this.men.some(m => m.k && m.on && m.link?.live && m.link.heard > (this.woke || 0)); }
+  get kept() { this.nap(); const t = performance.now(), from = Math.max(this.woke || 0, t - 5000); return t > (this.woke || 0) && this.men.some(m => m.k && m.on && m.link?.live && m.link.heard > from); }
+  /* has this page been asleep just now */
+  nap() { const now = Date.now(), slept = now - (this.eye || now) > 1500; this.eye = now; if (slept) this.woke = performance.now() + 1500; return slept; }
   /* what is said in the lobby about it */
   hear(m) {
     const me = this.here()?.id; if (m.t === 'rum') { if (this.other(m)) return; if (!this.host) { this.near = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; /* there are eight of them to fetch, so it starts before he has even pressed JOIN */ this.ahead([String(m.face), ...CAST]); this.show(); } return; }
@@ -56,14 +58,14 @@ export class Party {
   told(m) {
     if (m.m === 'room') { this.men = m.men; this.you = m.you; this.fills = m.fill; this.word = ''; this.boss = m.men.find(q => !q.k)?.who || this.boss; this.busy = m.busy; this.points = m.points || {}; this.champ = m.champ; this.show(); this.ahead([...m.men.map(q => q.who), ...m.fill]); }
     else if (m.m === 'line') { this.line1 = m; if (m.n !== this.game) { this.game = m.n; this.done = this.moved = 0; this.net = null; this.play(m); } else if (this.moved) { this.moved = 0; if (this.net) { if (m.from !== undefined) this.net.cut(m.from); this.link.send({ m: 'load', p: 100, n: m.n }); } } } else if (m.m === 'end') { this.score = m.score; this.points = m.points || {}; this.champ = m.champ; this.ring.scores(); } else if (m.m === 'back') { this.net = null; this.game = this.done = this.moved = 0; this.ring.away(); } else if (m.m === 'bye') this.left();
-    else if (m.m === 'old') { if (sessionStorage.fkr === BUILD) { this.link?.send({ m: 'stale' }); setTimeout(() => this.quit(`${this.name} HAS THE OLD VERSION AND NEEDS TO TAP UPDATE FIRST`), 300); }; else { sessionStorage.fkr = BUILD; location.reload(); } }
+    else if (m.m === 'old') { if (sessionStorage.fkr === BUILD) { this.link?.send({ m: 'stale' }); setTimeout(() => this.quit(`${this.name} HAS THE OLD VERSION AND NEEDS TO TAP UPDATE FIRST`), 300); } else { sessionStorage.fkr = BUILD; location.reload(); } }
   }
   /* ---- when the host drops out ---- */
   /* everybody who was in it apart from the host, the one who has been in longest first */
   get heirs() { return this.men.filter(q => q.k).map(q => q.k).sort((a, b) => a - b); }
   /* have they gone: nothing from them on the line and nothing in the lobby either. Not counted while this page was asleep itself */
   watch() {
-    const now = Date.now(), slept = now - (this.eye || now) > 1500; this.eye = now; if (slept) this.woke = performance.now() + 1500; if (this.role !== 'guest' || this.you === undefined) { this.gone = 0; return; }
+    const now = Date.now(), slept = this.nap(); if (this.role !== 'guest' || this.you === undefined) { this.gone = 0; return; }
     if (slept || document.hidden) { this.bossAt = now; if (this.net) this.net.fresh = performance.now(); if (this.lost) this.lost = now; this.gone = 0; return; }
     const dumb = this.net && !this.moved ? performance.now() - this.net.fresh > QUIET : !this.link?.live && this.lost && now - this.lost > QUIET; if (!this.bye && !(dumb && now - this.bossAt > QUIET + 500)) { this.gone = 0; return; }
     this.gone ||= now; if (this.taking || now - this.gone < Math.max(0, this.heirs.indexOf(this.you)) * 3500) return; this.taking = true; (this.here()?.alive() || Promise.resolve(false)).then(ok => { this.taking = false; if (ok && this.gone && this.role === 'guest') this.inherit(); });
@@ -82,7 +84,7 @@ export class Party {
     if (this.role === 'guest' && of.includes(this.bossId) && m.id !== this.bossId) { this.move(m); return true; }
     if (!this.host) return false; const mine = this.here()?.id;
     /* back from wherever this was, and they have gone on without it. Unless somebody is still here, and then it is the other one who is wrong */
-    if (of.includes(mine)) { if (performance.now() > (this.woke || 0) && !this.kept) { const w = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; this.quit(`${NAMES[m.face] || 'SOMEBODY'} CARRIED ON WITHOUT YOU. PRESS JOIN TO GET BACK IN`); this.near = w; this.show(); } return true; }
+    if (of.includes(mine)) { if (!this.kept && performance.now() > (this.woke || 0)) { const w = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; this.quit(`${NAMES[m.face] || 'SOMEBODY'} CARRIED ON WITHOUT YOU. PRESS JOIN TO GET BACK IN`); this.near = w; this.show(); } return true; }
     if (this.of?.includes(m.id) && m.live || this.of?.some(q => of.includes(q)) && m.k < this.wasK) { this.quit('SOMEBODY ELSE IS HOSTING. PRESS JOIN'); return true; } return false;
   }
   /* over to the new one */
