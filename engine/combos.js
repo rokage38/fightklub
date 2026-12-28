@@ -3,7 +3,7 @@
    end   what it does to him: launch (up in the air, where he can be hit again), floor, push, pull, stun
    at    where it lands: hi, mid, low or over      x  how much of its usual damage      rate  how fast
    from  which picture it starts from, when there is no need to wind up      name  the last blow of a named combo
-   far   he travels with it */
+   far   he travels with it      auto  if it lands the next punch comes by itself      same  the same as one that is on the list already */
 import { of } from './cast.js';
 const BASE = {
   'L L': ['cross'], 'L L L': ['jab', { rate: 1.1, x: .8 }], 'L H': ['kick'], 'L L H': ['kick'], 'L dH': ['sweep'], 'L L dH': ['sweep'], 'L fH': ['lunge'], 'L L fH': ['lunge'],
@@ -24,6 +24,6 @@ export function route(id, str, pre, b, M) {
 /* what could come next, for the computer */
 const next = {}; export const ways = (id, str) => next[id + str] ||= Object.keys(all[id] || BASE).filter(k => k.startsWith(str + ' ') && k.lastIndexOf(' ') === str.length).map(k => k.slice(str.length + 1));
 /* the named ones, for the list on the pause screen */
-export const named = id => Object.entries(OWN[id] || {}).filter(([, v]) => v[1]?.name).map(([k, v]) => [v[1].name, k.split(' ')]);
+export const named = id => Object.entries(OWN[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' ')]);
 /* is this string on its way to a name */
 export const leads = (id, str) => Object.entries(OWN[id] || {}).some(([k, v]) => v[1]?.name && k.startsWith(str + ' '));

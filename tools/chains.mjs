@@ -1,5 +1,5 @@
 /* Free chains, see engine/chains.js: every press, in every place, for every fighter. node tools/chains.mjs */
-import { readFileSync } from 'node:fs'; import { Sim, NONE, NAMES } from '../engine/sim.js'; import { sitting } from '../engine/chains.js';
+import { readFileSync } from 'node:fs'; import { POWERS, Sim, NONE, NAMES } from '../engine/sim.js'; import { sitting } from '../engine/chains.js';
 const ids = Object.keys(NAMES), art = Object.fromEntries(ids.map(id => [id, JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)))])), bad = {}; let n = 0, fails = 0; const ok = (v, why) => { n++; if (!v) { fails++; bad[why] = (bad[why] || 0) + 1; } };
 const start = (a, b, side) => { const s = new Sim(art, 1, side ? [b, a] : [a, b]); s.free = 1; s.t = 131; s.phase = 'fight'; s.f[0].x = -.5; s.f[1].x = .5; return s; };
 /* put: where the first one leaves him. He presses the next one as soon as the last has landed. guess: [after which hit, what] */
@@ -15,6 +15,6 @@ for (const a of ids) for (const b of ids.filter(q => q !== a).slice(-3)) for (co
 }
 /* nobody can go on for ever, mashing gets nowhere, and the right guess takes it over */
 for (const a of ids) for (const side of [0, 1]) { const b = ids.find(q => q !== a);
-  for (const k of ['L', 'H', 'dL']) { const l = run(start(a, b, side), side, Array(20).fill(k)); ok(l.filter(e => e.mv).length < 8, `${a}: pressing ${k} over and over gives ${l.filter(e => e.mv).length}`); }
+  for (const k of ['L', 'H', 'dL']) { const l = run(start(a, b, side), side, Array(20).fill(k)), most = k === 'L' && POWERS[a].roll ? 12 : 8; /* the rolling punch is the one thing that is there to be mashed, and it has an end too */ ok(l.filter(e => e.mv).length < most, `${a}: pressing ${k} over and over gives ${l.filter(e => e.mv).length}`); }
   for (const [keys, k] of [[['L', 'dL', 'L'], 'L'], [['L', 'dL', 'H'], 'H'], [['L', 'dL', 'G'], 'G']]) for (const q of 'LHG') for (const c of [b]) { const s = start(a, c, side), l = run(s, side, keys, [2, q]), st = l.some(e => e.k === 'steal'); ok(st === (q === k), `${a} on ${c}: ${k} coming, guessed ${q}, ${st ? 'stolen' : 'not stolen'}`); if (st) { for (let t = 0; t < 40; t++) s.step([NONE(), NONE()]); if (k !== 'G') ok(s.f[1 - side].combo > 2, `${c}: caught it from ${a} but his answer misses`); } } }
 console.log(`${n} checks, ${fails} failed`); for (const k in bad) console.log('  ' + k, bad[k]); console.log(fails ? 'FAIL' : 'PASS'); process.exit(fails ? 1 : 0);

@@ -1,6 +1,6 @@
 /* Plays an ending from fin.js: the same cards, the large still drawings for the close-ups, and a camera that cuts, moves, tilts and slows down. */
 import * as THREE from 'three';
-import { FIN, pose, shot, together } from './fin.js';
+import { ending, pose, shot, together } from './fin.js';
 import { EDGE } from './sim.js';
 import { FLOORS } from './demolish.js';
 import { THROW, behind, front, hold } from './grip.js';
@@ -14,8 +14,8 @@ const step = (ks, t) => { let v = ks[0][1]; for (const [a, b] of ks) if (t >= a)
 export class Film {
   /* w, v: winner and loser from sim.js. kit: { art, cards, both, still(id), fx, snd, say, Z, flash, lights, glow, tape, ruin, snap } */
   constructor(w, v, kit) {
-    this.k = kit; this.w = w; this.v = v; this.F = FIN[w.id + '>' + v.id] || FIN[w.id]; this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
-    this.d = w.d; const back = this.F.back || 0; this.x = cl(w.x, this.d > 0 ? -EDGE + back : -EDGE + 3.4, this.d > 0 ? EDGE - 3.4 : EDGE - back);      // room in front of him for the other man to land, and behind him for whatever is on its way
+    this.k = kit; this.w = w; this.v = v; this.F = ending(w.id, v.id, kit.alt); this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
+    this.d = w.d; const back = this.F.back || 0, front = this.F.front || 3.4; this.x = cl(w.x, this.d > 0 ? -EDGE + back : -EDGE + front, this.d > 0 ? EDGE - front : EDGE - back);      // room in front of him for the other man to land, and behind him for whatever is on its way
     this.big = [kit.still(w.id), kit.still(v.id)]; this.green = kit.cards[w.i].mat.userData.skin.value.w; kit.cards.forEach(c => c.tone(0));      // whoever went in with his power on keeps its colour
   }
   /* where a man faces: his drawing is turned round when he stands on the side it was not drawn for */
@@ -65,6 +65,8 @@ export class Film {
     else if (e === 'crack') snd.play('thud', q, this.x);
     else if (e === 'touch') { snd.play('parry', 1.3, x); this.shake = .015; }
     else if (e === 'floor') { const X = this.at(this.F.ruin.x); snd.play('slam', 1, x); snd.play('boom', .8, x); fx.burst('heavy', X, FLOORS[q], z, 3, 0); fx.burst('heavy', X, FLOORS[q] + .4, z, 2, 0); this.shake = .2; this.hold = 3; }
+    /* into the side of a parked car, a little behind them */
+    else if (e === 'car') { flash(); this.k.wreck.at(x, Z - .5, this.d); snd.play('slam', 1.1, x); snd.play('clang', .7, x); snd.play('boom', .8, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, y, z, 2.4, dir); fx.glass(x, .9, Z - .3); fx.smoke(x - .4, .7, Z - .4, 1.7); fx.smoke(x + .5, .6, Z - .4, 1.4); this.shake = .24; this.hold = 5; }
     /* right through the floor he stands on, and what is left of it */
     else if (e === 'through') { flash(); snd.play('slam', 1.2, x); snd.play('boom', 1.1, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, .15, z, 2.6, 0); fx.floor(x, Z, 3.4); this.shake = .22; this.hold = 5; this.k.ruin?.pit(x); }
     else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('boom', 1, x); this.shake = .1; }

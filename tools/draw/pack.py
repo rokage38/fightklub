@@ -15,10 +15,10 @@ def body(a):                                # middle of the body: weighted to hi
     ys = np.where(a.any(1))[0]; y0, y1 = ys[0], ys[-1]; h = y1 - y0
     b = a[y0 + int(h * .42):y0 + int(h * .72)]; xs = np.where(b)[1]
     return float(np.median(xs))
-def tidy(im, key='b'):                               # drop sparks and flecks that are not joined to him
+def tidy(im, key='b', one=0):                               # drop sparks and flecks that are not joined to him
     a = np.asarray(im).copy(); n, lab, st, _ = cv2.connectedComponentsWithStats((a[..., 3] > 40).astype(np.uint8), connectivity=8)
     if n > 2:
-        big = st[1:, 4].max(); bad = [i for i in range(1, n) if st[i, 4] < big * .012]
+        big = st[1:, 4].max(); bad = [i for i in range(1, n) if st[i, 4] < big * (1 if one else .012)]
         m = cv2.dilate(np.isin(lab, bad).astype(np.uint8), np.ones((7, 7))) > 0; keep = cv2.dilate(np.isin(lab, [i for i in range(1, n) if i not in bad]).astype(np.uint8), np.ones((3, 3))) > 0; a[m & ~keep] = 0; a[(a[..., 3] <= 40) & ~keep] = 0
     r, g, b = [a[..., i].astype(np.float32) for i in range(3)]
     if key == 'b': a[..., 2] = np.minimum(b, np.maximum(g, r * .55) + 7).astype(np.uint8)      # the last of the screen, caught in fast hands
@@ -46,7 +46,7 @@ for name, m in G['moves'].items():
     if 'backwards' in m:                    # the same pictures the other way round
         o = meta[m['backwards']]; meta[name] = {**o, 'f': o['f'][::-1], 'fps': m['fps'], 'speed': round(o['speed'] * m['fps'] / o['fps'], 3)}; continue
     c = G['clips'][m['clip']]; H = c.get('h', 1.86); k = ppm * H / c['tall']; idx = src = m['list']
-    raw = [tidy(Image.open(f"{root}/{c['dir']}/f{i:04d}.png"), c.get("key", "b")) for i in idx]; at = list(range(len(raw)))
+    raw = [tidy(Image.open(f"{root}/{c['dir']}/f{i:04d}.png"), c.get("key", "b"), c.get('one')) for i in idx]; at = list(range(len(raw)))
     under = [tidy(Image.open(f"{root}/{c['like']}/f{i:04d}.png"), c.get("key", "b")) for i in idx] if c.get('like') else None      # the same clip in other clothes: every picture must sit where the first one sits, so all the measuring is done on that
     if m.get('soften'):                     # in-between drawings. at: where the marks given in moves.py end up
         new, er, at, low = [], [], [], []

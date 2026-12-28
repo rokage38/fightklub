@@ -26,6 +26,7 @@ What you can change without a drawing:
 | `power` | what a full meter does (all the kinds are listed above `POWERS` in `engine/sim.js`) |
 | `code` | the five buttons that set off their finisher: `L` punch, `H` kick, `G` throw |
 | `combos` | the presses they are known for, and what each is called |
+| `combos`: `auto`, `rush`, `x`, `same` | a string that goes on by itself once a blow lands, one that closes the last step, how hard that blow is, and an entry that is left off the pause list. `power.roll` starts a string straight away while the power-up is on. The rolling punch in `ro.js` uses them all |
 | `special`, `toss`, `ending` | the full meter special, the throw and the finisher |
 | `power.shot` | a free kick in place of a power that lasts: the move `shot` in `art/`, and the ball in `engine/shot.js`. See `gus.js` |
 | `special.tone`, and `leap` and `smash` on one of its blows | he turns his power's colour for it; he jumps for that blow, this high; the ground cracks under it, 1 is the most. See `pun.js` |
@@ -38,7 +39,9 @@ What you can change without a drawing:
 | `ending.cannon` | the van with the cannon in it (`engine/cannon.js`): where the van is, how far its door is open, where the cannon is, and when it is lit and fired, all by frame. See `bk.js` |
 | `ending.third` | somebody or something else in the finisher, out of the same drawings: `[{ from, to, behind }]`, with what it does in `c` and where it is in `cx`, like `a` and `ax`. `crew: { c: 1 }` lets its walking go round and round. See `aram.js` and `hass.js` |
 | `ending.motor` | a car that pulls up behind them (`engine/motor.js`). See `aram.js` |
-| `ending.open`, `ending.back` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him |
+| `call2`, `ending2` | a second finisher and its own six arrows. Both are shown, and the first arrow picks one, so the two must not start the same way. See `ro.js` |
+| `ending.open`, `ending.back`, `ending.front` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him and in front of him |
+| `ending.lift` | how much higher or lower each loser is held between two frames, for pictures that are drawn at different heights |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `bent` | `[move, picture]`: the picture to use for being doubled over or turned round by a blow. Pick one with both feet on the ground. Without it the pictures of the fall are used |
