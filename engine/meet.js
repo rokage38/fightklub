@@ -71,6 +71,8 @@ export class Meet {
     this.servers = (globalThis.MEET || SERVERS).map(at => new (at.own ? Relay : Server)(at, `${topic}/${his}`, { up: s => this.on.up(s), got: (b, s) => this.got(b, s) }, to, `${topic.slice(3)}/${mine}`));
   }
   get up() { return this.servers.filter(s => s.up); }
+  /* is this device still on the internet at all: does anybody answer */
+  async alive(ms = 2000) { const t = Date.now(); for (const s of this.servers) if (s.ws) s.poke(9000); while (Date.now() - t < ms) { await new Promise(r => setTimeout(r, 100)); if (this.servers.some(s => s.up && s.heard > t)) return true; } return false; }
   async lock(kind, data) { const iv = crypto.getRandomValues(new Uint8Array(12)), plain = new Uint8Array(1 + data.byteLength); plain[0] = kind; plain.set(new Uint8Array(data.buffer || data), 1); const shut = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, plain)), out = new Uint8Array(12 + shut.length); out.set(iv); out.set(shut, 12); return out; }
   async got(b, s) {
     let plain; try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, this.key, b.subarray(12))); } catch { return; } if (this.shut) return;

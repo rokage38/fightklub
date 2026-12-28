@@ -9,6 +9,7 @@ export class Here {
     this.t = setInterval(() => { if (!document.hidden) this.say('on'); this.sweep(); }, EVERY); this.eye = () => this.say(document.hidden ? 'off' : 'on'); this.bye = () => this.say('off'); document.addEventListener('visibilitychange', this.eye); addEventListener('pagehide', this.bye);
   }
   get up() { return this.meets.some(m => m.up.length); }
+  async alive() { return (await Promise.all(this.meets.map(m => m.alive()))).some(Boolean); }
   say(t, more) { for (const m of this.meets) m.say({ t, id: this.id, who: this.who, busy: this.busy, ...more }); }
   set(busy) { if (busy === this.busy) return; this.busy = busy; this.say('on'); }
   hear(m) {
