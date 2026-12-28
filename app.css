@@ -6,6 +6,9 @@
 @media(pointer:coarse){.inapp #fs{display:none!important}}
 #getapp,#note{position:fixed;z-index:4;min-height:44px;padding:0 18px;background:var(--ink);font:700 18px 'Barlow Condensed';border-bottom:4px solid var(--hot)}#getapp[hidden],#note[hidden]{display:none}
 #getapp{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:none}[data-at=title] #getapp:not([hidden]){display:block}
+/* on a tall phone the top belongs to whoever is on, so it sits over the name of the game */
+@media(max-width:620px) and (orientation:portrait){#getapp{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(max(16vh,126px + env(safe-area-inset-bottom)) + 88px)}}
+#upd{margin:10px 0 0 10px;min-height:44px;padding:0 18px;background:var(--ink);font:900 20px/1 "Big Shoulders Display",Impact,sans-serif;border-bottom:4px solid #3b4468;white-space:nowrap}#upd.new{background:var(--lime);color:var(--ink)}#upd[hidden]{display:none}@media(max-height:520px){#upd{margin-top:6px;min-height:40px;font-size:17px}}@media(max-width:620px) and (orientation:portrait){#upd{font-size:17px;padding:0 12px;margin-left:6px}}
 #note{top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92vw;border-color:var(--lime)}
 #how{z-index:8;gap:22px;background:radial-gradient(ellipse at 50% 20%,#2450c0,#14256a 45%,#0a0d1a 95%);padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 #how .top{display:flex;align-items:center;gap:18px;text-align:left;max-width:440px}#how .top img{flex:none;border-radius:24px;width:96px;height:96px}#how h2{font-size:clamp(30px,8.6vw,42px)}#how p{margin:6px 0 0;font-size:19px;line-height:1.2}

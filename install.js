@@ -15,10 +15,30 @@ let looked = 0, fresh = null;
 function again(id) { if (mem.get(KEEP) === id) return false; mem.set(KEEP, id); location.reload(); return true; }      // once for each build, so it can't go round and round
 async function look(auto, soon) {
   if (!build || !soon && Date.now() - looked < 20000) return; looked = Date.now();
-  try { const r = await fetch('build.json', { cache: 'no-store' }); if (!r.ok) return; const b = await r.json(); fresh = b.id && b.id !== build ? b.id : null; } catch { return; }
-  if (!fresh || !menu() || (auto || at() === 'title') && again(fresh)) return; say('NEW VERSION. TAP TO UPDATE', () => location.reload());
+  try { await newest(); } catch { return; }
+  if (!fresh || !menu() || busy || (auto || at() === 'title') && again(fresh)) return; upd.textContent = 'UPDATE NOW'; upd.classList.add('new'); if (at() !== 'title') say('NEW VERSION. TAP TO UPDATE', take);
 }
+/* asks the site. The answer is when the newest build went up, and fresh is its name if this is not it */
+async function newest() { const r = await fetch('build.json?' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error(r.status); const b = await r.json(); fresh = b.id && b.id !== build ? b.id : null; return new Date(r.headers.get('last-modified') || NaN); }
+
+/* ---- the update button on the title: for whoever wants to know, or whose line was too slow for it to happen by itself ---- */
+const upd = el('button', '', 'UPDATE'), PLAIN = 'UPDATE'; upd.id = 'upd'; upd.hidden = !build; document.getElementById('prac')?.after(upd); let busy = 0, updT;
+function show(text, ms) { clearTimeout(updT); upd.textContent = text; if (ms) updT = setTimeout(() => { upd.textContent = PLAIN; }, ms); }
+/* gets the whole of the new build first, however long it takes, and only then starts again */
+async function take() {
+  if (busy) return; busy = 1; show('UPDATING...'); if (at() !== 'title') say('UPDATING...'); const sw = navigator.serviceWorker, c = sw?.controller;
+  const ok = !c || await new Promise(done => { const hear = e => { const m = e.data?.game; if (m?.share) show(`UPDATING ${m.share}%`); if (m === 'taken' || m === 'not taken') { sw.removeEventListener('message', hear); done(m === 'taken'); } }; sw.addEventListener('message', hear); c.postMessage({ game: { take: 1 } }); setTimeout(done, 130000, false); });
+  if (ok) location.reload(); else { busy = 0; show('TRY AGAIN', 6000); if (at() !== 'title') say('NO LUCK. TAP TO TRY AGAIN', take); }
+}
+upd.onclick = async () => {
+  if (busy) return; show('CHECKING...'); let when; try { when = await newest(); } catch { return show('NO INTERNET', 4000); }
+  if (fresh) return take(); upd.classList.remove('new'); show('UP TO DATE', 6000);
+  if (!isNaN(when)) say(`NEWEST VERSION, FROM ${when.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).toUpperCase()}`, null, 6000);
+};
+/* it came on to a new build since the last time it was open here: say so, once */
+if (build) try { const k = KEEP + ':build', was = localStorage[k]; localStorage[k] = build; if (was && was !== build) (async () => { while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (menu()) say('UPDATED TO THE NEWEST VERSION', null, 5000); })(); } catch { }
 new MutationObserver(() => { if (menu()) look(false); else note.hidden = true; }).observe(body, { attributes: true, attributeFilter: ['data-at', 'class'] });
+setInterval(() => { if (!document.hidden && menu()) look(false); }, 60000);      // left standing on a menu
 let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (menu()) look(Date.now() - left > 60000, true); });
 
 /* ---- saving ---- */
