@@ -30,6 +30,11 @@ export class FX {
     for (let i = 0; i < n; i++) { const a = ring ? i / n * 6.283 + Math.random() * .5 : Math.random() * 6.283, v = spread * (.6 + Math.random() * .7), s = size * (.75 + Math.random() * .6), r = ring || 0, w = Math.random() - .5, o = .42 + Math.random() * .2;
       const m = this.sprite(this.clouds[i % 3], x + Math.sin(a) * r, y, z + Math.cos(a) * r, 44 + Math.random() * 30, (q, k, dt) => { const h = dt / 60, e = (1 - k) ** 2; m.position.x += Math.sin(a) * v * e * h * 2; m.position.z += Math.cos(a) * v * e * h * 2; m.position.y += up * e * h; m.material.rotation += w * h; m.scale.setScalar(s * (.55 + (1 - (1 - k) ** 2) * 1.25)); m.material.opacity = o * Math.min(1, k * 9) * (1 - k) ** 1.4; }, false, this.tone || '#8d8894'); }
   }
+  /* a street full of smoke, that takes its time to clear: from x to either side, in front of everybody and behind */
+  bank(x, z, colour = '#a79fc6', n = 34) {
+    for (let i = 0; i < n; i++) { const u = (i + Math.random()) / n * 2 - 1, near = i % 3 === 0, s = 1.5 + Math.random() * 1.3, out = (.25 + Math.random() * .5) * (u < 0 ? -1 : 1), w = Math.random() - .5, o = near ? .8 : .95;
+      const m = this.sprite(this.clouds[i % 3], x + u * 3.4, .15 + Math.random() * (near ? .8 : 1.9), z + (near ? .5 + Math.random() * .5 : -.35 - Math.random() * .7), 110 + Math.random() * 110, (q, k, dt) => { const h = dt / 60; m.position.x += out * h; m.position.y += .12 * h; m.material.rotation += w * h * .3; m.scale.setScalar(s * (1 + k * .5)); m.material.opacity = o * (1 - k) ** 1.6; }, false, colour); }
+  }
   /* fire off a shoe: licks that rise and lean back from the way he is going, with a little smoke over them */
   flame(x, y, z, vx = 0, vz = 0, size = 1) {
     const s = size * (.13 + Math.random() * .11), r = Math.random() - .5, hot = Math.random(), up = .5 + Math.random() * .9;

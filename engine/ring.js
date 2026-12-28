@@ -89,10 +89,10 @@ export class Ring {
     if (W.at(sim.t, sim.walk, me ? n > 1 ? `WAITING FOR ${n - seen} MORE` : '' : G.coarse ? 'TAP A PUNCH TO SKIP' : 'PRESS A PUNCH TO SKIP')) G.snd.play('beat', 1, 0); if (!W.on) { G.say('ROYAL RUMBLE', 1300); if (sim.walk < this.full) G.snd.anthem(WALK, 0); G.snd.play('bell', 1, 0); G.crowdUp(); const f = G.$('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; }
   }
   litter() {
-    const { G } = this, { THREE, sim, Z, thrown, scene } = G, me = this.me(), spot = (i, colour) => { const m = (this.spots ||= [])[i] ||= (() => { const g = new THREE.Mesh(new THREE.RingGeometry(.26, .36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false })); g.renderOrder = -.2; scene.add(g); return g; })(); m.visible = true; m.material.color.set(colour); return m; }; for (const m of this.spots || []) m.visible = false; let n = 1; const flying = new Set();
+    const { G } = this, { THREE, sim, Z, thrown, scene } = G, me = this.me(), spot = (i, colour) => { const m = (this.spots ||= [])[i] ||= (() => { const g = new THREE.Mesh(new THREE.RingGeometry(.26, .36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false })); g.renderOrder = -.2; scene.add(g); return g; })(); m.visible = true; m.material.color.set(colour); return m; }; for (const m of this.spots || []) if (m) m.visible = false; let n = 1; const flying = new Set();
     for (const J of sim.junk) { const kind = LITTER[J.what], i = 'j' + J.by, q = Math.min(1, J.t / JUNK.FLY), m = spot(n++, '#ff5a3c'); thrown.lob(kind, i, J.x, q); flying.add(kind + i); m.position.set(J.x, .02, Z); m.scale.setScalar(1.5 - q * .6); m.material.opacity = .25 + q * .5; }
     /* a guess about somebody else's press that turned out wrong */
-    for (const k of this.flew || []) if (!flying.has(k) && !thrown.loose.some(o => o.g === thrown.made[k])) thrown.made[k].visible = false; this.flew = flying;
+    for (const k of this.flew || []) if (!flying.has(k) && thrown.made[k] && !thrown.loose.some(o => o.g === thrown.made[k])) thrown.made[k].visible = false; this.flew = flying;
     if (this.heckling) { const m = spot(0, '#c8ff2e'), ready = me.tw <= 0; m.position.set(me.tx, .022, Z); m.scale.setScalar(ready ? 1.25 + .1 * Math.sin(performance.now() / 110) : 1); m.material.opacity = ready ? .95 : .3; }
   }
   get heckling() { const m = this.me(), { sim, state } = this.G; return !!this.net && !!m.out && !m.on && m.tx !== undefined && sim.phase === 'fight' && state === 'play'; }

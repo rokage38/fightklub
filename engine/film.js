@@ -1,6 +1,6 @@
 /* Plays an ending from fin.js: the same cards, the large still drawings for the close-ups, and a camera that cuts, moves, tilts and slows down. */
 import * as THREE from 'three';
-import { ending, pose, shot, together } from './fin.js';
+import { ending, pose, shot, together, version } from './fin.js';
 import { EDGE } from './sim.js';
 import { FLOORS } from './demolish.js';
 import { THROW, behind, front, hold } from './grip.js';
@@ -14,10 +14,12 @@ const step = (ks, t) => { let v = ks[0][1]; for (const [a, b] of ks) if (t >= a)
 export class Film {
   /* w, v: winner and loser from sim.js. kit: { art, cards, both, still(id), fx, snd, say, Z, flash, lights, glow, tape, ruin, snap } */
   constructor(w, v, kit) {
-    this.k = kit; this.w = w; this.v = v; this.F = ending(w.id, v.id, kit.alt); if (kit.song && this.F.song) this.F = { ...this.F, ...this.F.song }; else this.F.beats = null; this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
+    this.k = kit; this.w = w; this.v = v; this.F = version(ending(w.id, v.id, kit.alt), kit.drawn, kit.song); this.F.ev.sort((a, b) => a[0] - b[0]); this.t = 0; this.n = -1; this.next = 0; this.shake = 0; this.beat = 0; this.hold = 0; this.done = false;
     this.d = w.d; const back = this.F.back || 0, front = this.F.front || 3.4; this.x = cl(w.x, this.d > 0 ? -EDGE + back : -EDGE + front, this.d > 0 ? EDGE - front : EDGE - back);      // room in front of him for the other man to land, and behind him for whatever is on its way
     this.big = [kit.still(w.id), kit.still(v.id)]; this.green = kit.cards[w.i].mat.userData.skin.value.w; kit.cards.forEach(c => c.tone(0));      // whoever went in with his power on keeps its colour
   }
+  /* the full-screen part of it is on. The film's own clock runs on underneath, and the street behind it is already how that part leaves it */
+  get reeling() { return !!this.F.reel && this.t < this.F.reel.to; }
   /* where a man faces: his drawing is turned round when he stands on the side it was not drawn for */
   flip(f) { return (this.k.art[f.id].side || 1) !== f.d; }
   at(q) { return this.x + this.d * q; }
@@ -80,6 +82,9 @@ export class Film {
     else if (e === 'car') { flash(); this.k.wreck.at(x, Z - .5, this.d); snd.play('slam', 1.1, x); snd.play('clang', .7, x); snd.play('boom', .8, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, y, z, 2.4, dir); fx.glass(x, .9, Z - .3); fx.smoke(x - .4, .7, Z - .4, 1.7); fx.smoke(x + .5, .6, Z - .4, 1.4); this.shake = .24; this.hold = 5; }
     /* right through the floor he stands on, and what is left of it */
     else if (e === 'through') { flash(); snd.play('slam', 1.2, x); snd.play('boom', 1.1, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, .15, z, 2.6, 0); fx.floor(x, Z, 3.4); this.shake = .22; this.hold = 5; this.k.ruin?.pit(x); }
+    /* what the last of the drawings left behind: the hole they are lying in, and smoke that takes its time */
+    else if (e === 'pit') fx.crater(x, Z, 1.25);
+    else if (e === 'haze') fx.bank(x, Z);
     else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('boom', 1, x); this.shake = .1; }
     else if (e === 'breath') { snd.duck(.15); snd.play('hey', .8, x, .1); }
     else if (e === 'kick') { flash(); snd.play('heavy', .8, x); snd.play('boom', 1, x); fx.burst('heavy', x, y, z, 1.9, dir); this.shake = .12; this.hold = 8; }
@@ -112,7 +117,7 @@ export class Film {
     if (F.ruin) this.ruin(out); if (F.week && this.k.week) { const W = F.week, on = this.t >= W.from && this.t < W.to, q = (this.t - W.from) / (W.to - W.from); this.k.week.set(on ? W.at + q * 7 : null, this.beat * .05, this.d, out[1][0], out[1][1] + .9, Z, cam); if (on) { const c = cards[this.w.i]; c.sh.visible = cards[this.v.i].sh.visible = false; if (!W.hits?.some(h => this.t > h - 8 && this.t < h + 9)) c.m.visible = false; } }
     if (F.vault && this.k.vault) { const V = F.vault, on = this.t >= V.from && this.t < V.to, n = ks => between(ks, this.t)[1]; this.k.vault.set(on ? n(V.open) : null, n(V.spin), n(V.bolts), this.at(0), this.d, Z); if (on) cards[this.v.i].sh.visible = false; if (this.t >= V.shut) cards[this.v.i].m.visible = cards[this.v.i].sh.visible = false; }
     if (F.cell && this.k.cell) this.cell(F.cell, out);
-    if (F.cannon && this.k.cannon) this.cannon(F.cannon);
+    if (F.cannon && this.k.cannon) this.cannon(F.cannon); if (F.soot !== undefined) cards[this.v.i].mat.userData.shade.value.set(.012, .011, .014, .62);
     if (F.props && this.k.props) this.props(F.props, out);
     const g = F.glow, lit = g && this.t >= g[0] && this.t < g[1]; this.k.glow?.(this.w.i, out[0][0], g?.[2] || 0, lit ? g[3] : null, g?.[4] || 1); if (F.tape) this.k.tape?.(this.t >= F.tape, out[0][0], 1.18, this.d, this.beat, this.ry(cam, out[0][0]));
   }
