@@ -14,4 +14,6 @@ export const story = (w, v, n, tint) => (n % 2 ? [
 ] : [
   ['a', 'fist', 30, { rate: 1.8, push: .3 }], ['v', 'hit', 28, { rate: 1.6, push: .12 }], ['v', 'sky', 40, { rate: 1.7, spin: .9 }], ['a', 'dive', 34, { rate: 1.45, push: .2 }], ['v', 'crater', 60, { rate: 1.3, push: 0, pull: PULL[v] ?? .25, spin: .16 }],
 ]).flatMap((c, i, L) => !BALL.has(w) ? [c] : c[1] === 'hit' ? [] : c[1] === 'fist' ? [[c[0], c[1], 40, { ...c[3], rate: 1.75, push: .1, burst: 1.3 }]] : L[i - 1]?.[1] === 'hit' ? [[c[0], c[1], c[2], { ...c[3], struck: 1, from: .16 }]] : [c]).map(([part, shot, ticks, o]) => ({ id: part === 'a' ? w : v, part, shot, for: ticks, tint: part === 'v' ? tint : null, ...o, ...OWN[`${part === 'a' ? w : v} ${shot}`] }));
+/* what they were slammed into last, so the fight can go on from there: a car (every other time) or the ground */
+export const into = n => n % 2 ? 'car' : 'ground';
 export const long = (w, v, n) => LEAD + story(w, v, n).reduce((a, c) => a + c.for, 0);

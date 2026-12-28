@@ -34,7 +34,7 @@ export class Drama {
     const id = this.whose(sim, dt), f = sim.men().find(q => q.id === id) || sim.f[0]; W.update(dt, time, id, f.x, Z, arena); const now = W.open > .45 ? W.now : null; if (now || this.lit) this.light(now); this.impact.update(dt);
   }
   light(now) {
-    const { cards } = this.k, plain = this.k.plain(); this.lit = !!now; this.c.set(now ? now.tint : plain);
-    for (const c of cards) { if (!c) continue; c.mat.color.copy(this.c); const u = c.mat.userData; u.rimc.value.copy(now ? new THREE.Color(now.rim) : PLAIN); u.rim.value = now ? .85 * Math.sign(now.sun[0] || 1) * (c.m.matrixAutoUpdate && c.m.scale.x < 0 ? -1 : 1) : 0; c.mirror(!!now && this.worlds.full && now.wet > 0); }
+    const { cards } = this.k, plain = this.k.plain(); this.lit = !!now; this.wet = !!now && this.worlds.full && now.wet > 0; this.c.set(now ? now.tint : plain);
+    for (const c of cards) { if (!c) continue; c.mat.color.copy(this.c); const u = c.mat.userData; u.rimc.value.copy(now ? new THREE.Color(now.rim) : PLAIN); u.rim.value = now ? .85 * Math.sign(now.sun[0] || 1) * (c.m.matrixAutoUpdate && c.m.scale.x < 0 ? -1 : 1) : 0; c.mirror(this.wet); }
   }
 }
