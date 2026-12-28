@@ -1,6 +1,8 @@
 /* Yas, the maniac. Drawn, see art/yas.json. The smallest of them and the last one you want to be locked in with: headbutts, flying knees, and he laughs while he does it. */
 export default {
   id: 'yas', name: 'YAS', role: 'THE MANIAC', tall: 1.632, stats: [5, 4, 2],
+  /* what to know about them, in the moves list */
+  good: 'The fastest hands here.', bad: 'The lightest here, so the first over the rails.',
   weight: .9, mass: .82, might: .855, stride: 1.15,
   /* light blows don't stop him any more, but every one of them hurts him more */
   power: { name: 'UNHINGED', secs: 7, armour: 1, soft: 1.1, speed: 1.28, dmg: 1.5, colour: '#a97dff', pose: 'roar' },

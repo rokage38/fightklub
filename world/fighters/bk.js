@@ -1,6 +1,8 @@
 /* BK. Drawn, see art/bk.json. Fights in spins: a palm, a back fist from right round, a kick with his back turned, and he will sit down cross-legged in the middle of it all. */
 export default {
   id: 'bk', name: 'BK', role: '...', tall: 1.83, stats: [3, 4, 5],
+  /* what to know about them, in the moves list */
+  good: 'The fastest feet and the longest sweep.', bad: 'Being caught in the middle of a spin hurts far more.',
   weight: 1.02, mass: 1.02, might: .74, bare: 1.7,
   power: { name: 'DOUBLE TAP', secs: 7, speed: 1.14, twice: .8, colour: '#b9c4e6', pose: 'roar' },
   special: { name: 'ROUND AND ROUND', by: [['jab', { dmg: 3 }], ['cross', { dmg: 4, rate: 1.3 }], ['hook', { dmg: 3 }], ['cross', { dmg: 4, rate: 1.4 }], ['kick', { dmg: 10, end: 'floor' }]] },

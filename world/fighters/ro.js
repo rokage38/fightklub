@@ -9,6 +9,8 @@ const BLOWS = []; for (let t = 29, n = 0, gap = 13; t < 205; t += gap, n++) { BL
 export default {
   id: 'ro', name: 'RO', role: 'THE GRANDMASTER', tall: 1.714, stats: [3, 5, 3],
   /* how long his blows take, and how hard he is to knock about. 1 is the middle */
+  /* what to know about them, in the moves list */
+  good: 'The quickest kick, and the hardest single hits.', bad: 'Short arms, and has to get close.',
   weight: .95, mass: .95, might: .96,
   /* roll: with it on, the first light punch goes straight into the rolling punch */
   power: { name: 'I WANT TEN', secs: 7, speed: 1.35, dmg: 1.2, colour: '#7fb8ff', pose: 'roar', roll: ['rollA', L(3)] },

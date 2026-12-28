@@ -57,7 +57,7 @@ export class Rumble extends Sim {
     this.toss = null; for (const f of L) { if (f.grip || f.out) continue; if (f.halt > 0) { f.halt--; continue; } if (f.hang) { this.hold(f); continue; } this.cur = f; this.stop = 0; const g = this.foe(f); if (f.fling) f.push = f.fling * 17; if (f.inv && f.enter) f.inv = 9; this.tick(f, on || this.phase === 'over' ? { ...f.u, block: f.gd } : NONE()); if (f.enter && f.mv !== 'air') { f.enter = 0; f.inv = 14; } if (f.fling && !(f.mv === 'down' && f.air)) f.fling = 0;
       if (this.toss) { const P = this.toss, by = this.f[P.by], h = this.foe(by); P.g = h.i; by.grip = h.grip = P; this.grips.push(P); this.settle(by, h); this.toss = null; } else this.settle(f, this.foe(f)); }
     for (const f of L) { if (f.hang) continue; if (f.hp <= 1 && !f.weak) { f.weak = 1; f.hp = 1; this.emit('weak', { i: f.i, x: f.x }); } f.hp = Math.max(1, f.hp); if (this.line.length && this.t - f.hurt > 200 && f.hp < REST && f.mv !== 'down') { f.hp += .04; if (f.hp > 14) f.weak = 0; } }
-    for (const f of this.f) if (f.on && f.out) this.fall(f); roll(this); this.apart(); this.stop = 0;
+    for (const f of this.f) if (f.on && f.out) this.fall(f); roll(this); for (const f of L) f.hp = Math.max(1, f.hp); this.apart(); this.stop = 0;
   }
   /* the moment a blow lands belongs to the two it is between */
   settle(f, g) { if (this.stop > 0) f.halt = g.halt = Math.max(1, this.stop); this.stop = 0; }
