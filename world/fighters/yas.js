@@ -44,5 +44,8 @@ export default {
       [474, .8, [.9, .55, 3.9, .04], [.5, .75, 3.2, .02], [.55, .85], [.25, .95], 38],
       [544, .8, [.5, 1.15, 2.4, -.05], [.35, 1.25, 1.9, -.02], [.12, 1.2], [.08, 1.25], 38],
     ],
+    /* cut to his track (ANTHEMS in world/world.js): the lights come on with the beat, he butts them on the first word, bursts out of the jacket on the second, and the rest lands with the line after. beats: which moment of this comes at which second of the file */
+    song: { beats: [[0, 0.151], [78, 1.469], [109, 2.127], [150, 3.444], [206, 4.762], [218, 5.42], [228, 5.75], [332, 6.737], [371, 8.055], [389, 8.384], [398, 8.713], [416, 9.372], [474, 10.689], [540, 12.006], [620, 13.323]],
+      ev: [[14, 'hey', 0], [40, 'cheer', 0], [72, 'lamp', 0], [77, 'out', 0], [92, 'iron', 1], [101, 'lamp', 1], [109, 'lamp', 1], [112, 'chain', 0], [118, 'say', "YOU'RE LOCKED IN WITH HIM"], [150, 'hey', 0], [207, 'lamp', 1], [212, 'swoosh', 0], [218, 'kick', .8, 41.45], [219, 'say', 'STOP'], [250, 'beat'], [264, 'chain', 0], [280, 'beat'], [302, 'chain', 0], [308, 'beat'], [322, 'chain', 0], [332, 'blast', .1, 41.2], [333, 'say', 'DROP'], [336, 'crack', 1.2], [350, 'hey', 0], [370, 'hard', 1.4, 41.4], [389, 'hard', 1.4, 41.4], [398, 'hard', 1.4, 41.4], [408, 'breath'], [416, 'kick', 1.45, 41.4], [443, 'back', 3], [460, 'lamp', 1], [465, 'lamp', 1], [474, 'cheer', 0], [500, 'hey', 0], [540, 'roar']] },
   },
 };

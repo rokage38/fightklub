@@ -36,6 +36,8 @@ export const LONG = { HURT: .41, FILL: .6 };
 const PUSH = .1;                // the most two people standing in each other move apart in a tick, so nobody jumps
 /* he takes hold of the blow and throws them with it, instead of only turning it aside. cost: seconds of his power for each one he catches without guarding */
 const CATCH = of('catch');
+/* a kick at his legs finds nothing there: he lifts one out of the way and stands on the other. pics: [move, picture] for each. then: what comes out of it at the press of a punch or a kick, with the leg already up. rest: how soon he can do it again. A second kick inside that takes the leg he is standing on */
+const LIFT = of('lift'), UP = 9;      // UP: how long he is on the one leg before he may answer
 /* how he looks doubled over: [move, picture]. Without it, as he does at the start of a fall */
 const BENT = of('bent');
 const CHIN = new Set(['upper', 'butt']);
@@ -54,7 +56,7 @@ export class Sim {
     this.free = 0; this.plus = 0; this.cine = 0; this.show = null; this.shows = [0, 0]; this.away = [0, 0]; this.slow = 0; this.slower = 1; this.seed = seed; this.t = 0; this.phase = 'intro'; this.alt = 0; this.stop = 0; this.ev = []; this.clock = 99 * 60; this.win = -1; this.toss = null; this.ball = null; this.f = ids.map((id, i) => this.man(id, i)); }
   /* his moves, as the rules need them. reach: from the feet to the fist, and on to the other man's face */
   learn(id) { const art = this.art; this.fill(art[id].moves, art[id], id); for (const m of Object.values(art[id].moves)) if (m.tip) m.reach = m.tip + .2 + (m.far || 0); this.time(art[id].moves, id); lays(id, art[id].moves); }
-  man(id, i) { return { id, i, look: '', d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, echo: 0, echoT: 0, echoI: 0, spot: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 }; }
+  man(id, i) { return { id, i, look: '', d: i ? -1 : 1, x: i ? 1.15 : -1.15, hp: 100, lag: 100, que: [], tstr: '', tt: -99, thit: 0, mv: 'idle', p: i * 5, hits: 0, push: 0, up: 0, fly: 0, pw: 0, pow: 0, buf: { L: 0, H: 0, G: 0, S: 0 }, sp: 0, spx: 1, toS: 0, combo: 0, sum: 0, wall: 0, held: 0, let: 99, fresh: 99, lift: -99, lie: 0, rise: '', ch: '', key: '', pose: '', guess: '', own: 0, bounce: 0, hitT: -99, rush: 0, behind: 0, inv: 0, echo: 0, echoT: 0, echoI: 0, spot: 0, dash: 0, way: 0, tap: 0, tapT: -99, pre: '', str: '', mod: null, up: 0, air: 0 }; }
   /* everybody who is in it. Here the two of them, in rumble.js up to four */
   men() { return this.f; }
   /* moves nobody has drawn for him yet, put together from pictures he has */
@@ -64,6 +66,7 @@ export class Sim {
     if (!M.airkick) { const f = seg(k, h - 2, k.hit[1] + 2); M.airkick = { f, r: still(f.length), fps: 18, hit: [2, 2 + k.hit[1] - h], chain: f.length, y: 1.15, dmg: 9, tip: k.tip, far: k.far }; }
     /* doubled over: folding up as he does at the start of a fall, and back out of it. sink: he hangs a little off the ground in those, so he is let down by as much */
     if (!M.bent) { const d = M.down.f, own = BENT[id], at = Math.max(1, d.indexOf(art.grip?.drag.f)), b = M.hit.f, k = own ? Array(8).fill(M[own[0]].f[own[1]]) : [at, at, at + 1, at + 1, at, at, at - 1, at - 1].map(q => d[q]), f = [...k, b.at(-3), b.at(-2), b.at(-1)]; M.bent = { ...M.hit, f, r: still(f.length), sink: f.map((q, n) => n < k.length ? Math.max(0, -(art.spots[q][6] + art.spots[q][4]) / art.ppm) : 0) }; }
+    if (LIFT[id] && !M.lift) { const f = LIFT[id].pics.map(([mv, n]) => M[mv].f[n]); M.lift = { f, r: still(f.length), fps: 15 }; }
     if (!M.roll) M.roll = { f: [low], r: [0], fps: 1 };
     if (!M.land) M.land = { f: [low, c.f[Math.max(0, c.hold - 1)], c.f[0]], r: still(3), fps: 20 };
   }
@@ -237,6 +240,7 @@ export class Sim {
       case 'roar': if (f.since > 28 && (u.x || u.y || u.block || f.buf.L || f.buf.H || f.buf.G)) { this.go(f, 'idle'); return this.tick(f, u); } if (this.play(f)) this.go(f, 'idle'); return;
       case 'shot': shoot(this, f); return;
       case 'jolt': f.cb = 0; if (this.play(f)) this.go(f, 'block', this.art[f.id].moves.block.hold); return;
+      case 'lift': if (f.since > UP && (f.buf.L || f.buf.H)) { const [mv, mod] = LIFT[f.id].then; f.buf.L = f.buf.H = 0; this.turn(f); this.blow(f, mv, 'H', mod); return; } if (f.since > UP && (u.x || u.y || u.block || f.buf.G || f.buf.S)) { this.go(f, 'idle'); return this.tick(f, u); } if (this.play(f)) this.go(f, 'idle'); return;
       case 'daze': this.play(f); return;
       case 'roll': f.since++; f.x -= f.d * 1.5 / ROLL * (1.5 - f.since / ROLL); if (f.since >= ROLL) { f.wall = 0; this.go(f, 'idle'); } return;
       case 'hit': f.wall = 0; if (this.play(f, f.hr || 1)) this.go(f, 'idle'); return;
@@ -311,9 +315,15 @@ export class Sim {
   looks(g, f, m, end) { const M = this.art[g.id].moves, k = (f.mv === 'low' || m.leg) && m.y < .5 ? 'leg' : g.pose === 'bent' ? '' : CHIN.has(f.mv) || end === 'stun' ? 'chin' : g.pose === 'turn' ? 'spin' : ''; return k && M[k] ? k : ''; }
   /* hi, mid, low or over: what gets past what */
   height(f, m) { return f.mod?.at || m.at || (f.mv === 'airkick' ? 'over' : f.mv === 'sweep' ? 'low' : f.mid || f.mv === 'low' || f.mv === 'lunge' || f.mv === 'kick' && m.y < 1.5 ? 'mid' : 'hi'); }
+  /* true if the blow goes under him. It has not landed, so whoever threw it is left hanging there as if they had missed */
+  lifts(f, g, m) {
+    const W = LIFT[g.id]; if (!W || m.y >= .5 || !(f.mv === 'low' || f.mv === 'sweep' || m.leg)) return false; if (g.mv === 'lift') return this.t - g.lift < UP + 6;
+    if (this.t - g.lift < W.rest || !['idle', 'walk', 'back', 'block', 'land', 'point'].includes(g.mv)) return false;
+    g.d = -f.d; this.go(g, 'lift'); g.lift = this.t; g.push = 0; this.gain(g, 5); this.stop = 5; this.emit('lift', { i: g.i, x: g.x, y: m.y }); return true;
+  }
   strike(f, g, m) {
     const gap = (g.x - f.x) * f.d, scoop = f.mod?.scoop && g.mv === 'down' && !g.air && !f.ch.includes(' scoop ') && g.p < this.art[g.id].moves.down.lie + 5; if (gap < 0 || gap > m.reach + (scoop ? .6 : .14) || g.inv || g.mv === 'down' && !g.air && !scoop) return; const H = this.big(f, m), D = f.mod || {}, S = f.sp, end = D.end || (f.sp ? '' : m.end), loft = g.air, at = f.sp ? f.sp > 1 ? 'over' : 'mid' : this.height(f, m), duck = g.mv === 'crouch' || g.mv === 'low' || g.mv === 'sweep', W = f.pow ? POWERS[f.id] : {}, V = g.pow ? POWERS[g.id] : {}, tall = this.art[g.id].tall || 1.8;
-    if (!loft && (at === 'hi' && duck || (at === 'low' || f.mv === 'low') && g.up > .12 || g.up > .42 && at !== 'over')) return; f.landed = 1; g.d = -f.d; const y = Math.min(m.y + (f.up || 0) * .5, tall * (duck ? .66 : .92)) + g.up * .7, link = f.link, meet = f.x + f.d * (Math.min(gap + .1, m.reach) - .12);
+    if (!loft && (at === 'hi' && duck || (at === 'low' || f.mv === 'low') && g.up > .12 || g.up > .42 && at !== 'over')) return; if (!f.sp && !g.up && this.lifts(f, g, m)) return; f.landed = 1; g.d = -f.d; const y = Math.min(m.y + (f.up || 0) * .5, tall * (duck ? .66 : .92)) + g.up * .7, link = f.link, meet = f.x + f.d * (Math.min(gap + .1, m.reach) - .12);
     const drive = f.drive; f.drive = 0; const open = drive || W.through && H, up = g.mv === 'jolt' || g.mv === 'block' && g.p >= 1 && g.p <= this.art[g.id].moves.block.hold, down = g.mv === 'crouch' && (g.cb || g.stun);
     const calm = !f.up && !f.sp && !g.up && CATCH[g.id]; if (calm && g.pow > 0 && at !== 'low' && (g.mv === 'jolt' || FREE.has(g.mv) && g.mv !== 'crouch' && g.mv !== 'daze') && this.grab(g, f, 1)) { g.pow = Math.max(1, g.pow - calm.cost * 60); this.stop = 12; this.emit('catch', { x: meet, y, i: g.i }); return; }
     const guard = !open && f.sp < 2 && (up && at !== 'low' || down && at !== 'over');

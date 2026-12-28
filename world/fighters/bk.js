@@ -24,7 +24,7 @@ export default {
   kneel: 20,
   /* tells him to hold on a second, runs off, and comes back in a van. The side door slides, and there is a cannon in it. He lights it with what he is smoking and puts his fingers in his ears. art/bk-fin: wait and light. The van and the cannon are engine/cannon.js */
   ending: {
-    name: 'ONE SEC', len: 760, art: 'bk-fin', pivot: .85,
+    name: 'UP IN SMOKE', len: 760, art: 'bk-fin', pivot: .85,
     cannon: {
       from: 180, to: 999, van: [[180, -12, 0], [200, -5.6, 0], [212, -2.2, .02], [220, -1.35, .045], [228, -1.3, -.02], [234, -1.3, 0]], door: [[248, 0], [262, 1]],
       gun: [[240, -1.86, .44, .36, .55], [268, -1.86, .44, .36, .5], [276, -1.8, .46, .42, .2], [292, -1.8, .3, .9, 0], [297, -1.8, 0, 1, 0]], lit: 398, fire: 470, ball: [[470, .4, 1.09], [473, 1.7, 1.12], [500, 8, 3.4], [512, 14, 6]], char: 474,
@@ -35,7 +35,7 @@ export default {
     ax: [[0, 0, 0], [96, 0, 0], [119, -2.6, 0], [120, -30, 0], [299, -30, 0], [300, -1.9, 0], [760, -1.9, 0]],
     vx: [[0, 1.2, 0], [119, 1.2, 0], [120, 1.5, 0], [230, 1.5, 0], [232, 1.95, 0], [472, 1.95, 0], [474, 2.0, .1], [500, 8.3, 2.5], [512, 14, 5], [599, 14, 5], [600, 1.4, 6], [636, 1.4, 0], [760, 1.4, 0]],
     vr: [[0, 0], [474, 0], [484, -.5], [512, -2.4], [599, -2.4], [600, 0], [760, 0]],
-    ev: [[14, 'say', 'ONE SEC'], [18, 'hey', 0], [92, 'whip', 0], [104, 'swoosh', -1], [140, 'beat'], [166, 'say', '...?'], [184, 'swoosh', -6], [206, 'skid', -3], [220, 'skid', -.4], [230, 'plate', -1], [250, 'door', -1.5], [270, 'cheer', 0], [297, 'slam', -.6], [338, 'breath'], [366, 'flint', -1.3], [398, 'fuse', -1.3], [436, 'beat'], [452, 'beat'], [464, 'beat'], [470, 'bang', .5, 1.09], [473, 'body', 1.9, 1.1], [512, 'flint', 3], [560, 'hey', 0], [612, 'swoosh', 1.4], [636, 'slam', 1.4], [640, 'cheer', 0], [668, 'roar']],
+    ev: [[18, 'hey', 0], [92, 'whip', 0], [104, 'swoosh', -1], [140, 'beat'], [166, 'say', '...?'], [184, 'swoosh', -6], [206, 'skid', -3], [220, 'skid', -.4], [230, 'plate', -1], [250, 'door', -1.5], [270, 'cheer', 0], [297, 'slam', -.6], [338, 'breath'], [366, 'flint', -1.3], [398, 'fuse', -1.3], [436, 'beat'], [452, 'beat'], [464, 'beat'], [470, 'bang', .5, 1.09], [473, 'body', 1.9, 1.1], [512, 'flint', 3], [560, 'hey', 0], [612, 'swoosh', 1.4], [636, 'slam', 1.4], [640, 'cheer', 0], [668, 'roar']],
     shots: [
       [0, .9, [.7, 1.1, 3.9, 0], [.65, 1.15, 3.6, .01], [.6, 1.05], [.58, 1.1], 36],
       [40, .8, [.55, 1.45, 2.0, .04], [.5, 1.45, 1.8, .06], [.12, 1.42], [.12, 1.44], 36],
@@ -54,5 +54,20 @@ export default {
       [600, .8, [-.2, .8, 5.0, .02], [-.3, .85, 4.6, 0], [-.3, 1.05], [-.35, 1.05], 38],
       [680, .8, [-1.2, 1.2, 3.2, -.04], [-1.3, 1.3, 2.7, -.02], [-1.6, 1.3], [-1.65, 1.35], 38],
     ],
+    /* the way it is played when the drawings are here (img/reels/bk-f.reel, made by tools/reel.py out of one clip) and so are the other man's. He rolls one, lights it, lights the cannon with it, and the drums come in as it goes off (song: his track, 12 seconds in).
+       The street picks up exactly where the last drawing leaves it: the other one in the crater, black with soot, and him on his way out through the smoke */
+    drawn: {
+      len: 1150, cannon: null, props: null, vr: null, soot: 0,
+      reel: { to: 960, cuts: [['one', 55], ['signs', 82], ['paper', 138], ['lips', 88], ['charge', 92], ['van', 100], ['fuse', 74], ['fire', 72], ['sky', 45, 'v', { rate: 1.6, spin: .9 }], ['crater', 84, 'v', { rate: 1.2, push: 0, pull: .25, spin: .16 }], ['away', 130]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
+      a: [[0, 'idle', 0, 1], [960, 'light', 20, .16]], face: { a: [[0, 1]], v: [[0, 1]] }, v: [[0, 'down', 'lie', 0]],
+      ax: [[0, -1, 0], [1150, -1, 0]], vx: [[0, 1.1, 0], [1150, 1.1, 0]],
+      ev: [[8, 'hey', 0], [55, 'whip', 0], [75, 'whip', 0], [96, 'whip', 0], [117, 'whip', 0], [141, 'draw', 0], [197, 'swoosh', 0], [249, 'whip', 0], [289, 'flint', 0], [335, 'breath'], [373, 'swoosh', 2], [418, 'swoosh', 2], [457, 'skid', -2], [491, 'door', -1], [517, 'slam', 0], [563, 'fuse', 0], [650, 'bang', 0, 1.1], [703, 'through', 1.3], [752, 'cheer', 0], [890, 'pit', 1.1], [950, 'haze', 0.2], [1050, 'cheer', 0], [1080, 'roar']],
+      shots: [
+        [0, 1, [.6, .8, 4.6, .03], [.6, .8, 4.6, .03], [.5, .9], [.5, .9], 38],
+        [960, 1, [1.5, .6, 3.5, .04], [1.0, .8, 4.2, .02], [.6, .65], [.25, .8], 40],
+        [1050, 1, [-.4, .9, 4.4, -.03], [-.5, 1.1, 3.5, 0], [-.1, .8], [-.3, .95], 40],
+      ],
+      song: { beats: [[0, 1.167], [1150, 20.334]] },
+    },
   },
 };

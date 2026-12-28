@@ -2,6 +2,7 @@
    It is the same fight as sim.js. What is different: everybody has somebody they are going for (`at`), stands nearer or further back (`z`, by itself, so that two fights don't stand in each other), and stops for a moment on their own when a blow lands instead of all together.
    Nobody is knocked out: over the rails is out, and it has to be earned. Hurt them, then put them into the rails, and they go over, but they catch hold of the rail and HANG there. Whoever is quick knocks them off it. If nobody is, they climb back in.
    Somebody with no health left is WEAK: the next good blow or throw sends them the length of the street and over, with nothing to catch hold of. No drawing in here. */
+import { heckle } from './heckle.js';
 import { roll } from './shot.js';
 import { Sim, Brain, EDGE, INTRO, NEAR, NONE } from './sim.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, sgn = v => v < 0 ? -1 : 1;
@@ -15,7 +16,9 @@ const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land']), LOOSE
 const STARTS = n => n <= 4 ? [[-1.5, 0], [1.5, 0], [-3.2, 0], [3.2, 0]].slice(0, n) : Array.from({ length: n }, (_, i) => { const k = i >> 1, d = i % 2 ? 1 : -1; return [d * (.65 + k * .93), (k + i) % 2 ? -.36 : .24]; });
 export class Rumble extends Sim {
   /* line: who comes in, in order. start: how many of them start. people: which of them have a player */
-  constructor(art, seed, line, { start = 2, people = [0] } = {}) { super(art, seed, []); this.rumble = 1; this.plus = 1; this.fin = []; this.all = line.length; this.line = [...line]; this.people = [...people]; this.grips = []; this.last = 0; STARTS(start).forEach(([x, z]) => { this.enter(x).z = z; }); if (start > 4) for (const f of this.f) f.at = this.f.reduce((a, g) => g === f || Math.sign(g.x - f.x) !== f.d ? a : !a || Math.abs(g.x - f.x) < Math.abs(a.x - f.x) ? g : a, null)?.i ?? f.at; this.bell = INTRO + EVERY; }
+  constructor(art, seed, line, { start = 2, people = [0], walk = 0 } = {}) { super(art, seed, []); this.rumble = 1; this.plus = 1; this.fin = []; this.all = line.length; this.line = [...line]; this.people = [...people]; this.grips = []; this.junk = []; this.last = 0; STARTS(start).forEach(([x, z]) => { this.enter(x).z = z; }); if (start > 4) for (const f of this.f) f.at = this.f.reduce((a, g) => g === f || Math.sign(g.x - f.x) !== f.d ? a : !a || Math.abs(g.x - f.x) < Math.abs(a.x - f.x) ? g : a, null)?.i ?? f.at; this.walk = walk; this.bell = INTRO + EVERY + walk; }
+  /* everybody walks out first (walkout.js). A press of any blow says he has seen enough, and once every player has, it starts */
+  out1(inp) { if (this.t >= this.walk) return; for (const i of this.people) { const f = this.f[i], u = inp[i]; if (f && u && (u.L || u.H || u.G)) f.past = 1; } if (this.t > 20 && this.people.length && this.people.every(i => !this.f[i] || this.f[i].past)) { this.bell -= this.walk - this.t; this.walk = this.t; } }
   men() { return this.f.filter(f => f.on); }
   /* still in it: not on the way out over the rails */
   left() { return this.f.filter(f => f.on && !f.out); }
@@ -49,7 +52,7 @@ export class Rumble extends Sim {
     }
   }
   step(inp) {
-    this.t++; if (this.t === 40) this.emit('intro'); if (this.phase === 'intro' && this.t > INTRO) { this.phase = 'fight'; this.emit('go'); } const on = this.phase === 'fight';
+    this.t++; this.out1(inp); if (this.t === 40 && !this.walk) this.emit('intro'); if (this.phase === 'intro' && this.t > (this.walk ? this.walk + 20 : INTRO)) { this.phase = 'fight'; this.emit('go'); } const on = this.phase === 'fight';
     if (on) this.buzz(); const L = this.left();
     for (const f of L) { const u = f.enter || this.phase === 'intro' ? NONE() : inp[f.i] || NONE(); if (f.hang) { f.u = u; continue; } if (!f.grip) this.aim(f, u); this.cur = f; this.toss = f.grip; this.stop = f.halt; f.u = u; this.take(f, u); if (!f.grip && this.stop !== f.halt) this.settle(f, this.foe(f)); }
     this.stop = 0; this.toss = null; this.lanes();
@@ -57,7 +60,7 @@ export class Rumble extends Sim {
     this.toss = null; for (const f of L) { if (f.grip || f.out) continue; if (f.halt > 0) { f.halt--; continue; } if (f.hang) { this.hold(f); continue; } this.cur = f; this.stop = 0; const g = this.foe(f); if (f.fling) f.push = f.fling * 17; if (f.inv && f.enter) f.inv = 9; this.tick(f, on || this.phase === 'over' ? { ...f.u, block: f.gd } : NONE()); if (f.enter && f.mv !== 'air') { f.enter = 0; f.inv = 14; } if (f.fling && !(f.mv === 'down' && f.air)) f.fling = 0;
       if (this.toss) { const P = this.toss, by = this.f[P.by], h = this.foe(by); P.g = h.i; by.grip = h.grip = P; this.grips.push(P); this.settle(by, h); this.toss = null; } else this.settle(f, this.foe(f)); }
     for (const f of L) { if (f.hang) continue; if (f.hp <= 1 && !f.weak) { f.weak = 1; f.hp = 1; this.emit('weak', { i: f.i, x: f.x }); } f.hp = Math.max(1, f.hp); if (this.line.length && this.t - f.hurt > 200 && f.hp < REST && f.mv !== 'down') { f.hp += .04; if (f.hp > 14) f.weak = 0; } }
-    for (const f of this.f) if (f.on && f.out) this.fall(f); roll(this); for (const f of L) f.hp = Math.max(1, f.hp); this.apart(); this.stop = 0;
+    for (const f of this.f) if (f.on && f.out) this.fall(f); roll(this); heckle(this, inp); for (const f of L) f.hp = Math.max(1, f.hp); this.apart(); this.stop = 0;
   }
   /* the moment a blow lands belongs to the two it is between */
   settle(f, g) { if (this.stop > 0) f.halt = g.halt = Math.max(1, this.stop); this.stop = 0; }

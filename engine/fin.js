@@ -9,6 +9,8 @@ import { of } from './cast.js';
 export const FIN = of('ending'), FIN2 = of('ending2');
 /* the one he calls in. alt: the second of his two */
 export const ending = (w, v, alt) => alt && FIN2[w] || FIN[w + '>' + v] || FIN[w];
+/* an ending as it is played this time. drawn: made of full-screen drawings (reel: { cuts, to }), if every one of them is here. song: cut to his own track, if that is. Each says only what it does differently */
+export const version = (F, drawn, song) => { if (drawn && F.drawn) F = { ...F, song: null, ...F.drawn }; return song && F.song ? { ...F, ...F.song } : { ...F, beats: null }; };
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 const mid = (ks, t) => { let i = 0; while (i < ks.length - 2 && t > ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1] || a, k = cl((t - a[0]) / (b[0] - a[0] || 1), 0, 1); return a.map((v, j) => v + (b[j] - v) * k); };
 const LOOP = { idle: 1, daze: 1, run: 1 };

@@ -10,8 +10,10 @@ export default {
   id: 'ro', name: 'RO', role: 'THE GRANDMASTER', tall: 1.714, stats: [3, 5, 3],
   /* how long his blows take, and how hard he is to knock about. 1 is the middle */
   /* what to know about them, in the moves list */
-  good: 'The quickest kick, and the hardest single hits.', bad: 'Short arms, and has to get close.',
-  weight: .95, mass: .95, might: .96,
+  good: 'Hits hard, and lifts a leg out of the way of low kicks. Kick low twice and the second one lands.', bad: 'Short arms, and has to get close.',
+  weight: .95, mass: .95, might: .85,
+  /* a kick at the legs meets the one he is standing on, and the other is up out of the way */
+  lift: { pics: [['knee', 1], ['knee', 2], ['knee', 2], ['knee', 3], ['knee', 2], ['knee', 7], ['knee', 8]], then: ['knee', { from: 2, at: 'mid', dmg: 6, name: 'MY TURN' }], rest: 55 },
   /* roll: with it on, the first light punch goes straight into the rolling punch */
   power: { name: 'I WANT TEN', secs: 7, speed: 1.35, dmg: 1.2, colour: '#7fb8ff', pose: 'roar', roll: ['rollA', L(3)] },
   special: { name: 'CHAIN REACTION', by: [['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['rollC', { dmg: 2 }], ['rollD', { dmg: 2 }], ['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['hook', { dmg: 4, rate: 1.2 }], ['kick', { dmg: 11, end: 'floor' }]] },

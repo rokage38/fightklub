@@ -7,7 +7,7 @@ export default {
   /* where anybody else would only turn a blow aside, he has hold of the arm. cost: with his power on he catches whatever is thrown at him standing up without even guarding, and each one takes this many seconds off it. hurt: how much of an ordinary throw a caught one is worth */
   catch: { cost: 1.5, hurt: .8 },
   power: { name: 'SHISHA BREAK', secs: 6, soft: .9, colour: '#8fd0ff', pose: 'roar' },
-  special: { name: 'LOST DEPOSIT', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4, rate: 1.2 }], ['hook', { dmg: 4, rate: 1.2 }], ['knee', { dmg: 3, rate: 1.2 }], ['cross', { dmg: 4, rate: 1.3 }], ['lunge', { dmg: 9, end: 'floor' }]] },
+  special: { name: 'ON THE HOUSE', by: [['jab', { dmg: 3, hold: 8 }], ['cross', { dmg: 4, rate: 1.2 }], ['hook', { dmg: 4, rate: 1.2 }], ['knee', { dmg: 3, rate: 1.2 }], ['cross', { dmg: 4, rate: 1.3 }], ['lunge', { dmg: 9, end: 'floor' }]] },
   code: 'HLHLL',
   call: 'UULRDD',
   grabs: { f: ['SHOWN THE DOOR', 'cross'], u: ['TABLE FOR ONE', 'upper'], d: ['ON THE HOUSE', 'sweep'] },
