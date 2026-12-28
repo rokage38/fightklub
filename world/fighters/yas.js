@@ -2,7 +2,7 @@
 export default {
   id: 'yas', name: 'YAS', role: 'THE MANIAC', tall: 1.632, stats: [5, 4, 2],
   /* what to know about them, in the moves list */
-  good: 'The fastest hands here.', bad: 'The lightest here, so the first over the rails.',
+  good: 'The fastest hands here, and hot coals from across the street.', bad: 'The lightest here, so the first over the rails.',
   weight: .9, mass: .82, might: .855, stride: 1.15,
   /* light blows don't stop him any more, but every one of them hurts him more */
   power: { name: 'UNHINGED', secs: 7, armour: 1, soft: 1.1, speed: 1.28, dmg: 1.5, colour: '#a97dff', pose: 'roar' },
@@ -20,6 +20,9 @@ export default {
     keys: [[14, .86, 1.36, 'hang', 'collar', 0], [18, 1.05, 1.34, 'hang', 'collar', 0], [20, 1.2, 1.24, 'hang', 'collar', -8], [22, 1.32, .85, 'curl', 'waist', -10], [25, 1.4, .42, 'curl', 'waist', -25], [27, 2.0, .36, 'flat', 'collar', -8], [28, 2.08, .256, 'flat', 'collar', 0], [90, 2.08, .256, 'flat', 'collar', 0]],
     pics: Array.from({ length: 38 }, (_, i) => 10 + i * 2)
   },
+  /* he used to do the coals in a shisha place. Back and punch: one off the tongs, into your shirt */
+  made: { coal: { pics: [['cross', 0], ['cross', 1], ['cross', 1], ['cross', 2], ['cross', 2], ['cross', 3], ['cross', 4], ['cross', 5], ['cross', 6], ['cross', 7], ['cross', 8], ['cross', 9]], move: { fps: 26, y: 1.35, dmg: 5, step: 0, far: 1.95, throws: 1, burn: 170, at: 'hi', tip: .9, hit: [8, 9], chain: 9, out: 5 } } },
+  throws: { things: ['coal'], tool: 'tongs', hand: [[-.25, 1.09], [-.36, 1.09], [-.36, 1.12], [-.31, 1.28], [-.28, 1.32], [.91, 1.25], [.6, 1.05]] },
   bent: ['down', 0],
   kneel: 19,
   /* he laughs, the lights go, and they come back on in a padded cell: Yas in a straitjacket, and the other one locked in there with him. A headbutt, then he bursts out of it and does the rest with the sleeves. art/yas-fin: jacket. The cell is engine/cell.js, 40 up */
