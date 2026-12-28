@@ -103,7 +103,8 @@ function fresh() {
 /* a blow the whole street feels. k: how big, 1 is as big as it gets. owed: he was hit in the air, and it happens when he reaches the ground */
 let owed = 0;
 /* the hardest ones: black and white for a moment, and the camera knocked over to one side */
-function struck(e) { const f = sim.f[e.i]; if (e.sp && e.sp < SPECIAL[sim.f[e.by].id].by.length) return; if (sim.rumble && !ring.near(f)) return; if (drama.hit(e.x, e.y, Z)) { roll = (e.d || 1) * .13; zoom = Math.max(zoom, 2); } }
+let inked = -999;
+function struck(e) { const f = sim.f[e.i]; if (e.sp && e.sp < SPECIAL[sim.f[e.by].id].by.length) return; /* in a Rumble only his own, and not often: there is a big blow landing somewhere all the time */ if (sim.rumble && (e.i !== mine() && e.by !== mine() || sim.t >= inked && sim.t < inked + 300)) return; if (drama.hit(e.x, e.y, Z)) { inked = sim.t; roll = (e.d || 1) * .13; zoom = Math.max(zoom, 2); } }
 function smash(x, y, z, k) {
   snd.play('boom', .75, x); snd.play('slam', .8, x, .03); snd.play('clatter', .7, x, .12); fx.burst('heavy', x, y, z, 1.6 + k * 1.4, 0); fx.floor(x, Z, 2 + k * 2); k > .55 && !ring.on ? fx.crater(x, Z, .75 + k * .45) : fx.crack(x, Z, .9 + k * 1.1); fx.bits(x, .1, Z, Math.round(6 + k * 16), 1.6 + k * 1.6, fx.greyM, 2.5 + k * 2);
   shake = .08 + k * .16; crowdUp = 1; if (k > .8) { $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; slow = .4; slowT = 24; zoom = 2.4; }
