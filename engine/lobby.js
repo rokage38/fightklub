@@ -26,7 +26,7 @@ export class Lobby {
       }
     }
     document.querySelectorAll('.corner').forEach((b, i) => b.onclick = () => { if (this.net) return; this.turn = this.sides()[i] === opt.who ? 0 : 1; on.sound('ui'); this.fill(); });
-    $('#title').onclick = $('#one').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => { if (this.net) this.net.set(false); else this.go('pick'); }; $('#fight').onclick = () => on.begin();
+    $('#title').onclick = $('#one').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => this.go('pick'); $('#fight').onclick = () => on.begin();
     for (const { id, name, line } of PLACES) { const b = el('button', 'place', `<img src="${new URL(`../img/arena-${id}.webp`, import.meta.url).href}" alt=""><b>${name}</b><span>${line}</span>`); b.dataset.id = id; b.onclick = () => this.set('place', id); $('#places').append(b); }
     $('#places').classList.toggle('many', PLACES.length > 3); document.querySelectorAll('.logo').forEach(b => { b.textContent = GAME.name; });
     this.show('title'); const see = new ResizeObserver(() => this.fit()); for (const k of ['#set', '#tiles', '#pick']) see.observe($(k));
@@ -34,24 +34,29 @@ export class Lobby {
   go(at) { if (at === this.at) return; if (at === 'map') this.on.sound('grab'); if (at === 'pick' && this.at === 'title') { this.on.wake(); this.on.sound('scratch'); this.on.sound('boom'); this.on.sound('cheer', .5); this.turn = 0; } this.show(at); }
   show(at) { this.at = at; this.soon = null; document.body.dataset.at = at; if (at === 'pick') { this.fill(); $('#start').focus({ preventScroll: true }); } if (at === 'map') { this.fill(); $('#fight').focus({ preventScroll: true }); } }
   /* happy with who he has. net: online.js, while playing somebody somewhere else */
-  done() { if (this.net) { this.on.sound('grab'); this.net.set(!this.net.ready); } else this.go('map'); }
+  done() { if (this.net) { if (this.net.busy) return; this.on.sound(this.net.ready ? 'ui' : 'grab'); this.net.set(!this.net.ready); } else this.go('map'); }
   pick(id) {
-    if (this.net) { if (this.net.ready || id === this.opt.foe) { this.on.sound('lock'); return; } this.opt.who = id; this.soon = null; this.on.sound('scratch'); this.on.save(); this.net.pick(); this.fill(); return; }
+    if (this.net) { if (this.net.ready || id === this.opt.foe) { this.on.sound('lock'); if (this.net.ready && !this.net.busy) { const b = $('#start'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } return; } this.opt.who = id; this.soon = null; this.on.sound('scratch'); this.on.save(); this.net.pick(); this.fill(); return; }
     const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe'; if (o[him] === id) o[him] = o[me] === id ? CAST.find(k => k !== id) : o[me]; o[me] = id; this.soon = null; this.on.sound('scratch'); this.turn = 1; this.on.save(); this.fill();
   }
   shut(name, b) { this.on.sound('lock'); this.soon = name; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); this.fill(); clearTimeout(this.st); this.st = setTimeout(() => { this.soon = null; this.fill(); }, 1900); }
-  set(key, v) { if (this.net && key !== 'place') return; const was = this.opt.place; this.opt[key] = v; this.on.sound('ui'); this.on.save(); if (this.opt.place !== was) { this.on.travel(); this.net?.place(); } this.fill(); }
+  set(key, v) { if (this.net && (key !== 'place' || this.net.busy)) return; const was = this.opt.place; this.opt[key] = v; this.on.sound('ui'); this.on.save(); if (this.opt.place !== was) { this.on.travel(); this.net?.place(); } this.fill(); }
   fill() {
-    const o = this.opt, tags = { cpu: ['YOU', 'AGAINST'], two: ['PLAYER 1', 'PLAYER 2'], watch: ['FIRST', 'SECOND'], net: ['YOU', 'THEM'] }[o.mode], S = this.sides();
+    const o = this.opt, tags = { cpu: ['YOU', 'AGAINST'], two: ['PLAYER 1', 'PLAYER 2'], watch: ['FIRST', 'SECOND'], net: ['YOU', 'THEM'] }[o.mode], S = this.sides(), N = this.net; $('#pick').classList.toggle('net', !!N); $('#pick').classList.toggle('set', !!N?.ready);
     document.querySelectorAll('.corner').forEach((e, i) => {
-      const id = S[i], role = id === o.who ? 0 : 1, m = MEN[id], sel = role === this.turn, no = this.soon && sel; e.classList.toggle('sel', sel); e.classList.toggle('soon', !!no);
-      e.innerHTML = no ? `<em>LOCKED</em><b${this.soon.length > 7 ? ' class="long"' : ''}>${this.soon}</b><span>COMING SOON</span>` : `<em>${tags[role]}</em><b${NAMES[id].length > 6 ? ' class="mid"' : ''}>${NAMES[id]}</b><span>${m.role}</span><div class="st">${bars(m)}</div><p>Power: ${POWERS[id].name}</p>`;
+      const id = S[i], role = id === o.who ? 0 : 1, m = MEN[id], sel = role === this.turn, no = this.soon && sel, ok = N && (role ? N.his : N.ready); e.classList.toggle('sel', sel); e.classList.toggle('rdy', !!ok); e.classList.toggle('soon', !!no);
+      e.innerHTML = no ? `<em>LOCKED</em><b${this.soon.length > 7 ? ' class="long"' : ''}>${this.soon}</b><span>COMING SOON</span>` : `<em>${tags[role]}</em><b${NAMES[id].length > 6 ? ' class="mid"' : ''}>${NAMES[id]}</b><span>${m.role}</span><div class="st">${bars(m)}</div><p>Power: ${POWERS[id].name}</p>` + (N ? ok ? '<strong class="ok">READY</strong>' : '<strong>CHOOSING</strong>' : '');
       const p = $('#man' + i); if (p.dataset.id !== id) { p.dataset.id = id; p.src = whole(id); p.style.height = high(id); p.style.setProperty('--f', i ? -1 : 1); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } p.style.opacity = no ? .15 : 1;
     });
     for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
     document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); { const b = el('button', 'opt big', 'Royal Rumble'); b.onclick = () => $('#rumb').click(); $('#mode').append(b); } if (this.net) row('#lvl', 'place', PLACES.map(p => [p.id, p.name])); else row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
-    const N = this.net; $('#start').textContent = !N ? 'NEXT: ARENA' : !N.ready ? 'READY' : N.his ? 'HERE WE GO' : 'WAITING FOR THEM'; $('#pick h2').textContent = N?.his && !N.ready ? 'THEY\'RE READY' : 'CHOOSE YOUR FIGHTER'; this.fit();
+    this.word(); this.fit();
+  }
+  /* the button and the line at the top. Online they say who is being waited for, what the button does, and how to change your mind */
+  word() {
+    const N = this.net, b = $('#start'), h = $('#pick h2'), them = NAMES[this.opt.foe], put = (t, small = '') => { b.textContent = t; if (small) b.append(el('small', '', small)); }; b.classList.toggle('wait', !!N?.ready); b.classList.toggle('now', !!N && N.his && !N.ready);
+    if (!N) { put('NEXT: ARENA'); h.textContent = 'CHOOSE YOUR FIGHTER'; } else if (N.busy || N.ready && N.his) { h.textContent = 'BOTH READY'; put(N.busy || 'HERE WE GO', `${NAMES[this.opt.who]} v ${them}`); } else if (N.ready) { h.textContent = `WAITING FOR ${them}`; put('YOU\'RE READY', 'Tap to change your fighter'); } else { h.textContent = N.his ? `${them} IS READY. ARE YOU?` : 'CHOOSE YOUR FIGHTER'; put('I\'M READY', N.his ? 'It starts when you press this' : 'It starts when you both are'); }
   }
   /* an upright phone: the two men get whatever height the buttons and tiles leave them */
   fit() { if (this.at !== 'pick') return; const s = $('#pick').style, set = $('#set').offsetHeight + 24; s.setProperty('--set', set + 'px'); s.setProperty('--floor', set + $('#tiles').offsetHeight + 14 + 'px'); $('#pick').classList.remove('flat'); $('#pick').classList.toggle('flat', $('#ring').offsetHeight < 80); }

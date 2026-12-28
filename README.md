@@ -112,7 +112,7 @@ Who can see each other: everybody. There is one room for the whole game, `LOBBY`
 - `engine/here.js`: who is on, and calling them.
 - `engine/online.js`: the screens, who picked whom, and starting every round together.
 
-The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
+The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). Low on health and into the rails puts somebody over them, but they hang on (`HANG`, `PULL`, `CLING`): whoever is quick knocks them off, or they climb back in. You go for whoever you walk towards. `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
 
 An ending with `calm` (see `scribz.js`) drifts back and forth through its last move until the next round, never twice the same way, so it doesn't look like a loop.
 
