@@ -9,7 +9,11 @@ const NOW = HOME + '__now', LIB = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googlea
 const key = (path, print) => `${HOME}${path}?print=${print}`, wait = (ms, v) => new Promise(r => setTimeout(r, ms, v));
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* this file reaches a phone even when the build around it doesn't. So whenever it is new it fetches the newest build ahead, and then has the open page start again if it is on a menu */
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.clients.claim(); const old = await current(); if (!old) return; const b = await newest(15000).catch(() => null);
+  if (b && b.id !== old.id && await adopt(b, 100000, null, true)) for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ game: 'old' });
+})()));
 
 /* the build in use. Kept in a cache as well, because the browser stops and starts this file as it likes */
 let now;
@@ -18,7 +22,7 @@ async function use(build) { const c = await caches.open(STATE); if (build) await
 
 /* the newest build on the site. null: the site answered and has none. Throws when there is no line, or not in time */
 async function newest(ms) {
-  const r = await fetch(HOME + 'build.json', { cache: 'no-store', signal: AbortSignal.timeout(ms) });
+  const r = await fetch(HOME + 'build.json?' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(ms) });
   if (r.status >= 500) throw Error(r.status); if (!r.ok) return null;
   const text = await r.text(); try { const b = JSON.parse(text); return b.id && b.files ? b : null; } catch { return null; }
 }
@@ -30,29 +34,31 @@ async function file(build, path) {
   const got = await (coming[k] ||= bring(build, path, k).finally(() => { delete coming[k]; })); return { r: new Response(got.data, got.init), right: got.right };
 }
 async function bring(build, path, k) {
-  const r = await fetch(HOME + (path === 'index.html' ? '' : path), { cache: 'no-cache' }), data = await r.arrayBuffer(), init = { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || '' } };
+  const r = await fetch(`${HOME}${path === 'index.html' ? '' : path}?${build.files[path]}`, { cache: 'no-cache' }), data = await r.arrayBuffer(), init = { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || '' } };
   if (!r.ok) return { data, init, right: false };
   /* the page carries its build's name. Everything else is known by its fingerprint */
   const right = path === 'index.html' ? new TextDecoder().decode(data).includes(`name="build" content="${build.id}"`) : [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(b => b.toString(16).padStart(2, '0')).join('').startsWith(build.files[path]);
-  if (right) try { await (await caches.open(FILES)).put(k, new Response(data, init)); } catch { /* the phone is full: play on without saving */ }
+  if (right) try { await (await caches.open(FILES)).put(k, new Response(data, init)); } catch { if (build.code.includes(path)) { await room(build).catch(() => {}); await (await caches.open(FILES)).put(k, new Response(data, init)).catch(() => {}); } /* anything else: play on without saving */ }
   return { data, init, right };
 }
+/* the phone is full, and without its code a build can never be taken on: the game would stay on an old one for ever. So the drawings and the music go, and come back as they are used */
+let clearing; function room(build) { return clearing ||= (async () => { const c = await caches.open(FILES), code = new Set(build.code.map(p => key(p, build.files[p]))), mine = await current(), now = new Set((mine?.code || []).map(p => key(p, mine.files[p]))); for (const q of await c.keys()) if (!code.has(q.url) && !now.has(q.url)) await c.delete(q); })().finally(() => { clearing = null; }); }
 const has = async (build, path) => !!await (await caches.open(FILES)).match(key(path, build.files[path]));
 const each = async (list, n, f) => { list = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (list.length) await f(list.shift()); })); };
 
-/* take a build on: its page and all its code first, and only then does it count. Too late, and what arrived is kept for next time but not used */
-async function adopt(build, ms) {
-  let late = false; const all = (async () => { let ok = true; await each(build.code, 8, async p => { if (ok && !(await file(build, p)).right) ok = false; }); for (const p of build.code) ok &&= await has(build, p); return ok; })().catch(() => false);
+/* take a build on: its page and all its code first, and only then does it count. ahead: only fetch it. Too late, and what arrived is kept for next time but not used */
+async function adopt(build, ms, far, ahead) {
+  let late = false, n = 0; const all = (async () => { let ok = true; await each(build.code, 8, async p => { if (ok && !(await file(build, p)).right) ok = false; far?.(Math.floor(++n / build.code.length * 100)); }); for (const p of build.code) ok &&= await has(build, p); return ok; })().catch(() => false);
   const ok = await Promise.race([all, wait(ms, false).then(v => { late = true; return v; })]); if (!ok || late) return false;
-  await use(build); const keep = new Set(Object.entries(build.files).map(([p, h]) => key(p, h))), c = await caches.open(FILES);
+  if (ahead) return true; await use(build); const keep = new Set(Object.entries(build.files).map(([p, h]) => key(p, h))), c = await caches.open(FILES);
   for (const q of await c.keys()) if (!keep.has(q.url)) await c.delete(q); return true;
 }
 
 async function page(req) {
   const old = await current(); let b;
-  try { b = await newest(old ? 5000 : 15000); } catch { b = undefined; }
+  try { b = await newest(old ? 8000 : 15000); } catch { b = undefined; }
   if (b === null) { await use(null); return fetch(req); }
-  if (b && b.id !== old?.id && !await adopt(b, old ? 12000 : 25000) && !old) return fetch(req);
+  if (b && b.id !== old?.id && !await adopt(b, 25000) && !old) return fetch(req);
   const mine = await current(); if (!mine) return fetch(req);
   const hit = await (await caches.open(FILES)).match(key('index.html', mine.files['index.html'])); return hit || fetch(req);
 }
@@ -82,6 +88,8 @@ self.addEventListener('fetch', e => {
 /* The first visit loads before this file is running, so the page says what it used and that is saved now, with the small things every match needs */
 self.addEventListener('message', e => {
   const m = e.data?.game; if (!m) return;
+  /* the update button: the new build, with all the time it needs */
+  if (m.take) { e.waitUntil((async () => { let ok = false, was = 0; try { const b = await newest(15000), old = await current(); ok = !!b && (b.id === old?.id || await adopt(b, 110000, q => { if (q >= was + 5) { was = q; e.source?.postMessage({ game: { share: q } }); } })); } catch { /* no line */ } e.source?.postMessage({ game: ok ? 'taken' : 'not taken' }); })()); return; }
   e.waitUntil((async () => {
     let b = await current(); if (!b) { const n = await newest(15000).catch(() => null); if (n?.id !== m.build || !await adopt(n, 60000)) return; b = n; } if (b.id !== m.build) return;
     const want = new Set(b.early); for (const url of m.used) { if (LIB.test(url)) await lib(url).catch(() => {}); else if (url.startsWith(HOME)) want.add(decodeURIComponent(url.slice(HOME.length).split(/[?#]/)[0])); }
