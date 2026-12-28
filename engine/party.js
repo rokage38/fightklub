@@ -33,7 +33,7 @@ export class Party {
   drop(m) { this.men = this.men.filter(q => q !== m); m.link?.close(); this.room(); }
   free(who, m) { return CAST.includes(who) && !this.men.some(q => q !== m && q.who === who); }
   said(m, q) {
-    if (q.m === 'hello') { if (q.v !== BUILD) { m.link.send({ m: 'old' }); return; } if (!m.who) { const w = this.faces[m.k]; m.who = w && this.free(w, m) ? w : this.free(q.who, m) ? q.who : CAST.find(w => this.free(w, m)); } this.room(); if (this.line && this.line.keys.includes(m.k)) m.link.send(this.lineFor(m)); else if (q.n) m.link.send({ m: 'back' }); }
+    if (q.m === 'stale') { this.word = 'THERE IS A NEW VERSION. CLOSE THIS AND TAP UPDATE, SO THE OTHERS CAN GET IN'; this.show(); return; } if (q.m === 'hello') { if (q.v !== BUILD) { m.link.send({ m: 'old' }); return; } if (!m.who) { const w = this.faces[m.k]; m.who = w && this.free(w, m) ? w : this.free(q.who, m) ? q.who : CAST.find(w => this.free(w, m)); } this.room(); if (this.line && this.line.keys.includes(m.k)) m.link.send(this.lineFor(m)); else if (q.n) m.link.send({ m: 'back' }); }
     else if (q.m === 'face') { if (this.free(q.who, m)) m.who = q.who; this.room(); } else if (q.m === 'load') { m.load = q.p; if (q.p >= 100 && q.n === this.line?.n) this.seat(m); this.show(); } else if (q.m === 'bye') this.drop(m);
   }
   get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, Math.max(0, MOST - this.men.filter(q => q.who).length)); }
@@ -56,7 +56,7 @@ export class Party {
   told(m) {
     if (m.m === 'room') { this.men = m.men; this.you = m.you; this.fills = m.fill; this.word = ''; this.boss = m.men.find(q => !q.k)?.who || this.boss; this.busy = m.busy; this.points = m.points || {}; this.champ = m.champ; this.show(); this.ahead([...m.men.map(q => q.who), ...m.fill]); }
     else if (m.m === 'line') { this.line1 = m; if (m.n !== this.game) { this.game = m.n; this.done = this.moved = 0; this.net = null; this.play(m); } else if (this.moved) { this.moved = 0; if (this.net) { if (m.from !== undefined) this.net.cut(m.from); this.link.send({ m: 'load', p: 100, n: m.n }); } } } else if (m.m === 'end') { this.score = m.score; this.points = m.points || {}; this.champ = m.champ; this.ring.scores(); } else if (m.m === 'back') { this.net = null; this.game = this.done = this.moved = 0; this.ring.away(); } else if (m.m === 'bye') this.left();
-    else if (m.m === 'old') { if (sessionStorage.fkr === BUILD) this.quit('You have a different version. Close the game and open it again.'); else { sessionStorage.fkr = BUILD; location.reload(); } }
+    else if (m.m === 'old') { if (sessionStorage.fkr === BUILD) { this.link?.send({ m: 'stale' }); setTimeout(() => this.quit(`${this.name} HAS THE OLD VERSION AND NEEDS TO TAP UPDATE FIRST`), 300); }; else { sessionStorage.fkr = BUILD; location.reload(); } }
   }
   /* ---- when the host drops out ---- */
   /* everybody who was in it apart from the host, the one who has been in longest first */
