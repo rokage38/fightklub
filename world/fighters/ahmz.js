@@ -65,5 +65,19 @@ export default {
         [508, .8, [.6, .75, 3.6, -.05], [.3, .95, 3.0, 0], [.35, 1.05], [.15, 1.2], 36],
       ],
     },
+    /* the way it is played when the drawings are here (img/reels/ahmz-f.reel): one punch, and they fly through the week on their own, a day on every beat it is sung on, into the sand on the last one */
+    drawn: {
+      len: 803, week: null, glow: null, vr: null,
+      reel: { to: 633, cuts: [['arm', 116], ['sea', 81], ['mon', 28, 0, { rate: 1.5 }], ['tue', 27, 0, { rate: 1.5 }], ['wed', 27, 0, { rate: 1.5 }], ['thu', 28, 0, { rate: 1.5 }], ['fri', 27, 0, { rate: 1.5 }], ['sat', 109], ['sit', 190, 0, { rate: .95 }]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
+      a: [[0, 'arms', 36, 0], [660, 'roar', 11, .7]], v: [[0, 'down', 'lie', 0]],
+      ax: [[0, 0, 0], [803, 0, 0]], vx: [[0, 1.9, 0], [803, 1.9, 0]],
+      ev: [[10, 'breath'], [52, 'chain'], [70, 'iron', 0], [104, 'swoosh', .8], [115, 'blast', 1, 1.4], [116, 'slam', 1], [122, 'gust', 1.8, 1.4], [170, 'sung', 0], [197, 'sung', 1], [225, 'sung', 2], [252, 'sung', 3], [279, 'sung', 4], [307, 'sung', 5], [334, 'sung', 6], [342, 'crash', 1.9, 0], [343, 'slam', 1.9], [400, 'cheer', 0], [462, 'chain'], [560, 'hey', 0], [600, 'pit', 1.9], [668, 'cheer', 0], [690, 'roar']],
+      shots: [
+        [0, 1, [.8, 1.2, 3.8, 0], [.8, 1.2, 3.5, 0], [.75, 1.1], [.75, 1.1], 36],
+        [633, .9, [2.3, .5, 3.4, .05], [1.5, .75, 4.0, .02], [1.5, .45], [.9, .8], 40],
+        [700, .9, [.6, .85, 3.8, -.04], [.3, 1.0, 3.0, 0], [.4, 1.0], [.15, 1.2], 36],
+      ],
+      song: { beats: [[0, 1.26], [803, 14.643]] },
+    },
   },
 };

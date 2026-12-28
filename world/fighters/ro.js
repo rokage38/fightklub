@@ -87,5 +87,21 @@ name: 'DEMOLITION', len: 700, art: 'ro-fin', quake: [548, 562, .09],
       [545, .9, [2.2, .8, 4.6, .03], [1.9, 1.0, 4.4, 0], [2.2, .85], [1.8, .95], 40],
       [650, .85, [.9, 1.2, 3.6, -.02], [.7, 1.3, 2.9, 0], [.55, 1.15], [.45, 1.25], 36],
     ],
+    /* the way it is played when the drawings are here (img/reels/ro-f.reel): the rain stops in the air, his fists go off on the drums, one of them stops an inch away, and the inch blows the yard dry. The street picks up where they went through the wall */
+    drawn: {
+      len: 1180, front: 3.4, lift: null, dark: null, lit: null, fade: null, vr: null,
+      reel: { to: 1028, cuts: [['rain', 157, 0, { rate: .92 }], ['palm', 151, 0, { rate: .87 }], ['chain', 152, 0, { rate: 1.08 }], ['lift', 76, 0, { rate: 1.05 }], ['inch', 113, 0, { rate: .92, push: .1 }], ['land', 152, 0, { rate: .96 }], ['crater', 76, 'v', { rate: 1.2, push: 0, pull: .25, spin: .12 }], ['bow', 151, 0, { rate: .9 }]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
+      a: [[0, 'bow', 0, 0], [1040, 'bow', 0, .55]], v: [[0, 'down', 'lie', 0]],
+      ax: [[0, 0, 0], [1180, 0, 0]], vx: [[0, 2.5, 0], [1180, 2.5, 0]],
+      ev: [[8, 'hey', 0], [79, 'touch', 0], [84, 'beat'], [160, 'swoosh', 1], [198, 'whip', 0], [216, 'gust', .6, 1.2], [262, 'step', 0, 1], [303, 'breath'],
+        ...Array.from({ length: 16 }, (_, i) => [308 + i * 9.5, i % 4 ? 'jab' : 'hard', 1, 1.35]), [462, 'body', 1.2, 1.2], [481, 'jab', 1.2, 1.3], [495, 'hard', 1.2, 1.3], [514, 'jab', 1.2, 1.3],
+        [536, 'hush', .12], [538, 'quiet', 0], [560, 'beat'], [598, 'beat'], [630, 'beat'], [648, 'hush', 1], [649, 'bang', 1, 1.3], [737, 'crack', 1.2], [738, 'crash', 2.4, 0], [801, 'slam', 2.4], [880, 'breath'], [950, 'cheer', 0], [990, 'pit', 2.5], [1050, 'hey', 0], [1090, 'roar']],
+      shots: [
+        [0, 1, [.75, 1.2, 3.7, 0], [.75, 1.2, 3.7, 0], [.6, 1.1], [.6, 1.1], 36],
+        [1028, .9, [2.9, .5, 3.6, .04], [2.0, .8, 4.3, .02], [1.9, .5], [1.2, .85], 40],
+        [1096, .9, [.6, 1.0, 4.2, -.03], [.4, 1.15, 3.4, 0], [.7, .95], [.4, 1.05], 38],
+      ],
+      song: { beats: [[0, 0], [1180, 19.667]] },
+    },
   },
 };

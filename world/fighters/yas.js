@@ -47,5 +47,19 @@ export default {
     /* cut to his track (ANTHEMS in world/world.js): the lights come on with the beat, he butts them on the first word, bursts out of the jacket on the second, and the rest lands with the line after. beats: which moment of this comes at which second of the file */
     song: { beats: [[0, 0.151], [78, 1.469], [109, 2.127], [150, 3.444], [206, 4.762], [218, 5.42], [228, 5.75], [332, 6.737], [371, 8.055], [389, 8.384], [398, 8.713], [416, 9.372], [474, 10.689], [540, 12.006], [620, 13.323]],
       ev: [[14, 'hey', 0], [40, 'cheer', 0], [72, 'lamp', 0], [77, 'out', 0], [92, 'iron', 1], [101, 'lamp', 1], [109, 'lamp', 1], [112, 'chain', 0], [118, 'say', "YOU'RE LOCKED IN WITH HIM"], [150, 'hey', 0], [207, 'lamp', 1], [212, 'swoosh', 0], [218, 'kick', .8, 41.45], [219, 'say', 'STOP'], [250, 'beat'], [264, 'chain', 0], [280, 'beat'], [302, 'chain', 0], [308, 'beat'], [322, 'chain', 0], [332, 'blast', .1, 41.2], [333, 'say', 'DROP'], [336, 'crack', 1.2], [350, 'hey', 0], [370, 'hard', 1.4, 41.4], [389, 'hard', 1.4, 41.4], [398, 'hard', 1.4, 41.4], [408, 'breath'], [416, 'kick', 1.45, 41.4], [443, 'back', 3], [460, 'lamp', 1], [465, 'lamp', 1], [474, 'cheer', 0], [500, 'hey', 0], [540, 'roar']] },
+    /* the way it is played when the drawings are here (img/reels/yas-f.reel): out of the jacket as the beat drops, a head on STOP, on their back on DROP, the door on SHUT 'EM DOWN. They are still in there when the street comes back, so he stands in it alone */
+    drawn: {
+      len: 851, cell: null, vr: null,
+      reel: { to: 681, cuts: [['cell', 49, 0, { rate: .95 }], ['face', 59, 0, { rate: .65, push: .12 }], ['rip', 99, 0, { rate: .95 }], ['run', 56, 0, { rate: 1.7 }], ['butt', 99], ['mad', 42, 0, { rate: 1.9 }], ['straps', 65, 0, { rate: 2.2 }], ['door', 93, 0, { rate: 1.5 }], ['out', 119, 0, { rate: .9 }]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
+      a: [[0, 'idle', 0, 1], [700, 'roar', 0, 1]], v: [[0, 'down', 'lie', 0]],
+      ax: [[0, 0, 0], [851, 0, 0]], vx: [[0, 60, 0], [851, 60, 0]],
+      ev: [[2, 'lamp', 0], [30, 'beat'], [49, 'lamp', 1], [70, 'hey', 0], [108, 'chain', 0], [126, 'blast', 0, 1.3], [130, 'chain', 0], [160, 'hey', 0], [212, 'crash', 0, 0], [240, 'swoosh', 0], [290, 'swoosh', 1], [325, 'kick', 1, 1.4], [326, 'say', 'STOP'], [364, 'hey', 0], [404, 'swoosh', 0], [405, 'say', 'DROP'], [412, 'chain', 0], [422, 'chain', 0], [432, 'chain', 0], [444, 'pull', 0], [483, 'say', "SHUT 'EM DOWN"], [521, 'iron', 1], [523, 'slam', 1], [562, 'say', 'OPEN UP SHOP'], [566, 'door', 0], [600, 'beat'], [640, 'beat'], [684, 'cheer', 0], [702, 'hey', 0], [742, 'roar']],
+      shots: [
+        [0, 1, [.7, 1.05, 3.7, 0], [.55, 1.15, 3.1, .02], [.55, 1.05], [.4, 1.15], 36],
+        [681, .9, [.5, .7, 4.4, .04], [.2, .9, 3.7, .02], [.1, 1.0], [0, 1.0], 38],
+        [748, .9, [.5, 1.15, 2.7, -.05], [.35, 1.25, 2.0, -.02], [.1, 1.2], [.05, 1.28], 36],
+      ],
+      song: { beats: [[0, 0], [851, 14.183]] },
+    },
   },
 };
