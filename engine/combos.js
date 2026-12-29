@@ -10,7 +10,7 @@ const BASE = {
   'L dL': ['low'], 'dL L': ['cross'], 'dL dL': ['low', { x: .7 }], 'dL H': ['kick'], 'dL dH': ['sweep'], 'fL H': ['kick'], 'fL dH': ['sweep'],
 };
 /* everybody's own strings, on top of those: combos in world/fighters */
-const OWN = of('combos');
+const OWN = of('combos'), BORN = { ...OWN };
 /* a move nobody has drawn for him yet: the nearest he has */
 const LIKE = { sweep: 'kick', low: 'cross', lunge: 'kick', hook: 'cross', over: 'kick', spin: 'kick', elbow: 'cross', knee: 'kick', palm: 'cross', shove: 'kick', rise: 'kick', scoop: 'cross', push: 'kick', whip: 'kick', long: 'cross', teep: 'kick', round: 'kick', mid: 'kick', high: 'kick', axe: 'kick', charge: 'kick', upper: 'kick', hammer: 'kick', spear: 'cross', slash: 'cross', flash: 'kick', slam: 'kick', burst: 'kick', heel: 'kick', heli: 'kick', heli2: 'kick', flick: 'jab', snap: 'cross', rip: 'jab' };
 const all = Object.fromEntries(Object.keys(OWN).map(id => [id, { ...BASE, ...OWN[id] }])), plain = s => s.replace(/f/g, '');
@@ -22,8 +22,14 @@ export function route(id, str, pre, b, M) {
   const str1 = ks.find(k => T[k][1]?.name) || pre === 'f' && ks.find(k => ways(id, k).some(w => T[k + ' ' + w][1]?.name)) || ks[0]; let [mv, mod] = T[str1]; if (!M[mv]) mv = LIKE[mv]; return { mv, mod, str: str1 };
 }
 /* what could come next, for the computer */
-const next = {}; export const ways = (id, str) => next[id + str] ||= Object.keys(all[id] || BASE).filter(k => k.startsWith(str + ' ') && k.lastIndexOf(' ') === str.length).map(k => k.slice(str.length + 1));
+let next = {}; export const ways = (id, str) => next[id + str] ||= Object.keys(all[id] || BASE).filter(k => k.startsWith(str + ' ') && k.lastIndexOf(' ') === str.length).map(k => k.slice(str.length + 1));
+/* the ones he has learnt on top of his own, all of them at once, or null for none (rating.js). steps: the blows on the way there, where he has nothing yet */
+export function learnt(id, extra, steps = {}) {
+  OWN[id] = { ...BORN[id] }; if (extra) for (const k of Object.keys(extra)) { const p = k.split(' '); for (let n = 2; n < p.length; n++) { const q = p.slice(0, n).join(' '); if (!OWN[id][q] && !BASE[q] && steps[q]) OWN[id][q] = steps[q]; } OWN[id][k] = extra[k]; }
+  all[id] = { ...BASE, ...OWN[id] }; next = {};
+}
 /* the named ones, for the list on the pause screen */
-export const named = id => Object.entries(OWN[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' ')]);
+/* born: only the ones he always had */
+export const named = (id, born) => Object.entries((born ? BORN : OWN)[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' ')]);
 /* is this string on its way to a name */
 export const leads = (id, str) => Object.entries(OWN[id] || {}).some(([k, v]) => v[1]?.name && k.startsWith(str + ' '));
