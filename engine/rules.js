@@ -9,13 +9,14 @@ export const RULES = [
   { k: 'place', name: 'STREET', base: 'here', of: [...PLACES.map(p => [p.id, p.name]), ['any', 'SURPRISE US']] },
   { k: 'cpu', name: 'COMPUTER FIGHTERS', base: 8, of: [[8, 'FILL TO 8'], [4, 'FILL TO 4'], [0, 'ONLY US']] },
   { k: 'lvl', name: 'HOW GOOD THEY ARE', base: 'normal', of: [['easy', 'EASY'], ['normal', 'NORMAL'], ['hard', 'HARD']] },
+  { k: 'boost', name: 'RATINGS MAKE YOU STRONGER', base: 1, of: [[1, 'YES'], [0, 'NO']] },
   { k: 'junk', name: 'THROW THINGS IN WHEN YOU\'RE OUT', base: 1, of: [[1, 'YES'], [0, 'NO']] },
 ];
 /* only what is on the list ever gets through, whatever a phone has kept or somebody sends */
 export const tidy = (r = {}) => Object.fromEntries(RULES.map(q => [q.k, q.of.some(([v]) => v === r?.[q.k]) ? r[q.k] : q.base]));
 /* in one line, for everybody waiting: only what is different */
 export function line(r) {
-  const word = k => RULES.find(q => q.k === k).of.find(([v]) => v === r[k])?.[1], out = []; if (r.mode === 'king') out.push('KING OF THE STREET', `FIRST TO ${r.wins}`, 'WINNER STAYS ON'); else { if (r.lives > 1) out.push(`${r.lives} LIVES`); if (r.teams) out.push(word('teams')); if (r.mins) out.push(`${r.mins} MINUTES`); } if (r.place === 'any') out.push('ANY STREET'); if (r.cpu !== (r.mode === 'king' ? 0 : 8)) out.push(r.cpu ? `FILLED TO ${r.cpu}` : 'NO COMPUTER FIGHTERS'); if (!r.junk) out.push('NOTHING THROWN IN'); return out.join(' \u00b7 ');
+  const word = k => RULES.find(q => q.k === k).of.find(([v]) => v === r[k])?.[1], out = []; if (r.mode === 'king') out.push('KING OF THE STREET', `FIRST TO ${r.wins}`, 'WINNER STAYS ON'); else { if (r.lives > 1) out.push(`${r.lives} LIVES`); if (r.teams) out.push(word('teams')); if (r.mins) out.push(`${r.mins} MINUTES`); } if (r.place === 'any') out.push('ANY STREET'); if (r.cpu !== (r.mode === 'king' ? 0 : 8)) out.push(r.cpu ? `FILLED TO ${r.cpu}` : 'NO COMPUTER FIGHTERS'); if (!r.junk) out.push('NOTHING THROWN IN'); if (!r.boost) out.push('RATINGS DON\'T COUNT'); return out.join(' \u00b7 ');
 }
 /* how many the computer plays, when so many people are in: enough to fill it, and never nobody to fight */
 export const fillTo = (r, people) => Math.max(0, r.cpu - people, 2 - people);
