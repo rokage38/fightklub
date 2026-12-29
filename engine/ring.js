@@ -44,9 +44,9 @@ export class Ring {
   async go() {
     if (this.party.on) { if (this.party.host) this.party.start(); return; } const { opt } = this.G, who = opt.who, r = tidy(opt.rules), line = [who, ...CAST.filter(id => id !== who).sort(() => Math.random() - .5).slice(0, fillTo(r, 1))]; if (r.place === 'any') this.moved(PLACES[Math.random() * PLACES.length | 0].id); const ok = await this.set(line, line.length, { seed: Math.random() * 1e9 | 0, people: [0], me: 0, start: line.length, rules: r, sides: r.mode === 'king' ? null : sides(r.teams, [-1], line.length) }); if (ok) this.begin();
   }
-  /* the end of a story: who has got this far, and whoever is still after them */
-  async tale(who, size, step) {
-    this.G.opt.who = who; this.hush = 1; const line = [who, ...CAST.filter(id => id !== who).sort(() => Math.random() - .5).slice(0, size - 1)], ok = await this.set(line, 2, { seed: Math.random() * 1e9 | 0, people: [0], me: 0, start: 2 }, step).finally(() => { this.hush = 0; }); if (!ok) return false; const { sim, run, get } = ok; this.begin();
+  /* a chapter of the story: you, and so many of the others. first: who is after you from the start */
+  async tale(who, size, step, first) {
+    this.G.opt.who = who; this.hush = 1; const line = [who, ...CAST.filter(id => id !== who).sort((a, b) => (b === first) - (a === first) || Math.random() - .5).slice(0, size - 1)], ok = await this.set(line, 2, { seed: Math.random() * 1e9 | 0, people: [0], me: 0, start: 2 }, step).finally(() => { this.hush = 0; }); if (!ok) return false; const { sim, run, get } = ok; this.begin();
     (async () => { for (const id of line.slice(2)) { if (this.run !== run) return; await get(id).catch(() => { const i = sim.line.indexOf(id); if (i >= 0) sim.line.splice(i, 1); }); } })(); return true;
   }
   /* with friends everybody has to have all of them before it starts */
