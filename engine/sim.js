@@ -289,9 +289,9 @@ export class Sim {
       default: {      // every blow
         const i = f.p | 0, big = this.big(f, m), on = this.phase === 'fight'; if (!f.said && i >= m.hit[0] - 3) { f.said = 1; this.emit('swing', { i: f.i, h: big }); }
         if (f.sp) { this.run(f, g, m, i); return; }
-        if (i < m.hit[0] && this.ahead(f) > m.reach + .1 && i > 0) f.x += f.d * ((m.step || 0) + (f.far && !m.lift ? 1.3 : 0)) * m.lead / 60;       // a short step in, so he does not punch the air
+        const steps = i < m.hit[0] && this.ahead(f) > m.reach + .1 && i > 0; if (steps) f.x += f.d * ((m.step || 0) + (f.far && !m.lift ? 1.3 : 0)) * m.lead / 60;       // a short step in, so he does not punch the air
         /* a string that is landing keeps up with him: each blow knocks him back, and the next one steps in after him */
-        if ((i < m.hit[0] || m.kind === 'roll' && !f.landed) && (f.hitting > 0 || f.mod?.rush)) { const need = this.ahead(f) - reachOf(m, m.hit[0]) + .1; /* rush: from standing, so only from a step away */ if (need > 0 && (f.hitting > 0 || need < .7)) f.x += f.d * Math.min(.12, need * .4); }
+        if ((i < m.hit[0] || m.kind === 'roll' && !f.landed) && (f.hitting > 0 || f.mod?.rush)) { const need = this.ahead(f) - reachOf(m, m.hit[0]) + .1; /* rush: from standing, so only from a step away */ if (need > 0 && (f.hitting > 0 || need < .7)) f.x += f.d * Math.min(steps && f.mv === 'lunge' ? .06 : .12, need * .4); }      // never the whole of both steps in one tick: that is a jump
         if (i >= m.hit[0]) f.post++; if (f.landed) f.touch++;
         if (!f.landed && i >= m.hit[0] && i <= m.hit[1]) { const mv = f.mv; this.strike(f, g, m); if (f.mv !== mv) return; if (f.landed && m.tips) f.p = backAt(m, this.ahead(f)); }
         /* once it has landed the next one may start at once; if it has missed, a little later */
