@@ -8,7 +8,7 @@ import io, sys
 from concurrent.futures import ProcessPoolExecutor
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from stand import IDS, REELS, read, webp, write
+from stand import IDS, REELS, read, shadow, webp, write
 def frame(p, s, k): L, F = read(REELS / f'{p}.reel'); return Image.open(io.BytesIO(F[L['shots'][s][0] + k])).convert('RGB')
 def smooth(P, n=8):
     """a soft line through the points"""
@@ -128,7 +128,12 @@ def charge(a, k):
     d = dark(a, 30); L = [q for q in blobs(d, 12) if 300 < q[2][0] < 470 and 300 < q[2][1] < 460 and q[1][3] > q[1][2] * .8 and q[1][2] < 110]
     if not L: return none(a)
     m = max(L, key=lambda q: q[1][4])[0]; return none(paint(a, m, 7))[0], spot(m)
-KEEP = dict(scribz=('g', dodge, dance), ro=('g', chain, inch), yas=('f', butt, straps), bk=('f', paper, charge))
+def sit(a, k):
+    """lying in the sand a long way off: painted over with a hollow in the sand, and somebody to lie in it"""
+    m = shadow(a, lambda x, y, t: 640 < x < 1010 and 345 < y < 425 and t[0] > 620 and t[2] < 150 and t[3] < 70, 118, 40); X = np.where(m.any(0))[0]; Y = np.where(m.any(1))[0]; x0, x1, y0, y1 = int(X[0]), int(X[-1]), int(Y[0]), int(Y[-1]); z = cv2.dilate(m, np.ones((9, 9), 'uint8')); c = cv2.inpaint(a, z, 5, cv2.INPAINT_TELEA).astype(float)
+    d = np.zeros(m.shape, 'float32'); cv2.ellipse(d, ((x0 + x1) // 2, y1 - (y1 - y0) // 4), ((x1 - x0) * 45 // 100, (y1 - y0) // 4), 0, 0, 360, 1, -1); d = cv2.GaussianBlur(d, (0, 0), 2.2)[..., None] * .45; c = c * (1 - d) + np.array([120, 74, 46.]) * d; w = cv2.GaussianBlur(np.maximum(z, (d[..., 0] > .02).astype('uint8')).astype('float32'), (0, 0), 1)[..., None]
+    return (a * (1 - w) + c * w).astype('uint8'), [(x0 + x1) // 2, (y0 + y1) // 2, 0, x0, y0, x1, y1]
+KEEP = dict(ahmz=('g', sit), scribz=('g', dodge, dance), ro=('g', chain, inch), yas=('f', butt, straps), bk=('f', paper, charge))
 def film(i):
     part, *D = KEEP[i]; L, F = read(REELS / f'{i}-{part}.reel'); out, shots, at = [], {}, {}
     for do in D:

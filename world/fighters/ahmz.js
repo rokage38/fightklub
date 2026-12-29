@@ -67,8 +67,8 @@ export default {
     },
     /* the way it is played when the drawings are here (img/reels/ahmz-f.reel): one punch, and they fly through the week on their own, a day on every beat it is sung on, into the sand on the last one */
     drawn: {
-      len: 803, week: null, glow: null, vr: null,
-      part: 'g', stand: { sit: { pose: 'lie', size: 60, wash: 'rgba(255,130,60,.2)' } },
+      len: 803, place: 'ahmz', mid: 1.15, lay: [.637, .392, .6], week: null, glow: null, vr: null,
+      part: 'gk', holes: { sit: '' }, stand: { sit: { pose: 'lie', size: 1.02, y: .06, wash: 'rgba(255,130,60,.2)' } },
       /* three looks at each other, the picture shuts, one punch, and it breaks. A day on every beat, each one harder, and it is really them flying through it. Which is whose: g his film, a his special, v, va and vn the other one's */
       reel: { to: 633, cuts: [
         ['arm', 40, 'g', { to: .42, time: [[0, 0], [1, 1]], look: [[0, 1, .5, .5], [1, 1.35, .64, .42]], bars: [[0, 0], [1, .05]] }],
@@ -88,11 +88,11 @@ export default {
       ].map(([shot, ticks, who, o]) => ({ part: { g: 'g', a: 'a', v: 'v', va: 'a', vn: 'n' }[who], by: who[0] === 'v' ? 'v' : 0, shot, for: ticks, push: .03, ...o })) },
       a: [[0, 'arms', 36, 0], [660, 'roar', 11, .7]], v: [[0, 'down', 'lie', 0]],
       ax: [[0, 0, 0], [803, 0, 0]], vx: [[0, 1.9, 0], [803, 1.9, 0]],
-      ev: [[10, 'breath'], [52, 'chain'], [70, 'iron', 0], [92, 'deep', 'suck', 1.1], [96, 'quiet', 0], [115, 'doom', 1, 1.2], [116, 'blast', 1, 1.6], [122, 'gust', 1.8, 1.4], [170, 'sung', 0], [197, 'sung', 1], [225, 'sung', 2], [252, 'sung', 3], [279, 'sung', 4], [307, 'sung', 5], [334, 'sung', 6], [344, 'doom', 1.9, .8], [345, 'crash', 1.9, 0], [400, 'cheer', 0], [462, 'chain'], [560, 'hey', 0], [600, 'pit', 1.9], [668, 'cheer', 0], [690, 'roar']],
+      ev: [[10, 'breath'], [52, 'chain'], [70, 'iron', 0], [92, 'deep', 'suck', 1.1], [96, 'quiet', 0], [115, 'doom', 1, 1.2], [116, 'blast', 1, 1.6], [122, 'gust', 1.8, 1.4], [170, 'sung', 0], [197, 'sung', 1], [225, 'sung', 2], [252, 'sung', 3], [279, 'sung', 4], [307, 'sung', 5], [334, 'sung', 6], [344, 'doom', 1.9, .8], [345, 'crash', 1.9, 0], [400, 'cheer', 0], [462, 'chain'], [560, 'hey', 0], [668, 'cheer', 0], [690, 'roar']],
       shots: [
         [0, 1, [.8, 1.2, 3.8, 0], [.8, 1.2, 3.5, 0], [.75, 1.1], [.75, 1.1], 36],
-        [633, .9, [2.3, .5, 3.4, .05], [1.5, .75, 4.0, .02], [1.5, .45], [.9, .8], 40],
-        [700, .9, [.6, .85, 3.8, -.04], [.3, 1.0, 3.0, 0], [.4, 1.0], [.15, 1.2], 36],
+        [633, .9, [1.15, 1.06, 4.4, 0], [1.1, 1.08, 4.1, 0], [1.15, 1.1], [1.1, 1.1], 37],
+        [700, .9, [.9, .95, 3.9, -.02], [.6, 1.0, 3.2, 0], [.7, 1.05], [.4, 1.2], 36],
       ],
       song: { beats: [[0, 1.26], [803, 14.643]] },
     },

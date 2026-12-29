@@ -52,7 +52,7 @@ export default {
       ev: [[14, 'hey', 0], [40, 'cheer', 0], [72, 'lamp', 0], [77, 'out', 0], [92, 'iron', 1], [101, 'lamp', 1], [109, 'lamp', 1], [112, 'chain', 0], [118, 'say', "YOU'RE LOCKED IN WITH HIM"], [150, 'hey', 0], [207, 'lamp', 1], [212, 'swoosh', 0], [218, 'kick', .8, 41.45], [219, 'say', 'STOP'], [250, 'beat'], [264, 'chain', 0], [280, 'beat'], [302, 'chain', 0], [308, 'beat'], [322, 'chain', 0], [332, 'blast', .1, 41.2], [333, 'say', 'DROP'], [336, 'crack', 1.2], [350, 'hey', 0], [370, 'hard', 1.4, 41.4], [389, 'hard', 1.4, 41.4], [398, 'hard', 1.4, 41.4], [408, 'breath'], [416, 'kick', 1.45, 41.4], [443, 'back', 3], [460, 'lamp', 1], [465, 'lamp', 1], [474, 'cheer', 0], [500, 'hey', 0], [540, 'roar']] },
     /* the way it is played when the drawings are here (img/reels/yas-f.reel): out of the jacket as the beat drops, a head on STOP, on their back on DROP, the door on SHUT 'EM DOWN. They are still in there when the street comes back, so he stands in it alone */
     drawn: {
-      len: 851, cell: null, vr: null, part: 'fk', holes: { butt: '', straps: 'wrap' },
+      len: 851, place: 'yas', mid: 0, locked: 1, cell: null, vr: null, part: 'fk', holes: { butt: '', straps: 'wrap' },
       stand: { butt: { pose: 'idle', from: 't', feet: 1, size: 1, wash: 'rgba(12,6,14,.35)' }, straps: { pose: 'head', from: 't', size: 430, lean: 1, mono: 1 } },
       /* his head lands on STOP, they land on DROP, and the door on SHUT 'EM DOWN. In black, white and red all the way through, theirs too */
       reel: { to: 681, cuts: [
@@ -82,8 +82,8 @@ export default {
       ev: [[2, 'lamp', 0], [30, 'beat'], [49, 'lamp', 1], [70, 'hey', 0], [108, 'chain', 0], [126, 'blast', 0, 1.3], [130, 'chain', 0], [160, 'hey', 0], [212, 'crash', 0, 0], [240, 'swoosh', 0], [290, 'swoosh', 1], [312, 'deep', 'suck', 1], [325, 'doom', 1, .9], [326, 'say', 'STOP'], [364, 'hey', 0], [349, 'swoosh', 0], [367, 'hard', 1, 1.4], [376, 'swoosh', 0], [384, 'hard', 1, 1.4], [398, 'hard', 1, 1.4], [404, 'doom', 1, .9], [405, 'say', 'DROP'], [412, 'chain', 0], [422, 'chain', 0], [432, 'chain', 0], [444, 'pull', 0], [483, 'say', "SHUT 'EM DOWN"], [521, 'iron', 1], [523, 'doom', 1, .8], [562, 'say', 'OPEN UP SHOP'], [566, 'door', 0], [600, 'beat'], [640, 'beat'], [684, 'cheer', 0], [702, 'hey', 0], [742, 'roar']],
       shots: [
         [0, 1, [.7, 1.05, 3.7, 0], [.55, 1.15, 3.1, .02], [.55, 1.05], [.4, 1.15], 36],
-        [681, .9, [.5, .7, 4.4, .04], [.2, .9, 3.7, .02], [.1, 1.0], [0, 1.0], 38],
-        [748, .9, [.5, 1.15, 2.7, -.05], [.35, 1.25, 2.0, -.02], [.1, 1.2], [.05, 1.28], 36],
+        [681, .9, [.3, 1.0, 4.6, .03], [.15, 1.1, 4.3, 0], [.05, 1.42], [0, 1.45], 42],
+        [748, .9, [.4, 1.2, 4.0, -.03], [.25, 1.3, 3.2, -.01], [.1, 1.45], [.05, 1.6], 40],
       ],
       song: { beats: [[0, 0], [851, 14.183]] },
     },

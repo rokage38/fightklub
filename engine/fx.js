@@ -71,7 +71,7 @@ export class FX {
       ring(.6, .13); g.fillStyle = '#0b0a10'; g.fill(); ring(.57, .12); g.fillStyle = '#8f8a99'; g.fill(); ring(.49, .16); g.fillStyle = '#0b0a10'; g.fill(); ring(.475, .15); g.fillStyle = '#4b4756'; g.fill(); ring(.37, .2, 30); g.fillStyle = '#2b2834'; g.fill(); ring(.25, .25, 22); g.fillStyle = '#15131b'; g.fill();
       g.strokeStyle = '#0b0a10'; for (let i = 0; i < 40; i++) { const a = R() * 6.283, q = c * (.38 + R() * .08), l = c * (.03 + R() * .06); g.lineWidth = 3 + R() * 4; g.beginPath(); g.moveTo(c + Math.cos(a) * q, c + Math.sin(a) * q); g.lineTo(c + Math.cos(a) * (q + l), c + Math.sin(a) * (q + l)); g.stroke(); } });
     this.holes ||= []; if (this.holes.some(h => Math.abs(h.x - x) < r * .8)) { if (!there) this.bits(x, .1, z, 8, 2, this.greyM, 4); return; } if (this.holes.length > 2) this.fill(this.holes.shift());
-    const o = new THREE.Group(), pit = new THREE.Mesh(this.splitG ||= new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.pit, transparent: true, depthWrite: false })); pit.scale.set(r * 1.7, 1, r * 1.25); pit.rotation.y = 0; pit.position.y = .014; pit.renderOrder = -.8; o.add(pit);
+    const o = new THREE.Group(), pit = new THREE.Mesh(this.splitG ||= new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.pit, transparent: true, depthWrite: false, color: this.soil || '#ffffff' })); pit.scale.set(r * 1.7, 1, r * 1.25); pit.rotation.y = 0; pit.position.y = .014; pit.renderOrder = -.8; o.add(pit);
     for (let i = 0; i < 13; i++) { const a = (i + Math.random() * .6) / 13 * 6.283, m = new THREE.Mesh(this.slabG ||= new THREE.BoxGeometry(.34, .09, .26), this.greyM), k = .55 + Math.random() * .8, near = Math.sin(a) > .35 ? .55 : 1; m.scale.set(k, 1, k); m.position.set(Math.cos(a) * r * 1.02, .05 * near, Math.sin(a) * r * .76); m.rotation.set(Math.sin(a) * .7 * near + (Math.random() - .5) * .3, -a + (Math.random() - .5) * .5, -Math.cos(a) * .55 + (Math.random() - .5) * .3); m.castShadow = m.receiveShadow = true; o.add(m); }
     o.position.set(x, 0, z); this.s.add(o); const h = { o, x }; this.holes.push(h); this.p.push({ m: pit, t: 0, d: 7, stay: 1, f: (q, k) => o.scale.setScalar(there ? 1 : .35 + .65 * Math.min(1, k * 1.25)) }); if (!there) this.chunks(x, z, 9);
   }
@@ -81,6 +81,8 @@ export class FX {
       this.p.push({ m, t: 0, d: 70 + Math.random() * 30, f: (o, q, dt) => { const h = dt / 60; vy -= 9.8 * h; m.position.x += vx * h; m.position.y += vy * h; m.position.z += vz * h; if (m.position.y < .04 && vy < 0) { m.position.y = .04; vy = vy < -1.5 ? -vy * .28 : 0; vx *= .45; vz *= .45; } else { m.rotation.x += rx * h; m.rotation.z += rz * h; } m.scale.setScalar(k * (q > .85 ? (1 - q) / .15 : 1)); } }); }
   }
   fill(h) { this.s.remove(h.o); h.o.children[0].material.dispose(); }
+  /* what the ground is made of where they are: the colour of the slabs, and of the hole. Nothing: the street */
+  ground(rock, soil) { this.plainG ||= this.greyM.color.clone(); this.soil = soil; rock ? this.greyM.color.set(rock) : this.greyM.color.copy(this.plainG); }
   /* a new round: the road is whole again */
   mend() { this.holes?.forEach(h => this.fill(h)); this.holes = []; }
   /* made ready before the fight, and kept: a kind of effect with nobody left using it is thrown away by the graphics card, and making it again takes a moment, right as a blow lands */
