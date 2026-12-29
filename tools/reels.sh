@@ -12,3 +12,5 @@ one pun nose=0.02-1.12 "stomp=1.5-2.6 rush=2.72-3.8 fist=4.28-5.6 dive=5.98-6.92
 one hass nose=0.02-1.03 "stomp=1.6-2.56 rush=2.68-3.7 fist=4.26-5.55 dive=6.0-6.62 win=13.2-15.5" "hit=7.0-8.05 sky=8.45-9.7 car=9.88-11.25 crater=11.5-12.85"
 one yas nose=0.02-1.15 "stomp=1.65-2.65 rush=2.76-3.8 fist=4.34-5.65 dive=5.95-6.94 win=13.1-15.55" "hit=7.04-8.1 sky=8.45-9.85 car=9.98-11.35 crater=11.54-12.9"
 one bk nose=0.02-0.9 "stomp=1.45-2.36 rush=2.9-3.85 fist=4.12-5.3 dive=6.1-6.94 win=13.85-15.3" "hit=7.04-8.1 sky=8.55-9.95 car=10.33-11.7 crater=12.3-13.7"
+# his crater is a drawing of its own, moved by ffmpeg; what he does to somebody is his own film (mo-k)
+one mo nose=0.02-1.15 "" "hit=1.36-2.72 sky=2.8-4.75 car=4.82-6.7 crater=6.8-8.2"

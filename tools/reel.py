@@ -1,10 +1,10 @@
 """A fighter's full-screen shots, out of one filmed clip with several shots in it: img/reels/<id>-<part>.reel (see engine/reel.js).
 python3 tools/reel.py <clip> <id> <part> <name>=<from>-<to> ...    times in seconds, in the clip. Drawn at 15 a second, like the fighters.
 A shot too dark to read on a phone is lifted by itself."""
-import json, math, struct, subprocess, sys, tempfile
+import json, math, os, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-clip, who, part, *cuts = sys.argv[1:]; W, H, FPS, Q = 1120, 630, 15, 60
+clip, who, part, *cuts = sys.argv[1:]; W, H, FPS, Q = 1120, 630, int(os.environ.get('FPS', 15)), 60
 out = Path(__file__).resolve().parents[1] / 'img/reels'; out.mkdir(exist_ok=True); shots, files = {}, []
 with tempfile.TemporaryDirectory() as t:
     def cut(c):

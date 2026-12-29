@@ -7,7 +7,7 @@ import { keep, mark, unpack } from '../engine/net.js';
 import { NAMES, NONE } from '../engine/sim.js';
 /* everybody there ever was, now that the last two are a fight of their own, and whether it is over: the ending has been set off, or it has ended without one */
 const all8 = s => s.old || s.f, done = s => s.phase === 'over' || s.phase === 'fin';
-const N = +process.argv[2] || 6, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
+const N = +process.argv[2] || 6, IDS = Object.keys(NAMES), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 const LATE = [[30, 20, .02], [110, 40, .05], [60, 60, .08], [200, 80, .03], [20, 10, 0]]; let bad = 0, seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; Math.random = rnd;
 for (let k = 0; k < N; k++) {
   const men = 3 + k % 4, line = IDS.map((_, i) => IDS[(i * 2 + k) % IDS.length]).slice(0, 8), opt = { start: 8, people: Array.from({ length: men }, (_, i) => i) }, make = () => new Rumble(art, 300 + k, line, opt), brain = line.map((_, i) => new Rumbler(i, .5)), brains = () => line.map((_, i) => new Rumbler(i, .5)); let now = 0, wires = [], slow = 0;

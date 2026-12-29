@@ -5,7 +5,7 @@ import { EDGE, NAMES } from '../engine/sim.js';
 import { RULES, sides, fillTo } from '../engine/rules.js';
 /* everybody there ever was, now that the last two are a fight of their own, and whether it is over: the ending has been set off, or it has ended without one */
 const all8 = s => s.old || s.f, done = s => s.phase === 'over' || s.phase === 'fin';
-const N = +process.argv[2] || 3, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
+const N = +process.argv[2] || 3, IDS = Object.keys(NAMES), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 const base = Object.fromEntries(RULES.map(q => [q.k, q.base])); let bad = 0, checks = 0; const ok = (v, t) => { checks++; if (!v && bad++ < 20) console.log('FAILED', t); };
 const SETS = [['plain', {}, 8], ['two lives', { lives: 2 }, 8], ['three lives', { lives: 3 }, 4], ['two sides', { teams: 'two' }, 8], ['two sides, five', { teams: 'two' }, 5], ['pairs', { teams: 'pairs' }, 8], ['pairs, seven', { teams: 'pairs' }, 7], ['sides and lives', { teams: 'two', lives: 2 }, 6], ['two minutes', { mins: 2, lives: 3 }, 8], ['king, two', { mode: 'king' }, 2], ['king, four', { mode: 'king' }, 4], ['king, eight', { mode: 'king', wins: 5 }, 8], ['king, to two', { mode: 'king', wins: 2, junk: 0 }, 3]];
 const only = process.argv[3]; for (const [name, set, size] of SETS) {
