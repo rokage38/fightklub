@@ -17,4 +17,7 @@ for (const a of ids) for (const b of ids) { if (a === b) continue; const who = `
   const tries = {}; for (const [name, u] of Object.entries({ punch: { L: 1 }, kick: { H: 1 }, lunge: { H: 1, x: -1 } })) { tries[name] = 0; for (let at = 1; at < 40; at++) { const r = play(a, b, twice(-1, 3), t => t === at ? u : {}, 90, 1.1), i = r.log.findIndex(l => l.hp < 100); if (i < 0) continue; if (r.log.slice(0, i).some(l => l.mv === 'tuck')) tries[name]++; must(!(r.log[i - 1].mv === 'tuck' && r.log[i - 1].inv > 1), who + name + ' touched him while he was safe'); } }
   must(tries.punch < 8, who + 'a jab must mostly miss a roll'); console.log(who, 'of 39 timings, caught in or after the roll:', JSON.stringify(tries));
 }
+/* a walk-on holds the clock, the same for both, and ends early only when everybody who is there has pressed */
+{ const go = (need, one, two) => { const s = new Sim(art, 1, ['ro', 'gus']); s.enter(290, [0, 1], need); let t = 0; for (; t < 400 && s.hold > 0; t++) s.step([{ ...NONE(), L: t === one ? 1 : 0 }, { ...NONE(), L: t === two ? 1 : 0 }]); must(s.t === 0 && s.phase === 'intro', 'the clock must wait'); return t; };
+  must(go(2) === 290, 'the whole walk-on'); must(go(2, 60) === 290, 'one of two is not enough'); must(go(2, 60, 90) === 91, 'both cut it short'); must(go(1, 60) === 61, 'one is enough alone'); must(go(1, 5) === 290, 'not by the press that started it'); }
 console.log(bad.length ? bad.join('\n') : 'all good', n); process.exit(bad.length ? 1 : 0);
