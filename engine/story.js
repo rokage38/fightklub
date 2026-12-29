@@ -59,7 +59,7 @@ export class Story {
   play(lost = false) {
     const R = this.run, c = this.ch; if (!this.me || R.at === 'before' && c.id === 'table' && !R.sat) { this.clip.off(1); this.pick(() => { R.sat = 1; this.save(); this.play(); }); this.top(c.title, `${c.you} Who are you?`); return; }
     this.page(); this.top(GAME1.chat, ''); this.G.$('#story h3').innerHTML = `CHAPTER ${R.n + 1} <b>${c.title}</b>`; const box = this.G.$('#schat'); box.replaceChildren(); this.was = ''; for (const q of this.history(lost)) box.append(this.line(...q)); this.was = ''; const card = R.at === 'before' && !lost && c.you && c.who ? [{ card: 1 }] : [], cold = R.at === 'before' ? c.before.findIndex(q => !q.film) : 0; this.clip.ahead([...c.before, ...c.after, ...CHAPTERS[R.n + 1]?.before || []].filter(q => q.film).map(q => q.film)); if (R.at === 'before' && !lost) this.clip.behind.className = '';
-    this.extra(['Start again', () => { if (R.n < 1 || this.sure) { this.sure = 0; this.start(); } else { this.sure = 1; this.G.$('#sextra button').textContent = 'Lose all of it?'; } }]); this.sure = 0;
+    this.extra(['Start again', () => { if (R.n < 1 && R.at === 'before' || this.sure) { this.sure = 0; this.start(); } else { this.sure = 1; this.G.$('#sextra button').textContent = 'Lose all of it?'; } }]); this.sure = 0;
     if (lost) { const l = c.lost[this.foe] || Object.values(c.lost)[0], w = c.lost[this.foe] ? this.foe : Object.keys(c.lost)[0]; this.tell([[w, l]], () => this.button('GO AGAIN', () => this.fight())); return; }
     if (R.at === 'before') this.tell([...c.before.slice(0, cold), ...card, ...c.before.slice(cold).flatMap(q => q.mo ? this.kept1() : [q])], () => c.fight.mo ? this.next() : this.button(c.fight.go || (c.fight.crowd ? 'EVERYBODY OUTSIDE' : `FIGHT ${NAMES[this.foe]}`), () => this.fight()));
     else this.tell(c.after, () => c.fight.mo ? this.button('HOW MO REMEMBERS IT', () => this.verdict()) : this.button(CHAPTERS[R.n + 1].who ? `NEXT: ${NAMES[CHAPTERS[R.n + 1].who]}` : R.n + 1 === CHAPTERS.length - 1 ? 'THAT\'S MO' : 'GET EVERYBODY TOGETHER', () => { R.n++; R.at = 'before'; R.here = 0; this.save(); this.play(); }));
@@ -132,7 +132,7 @@ export class Story {
   /* he has had enough half way through: the same as losing */
   quit() { this.over(false); }
   /* arrows, controllers and the keyboard */
-  key(k) { const L = [...this.G.$('#story').querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled), i = L.indexOf(document.activeElement); if (k === 'back') this.shut(); else if (k === 'ok') (L[i] || L[0])?.click(); else L[(i + (k === 'left' ? L.length - 1 : 1)) % L.length]?.focus(); }
+  key(k) { const L = [...this.G.$('#story').querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled), i = L.indexOf(document.activeElement); if (k === 'back') this.shut(); else if (k === 'ok') (L[i] || L.find(b => b.id !== 'sback' && !b.closest('#sextra')))?.click(); else L[(i + (k === 'left' ? L.length - 1 : 1)) % L.length]?.focus(); }
   /* out of it, back to the title. Where you were is kept */
   leave() { this.on = false; document.body.classList.remove('tale'); this.seq = null; this.busy = ''; clearTimeout(this.ft); this.G.$('#face').hidden = true; this.G.names(null); if (this.was1) { Object.assign(this.G.opt, this.was1); this.G.travel(this.was1.place); this.was1 = null; } this.front(); }
 }

@@ -27,9 +27,10 @@ def poses(i):
             if S is None: S = sheet[a] = Image.open(ROOT / f'art/{i}-{a}.webp').convert('RGBA')
             p = np.array(S.crop((x, y, x + w, y + h))); g, cx, cy = lean((p[..., 3] > 90).astype('uint8')); F.append(webp(p, 82)); at.append([round(cx), round(cy), round(g, 3), w, h])
     write(REELS / f'{i}-s.reel', dict(w=0, h=0, fps=15, tall=round(j['tall'] * j['ppm']), shots=shots, at=at), F)
-def shadow(a, zone, lim, least, grey=0):
-    """the black of him, in as many pieces as the light across him has cut him into"""
-    k = a.max(2) < lim
+heat = lambda q: np.clip((q[..., 0] - q[..., 2] - 30) / 70, 0, 1) * np.clip((q[..., 0] - 60) / 80, 0, 1)
+def shadow(a, zone, lim, least, grey=0, blue=0):
+    """the black of him, in as many pieces as the light across him has cut him into. blue: he is against the sky, so whatever has less blue in it than that is him, or on fire"""
+    k = (a[..., 2] < blue) & (heat(a.astype('float32')) < .3) if blue else a.max(2) < lim
     if grey: k |= (a.max(2).astype(int) - a.min(2) < 18) & (a.max(2) < 205)      # a white ring over the black of him
     m = cv2.morphologyEx(k.astype('uint8'), cv2.MORPH_OPEN, np.ones((3, 3))); n, l, s, c = cv2.connectedComponentsWithStats(m); out = np.zeros_like(m)
     for i in range(1, n):
@@ -58,7 +59,30 @@ def clean(A, M, k, fat, reach, more=()):
         if H is None: continue
         W = cv2.warpPerspective(q, H, (w, h)); free = cv2.warpPerspective(np.ones((h, w), 'uint8'), H, (w, h), flags=cv2.INTER_NEAREST).astype(bool) & left; out[free] = W[free]; left &= ~free
     if left.any(): out = cv2.inpaint(out, left.astype('uint8'), 5, cv2.INPAINT_TELEA)
+    if left.sum() > 9000 and not reach: w = cv2.GaussianBlur(out, (0, 0), 16); e = cv2.GaussianBlur(cv2.erode(left.astype('uint8'), np.ones((15, 15), 'uint8')).astype('float32'), (0, 0), 6)[..., None]; out = (out * (1 - e) + w * e).astype('uint8')      # a big guess is better out of focus
     soft = cv2.GaussianBlur(hole.astype('float32'), (0, 0), 2)[..., None]; return (A[k] * (1 - soft) + out * soft).astype('uint8')
+def whole(m, a):
+    """him and the fire he is on: the fire goes with him, and comes back in front of whoever takes his place"""
+    h = (heat(a.astype('float32')) > .16).astype('uint8') & cv2.dilate(m, np.ones((81, 81), 'uint8')); u = cv2.morphologyEx(m | cv2.dilate(h, np.ones((15, 15), 'uint8')), cv2.MORPH_CLOSE, np.ones((25, 25), 'uint8'))
+    C, _ = cv2.findContours(u, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); cv2.drawContours(u, C, -1, 1, -1); return u
+def head(a):
+    """the ball at the front of its fire: the left end of the biggest warm thing"""
+    n, l, s, c = cv2.connectedComponentsWithStats(cv2.morphologyEx((heat(a.astype('float32')) > .3).astype('uint8'), cv2.MORPH_CLOSE, np.ones((21, 21), 'uint8')))
+    if n < 2: return None
+    i = 1 + int(np.argmax(s[1:, 4])); Y, X = np.where(l == i); near = X < X.min() + 40; return (int(X.min()), int(Y[near].mean())) if s[i][4] > 300 else None
+def like(a, L, F, shot, k, size):
+    """too dark behind him to find him: he flies the same way as in another shot, so he is where the ball is"""
+    t = np.array(Image.open(io.BytesIO(F[L['shots'][shot][0] + k])).convert('RGB')); o = FILM[sys.argv[2].split(':')[0]][shot]; m = shadow(t, o['zone'], o['lim'], o['least'], 0, o.get('blue', 0)); p, q = head(t), head(a)
+    return np.zeros(m.shape, 'uint8') if q is None else cv2.warpAffine(whole(m, t) if size > 1.4 else m, np.float32([[size, 0, q[0] - p[0] * size], [0, size, q[1] - p[1] * size]]), m.shape[::-1], flags=cv2.INTER_NEAREST)
+def front(a, m, plate, all):
+    """what is in front of him: the ball that is taking him along, its fire, and glass. Everything warm near him, and everything on the black of him that isn't black or the wall behind"""
+    q = a.astype('float32'); warm = heat(q); ins = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((41, 41), 'uint8')).astype('float32')
+    ins *= np.clip((np.abs(q - plate).max(2) - 24) / 40, 0, 1) * np.clip((q.max(2) - 50) / 90, 0, 1); x = np.maximum(warm * cv2.dilate(m, np.ones((81, 81), 'uint8')), ins * all)
+    C, _ = cv2.findContours((warm > .5).astype('uint8'), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); ball = np.zeros(m.shape, 'uint8')      # the dark patches on the ball belong to it
+    if C: cv2.drawContours(ball, [max(C, key=cv2.contourArea)], -1, 1, -1)
+    x = np.maximum(x, cv2.GaussianBlur(ball.astype('float32'), (0, 0), 1.2) * (ball > 0)); X = np.where((x > .06).any(0))[0]; Y = np.where((x > .06).any(1))[0]
+    if not len(X): return None
+    b = [int(X[0]), int(Y[0]), int(X[-1]) + 1, int(Y[-1]) + 1]; col = np.clip(q / np.maximum(x, .25)[..., None], 0, 255) * (m[..., None]) + q * (1 - m[..., None]); return b[:2], np.dstack([col, x * 255]).astype('uint8')[b[1]:b[3], b[0]:b[2]]
 # shot: (from, to), where he is, how dark, the smallest piece, how much wider than him to clean, how far to look for what is behind him
 mid = lambda x, y, s: 200 < x < 980 and 200 < y < 380
 FILM = dict(
@@ -68,24 +92,35 @@ FILM = dict(
     scribz={'push': dict(zone=lambda x, y, s: x > 520 and y > 140, lim=60, least=300, fat=19, reach=0, grey=1, more=('front', 'sip', 'fly')), 'fly': dict(k=(0, 14), zone=lambda x, y, s: x > 480, lim=34, least=160, fat=17, reach=8), 'ring': dict(zone=lambda x, y, s: abs(x - 560) < 110 and 180 < y < 420, lim=30, least=60, fat=9, reach=0), 'whirl': dict(zone=lambda x, y, s: abs(x - 560) < 75 and 110 < y < 400, lim=44, least=14, fat=9, reach=0)},
     mo={'back': dict(zone=lambda x, y, s: 690 < x < 880 and 280 < y < 440, lim=16, least=20, fat=13, reach=0), 'up': dict(zone=lambda x, y, s: 350 < x < 800 and y > 300, lim=18, least=400, fat=17, reach=6), 'ram': dict(zone=lambda x, y, s: 300 < x < 720 and 150 < y < 520, lim=24, least=40, fat=15, reach=0),
         'side': dict(zone=lambda x, y, s: 400 < x < 900 and 140 < y < 520, lim=20, least=60, fat=15, reach=4), 'air': dict(zone=lambda x, y, s: 300 < x < 820 and 100 < y < 480, lim=16, least=500, fat=15, reach=3), 'top': dict(zone=lambda x, y, s: 460 < x < 720 and 100 < y < 330, lim=18, least=30, fat=13, reach=0), 'crater': dict(zone=lambda x, y, s: 515 < x < 607 and 283 < y < 332 and s[2] > 50, lim=60, least=200, fat=9, reach=8)},
+    gus={'wait': dict(zone=lambda x, y, s: True, lim=14, least=900, fat=13, reach=3), 'belly': dict(zone=lambda x, y, s: y < 480 and s[1] < 400, lim=14, blue=64, least=300, fat=17, reach=0, front=1), 'flight': dict(zone=lambda x, y, s: 200 < x < 760, lim=14, blue=70, least=400, fat=17, reach=0, front=1), 'out': dict(like=('flight', 5, 1), zone=0, lim=0, least=0, fat=25, reach=0, front=1),
+         'office': dict(like=('flight', 5, .72), zone=0, lim=0, least=0, fat=25, reach=0, front=1), 'wall': dict(zone=lambda x, y, s: 330 < x < 800 and y > 100 and s[4] < 220000 and s[1] > 30, lim=20, blue=46, least=120, fat=21, reach=0, front=1), 'vault': dict(zone=lambda x, y, s: 400 < x < 700 and 215 < y < 400 and s[2] < 260, lim=52, least=10, fat=31, reach=0, bury=(-14, 170, 80))},
     mo2={'street': dict(zone=lambda x, y, s: x > 640 and s[3] > 250, lim=16, least=6000, fat=15, reach=0, more=('yank',)), 'yank': dict(k=(0, 4), zone=lambda x, y, s: x > 430 and s[4] > 5000, lim=16, least=2500, fat=15, reach=8), 'kick': dict(zone=lambda x, y, s: 440 < x < 1000 and y < 460 and s[1] > 5, lim=16, least=900, fat=13, reach=0, more=('runway',)), 'land': dict(zone=lambda x, y, s: x > 620 and y > 330, lim=30, least=60, fat=25, reach=30)},
 )
 # Mo's special is a film too, so it comes out of mo-b.reel and goes into mo-a.reel, where everybody else keeps what they do to somebody
 SRC = {'mo2': ('mo-b', 'mo-a')}; src = lambda i, k: SRC[i][k] if i in SRC else i + ('-f', '-g')[k]
 def one(a):
     i, name = a; o = FILM[i][name]; L, F = read(REELS / f'{src(i, 0)}.reel'); s, n = L['shots'][name]; k0, k1 = o.get('k', (0, n)); k1 = min(k1, n)
-    A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [shadow(q, o['zone'], o['lim'], o['least'], o.get('grey', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at = {}, []; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
+    A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [np.zeros(q.shape[:2], 'uint8') if o.get('like') else shadow(q, o['zone'], o['lim'], o['least'], o.get('grey', 0), o.get('blue', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at, tops = {}, [], {}; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
+    if o.get('like'): M = [like(q, L, F, *o['like']) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]
+    B = [whole(m, q) if m.any() else m for m, q in zip(M, A)] if o.get('front') else M
     for k, m in enumerate(M):
         if not m.any(): at.append(0); continue
-        g, x, y = lean(m); X = np.where(m.any(0))[0]; Y = np.where(m.any(1))[0]; at.append([round(x), round(y), round(g, 3), int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])]); out[k] = webp(clean(A, M, k, o['fat'], o['reach'], more), 66)
-    return name, out, at
+        g, x, y = lean(m); X = np.where(m.any(0))[0]; Y = np.where(m.any(1))[0]; at.append([round(x), round(y), round(g, 3), int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])]); p = clean(A, B, k, o['fat'], o['reach'], more); out[k] = webp(p, 66)
+        if o.get('bury'):      # half sunk in whatever he has landed in: the lower half of the place goes over him again, with a ragged edge
+            dy, w, h = o['bury']; x0, y0 = max(0, round(x) - w), round(y) + dy; q = p[y0:y0 + h, x0:x0 + 2 * w]; r = np.random.default_rng(7); e = cv2.resize(r.random((1, 2 * w // 9)).astype('float32'), (q.shape[1], 1), interpolation=cv2.INTER_NEAREST)[0] * 9 + cv2.resize(r.random((1, 9)).astype('float32'), (q.shape[1], 1), interpolation=cv2.INTER_CUBIC)[0] * 22
+            tops[k] = ([x0, y0], webp(np.dstack([q, cv2.GaussianBlur((np.arange(q.shape[0])[:, None] > e[None]).astype('float32') * 255, (0, 0), .7).astype('uint8')]), 60))
+        if o.get('front'):
+            f = front(A[k], m, p, o['front'] > 1)
+            if f: tops[k] = (f[0], webp(f[1], 60))
+    return name, out, at, tops
 if __name__ == '__main__':
     cv2.setNumThreads(1)
     with ProcessPoolExecutor(4) as P:
         if sys.argv[1] == 'cut': list(P.map(poses, sys.argv[2:] or IDS))
         for i, only in [(a.split(':') + [''])[:2] for a in sys.argv[2:]] if sys.argv[1] == 'film' else ():
             L, F = read(REELS / f'{src(i, 1 if only else 0)}.reel'); L.setdefault('at', {})      # <id>:shot,shot does only those again
-            for name, out, at in P.map(one, [(i, k) for k in (only.split(',') if only else FILM[i])]):
+            for name, out, at, tops in P.map(one, [(i, k) for k in (only.split(',') if only else FILM[i])]):
                 L['at'][name] = at
                 for k, b in out.items(): F[L['shots'][name][0] + k] = b
+                if tops: L.setdefault('top', {})[name] = {k: [len(F) + j, *xy] for j, (k, (xy, b)) in enumerate(tops.items())}; F += [b for _, b in tops.values()]      # which file, and where it goes
             write(REELS / f'{src(i, 1)}.reel', L, F)
