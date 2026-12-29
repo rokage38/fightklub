@@ -6,7 +6,7 @@ import { NONE } from './sim.js';
 
 export const MOST = 9, AHEAD = 18;      // how many steps the fight may run on without hearing from him
 const KEEP = 64, SAME = 60, NEUTRAL = 0;      // SAME: how often both compare notes
-const BITS = ['block', 'L', 'H', 'G', 'S', 'X'];
+const BITS = ['block', 'L', 'H', 'G', 'S', 'X', 'C'];
 export const pack = u => (u.x > .2 ? 1 : u.x < -.2 ? 2 : 0) | (u.y > .3 ? 4 : u.y < -.3 ? 8 : 0) | BITS.reduce((a, k, i) => a | (u[k] ? 16 << i : 0), 0);
 export const unpack = b => { const u = NONE(); u.x = b & 1 ? 1 : b & 2 ? -1 : 0; u.y = b & 4 ? 1 : b & 8 ? -1 : 0; BITS.forEach((k, i) => { u[k] = b & 16 << i ? 1 : 0; }); return u; };
 const HELD = 31;      // what somebody goes on holding: a direction and the guard. A punch is one step long
@@ -22,7 +22,7 @@ export function put(s, k) { const c = keep(k); for (const q of Object.keys(s)) i
 /* the same number on both sides, or they are not watching the same fight */
 export function mark(k) {
   let h = 2166136261; const add = v => { const t = String(v); for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); };
-  for (const v of [k.t, k.phase, k.stop, k.clock, k.win, k.note, k.bad, k.toss?.t, k.show?.t, k.show?.by]) add(v); for (const f of k.f) for (const v of [f.mv, f.p, f.x, f.d, f.hp, f.up, f.pw, f.pow, f.str, f.combo, f.push, f.wall, f.ch, f.guess, f.sp, f.pose]) add(v); return h >>> 0;
+  for (const v of [k.t, k.phase, k.stop, k.clock, k.win, k.note, k.bad, k.toss?.t, k.show?.t, k.show?.by, k.face?.t, k.face?.pick.join()]) add(v); for (const f of k.f) for (const v of [f.mv, f.p, f.x, f.d, f.hp, f.up, f.pw, f.pow, f.str, f.combo, f.push, f.wall, f.ch, f.guess, f.sp, f.pose, f.picks, f.hard, f.lock?.t, f.lock?.pick.join()]) add(v); return h >>> 0;
 }
 /* slow motion, from the fight itself, so both sides slow down at the same step */
 export function pace(s, slam) {
@@ -30,7 +30,7 @@ export function pace(s, slam) {
   if (s.toss && slam) { const d = s.toss.t - slam(s.toss); if (d > -3 && d < 6) return .45; } return 1;
 }
 /* what decides the round is only acted on once it can't be taken back. So are the big things he does himself (HIS): they rest on a button of his that has not come yet */
-const SURE = new Set(['go', 'finish', 'fin', 'over', 'ready', 'away', 'duel']), HIS = new Set(['power', 'special', 'steal', 'note', 'wait', 'coded', 'guess', 'burst', 'harder']);
+const SURE = new Set(['go', 'finish', 'fin', 'over', 'ready', 'away', 'duel', 'faced']), HIS = new Set(['power', 'special', 'face', 'early', 'picked', 'note', 'wait', 'coded', 'burst', 'harder']);
 
 export class Session {
   /* me: 0 left, 1 right. n: which round, so a late packet from the one before is not taken for this one. send: puts a packet on the line, and says if there is a new press in it. hear: something happened in the fight */

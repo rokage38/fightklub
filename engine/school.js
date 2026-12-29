@@ -2,15 +2,19 @@
    The words are in STEPS. Nothing in here changes a rule of the fight: it only gives health back, fills the bar, and says what the other one does. */
 import { NONE, POWERS } from './sim.js';
 import { SPECIAL } from './specials.js';
+import { left, sitting } from './chains.js';
 
 const ARROW = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 36 21H27V36H13V21H4Z"/></svg>';
 /* what the other one does. s: the fight, f: him, g: whoever is practising */
 const to = (s, f) => s.side(f), near = (s, f, u, far = .98) => { if (s.gap() > far) { u.x = to(s, f); return false; } return true; };
+let told = 0;
 const DOES = {
   still: () => NONE(),
   punch: (s, f) => { const u = NONE(); if (near(s, f, u) && s.t % 80 === 0) u.L = 1; return u; },
   grab: (s, f, g) => { const u = NONE(); if (s.toss || g.mv === 'down' || !near(s, f, u, 1)) return u; if (s.t % 90 === 0) { const k = Math.random() * 5 | 0; u.G = 1; u.y = k === 1 ? 1 : k === 2 ? -1 : 0; u.x = k === 3 ? f.d : k === 4 ? -f.d : 0; } return u; },
   block: (s, f) => ({ ...NONE(), block: 2 }),
+  /* a chain that goes on until it is stopped: never the same twice */
+  chain: (s, f, g) => { const u = NONE(), go = k => { u.L = 1; if (k[0] === 'f') u.x = to(s, f); if (k[0] === 'd') u.y = -1; }; if (f.landed && s.att(f) && f.combo) { if (told !== f.combo) { told = f.combo; const L = left(f, sitting(g)).filter(k => k.at(-1) === 'L'); if (L.length) go(L[f.combo % L.length]); } return u; } told = 0; if (near(s, f, u, .9) && s.t % 55 === 0) go('L'); return u; },
 };
 /* part: which chapter. say: what to do. on: the buttons to light up, and ways: f towards them, b away, u up, d down. n: how many times. foe: what the other one does. full: with a full bar. nearly: one hit from the end
    hear(e, me, S): true when that was one of them. look(S): the same, looked at every moment. help(S): what is going wrong just now */
@@ -28,6 +32,7 @@ export const STEPS = [
   { part: 2, name: 'THROW', say: 'For somebody who won\'t stop blocking. Walk right up and grab them.', on: ['f', 'G'], n: 1, foe: 'block', look: S => S.threw(), help: S => S.gap > 1.05 ? 'Closer. You have to be right on them.' : '' },
   { part: 2, name: 'MORE THROWS', say: 'Any arrow and throw together. Each way is a different one. Do two.', on: ['any', 'G'], n: 2, look: S => S.threw(true), help: S => S.gap > 1.05 && S.g.mv !== 'down' ? 'Closer. You have to be right on them.' : S.f.mv === 'air' ? 'Press both at the same moment.' : '' },
   { part: 2, name: 'BREAK OUT', say: 'They\'ll grab you. Hold the way the arrow points and press throw. You get one try.', on: ['G'], n: 1, foe: 'grab', hear: (e, me) => e.k === 'escape' && e.i === me, help: S => S.hurt ? 'Missed it. They\'ll try again.' : '' },
+  { part: 2, name: 'STEAL A CHAIN', say: 'Let them hit you. When STEAL IT comes up over your head, press it as a hit lands. Then pick: hit beats throw, throw beats guard, guard beats hit. Win one.', on: ['C'], n: 1, foe: 'chain', hear: (e, me) => e.k === 'faced' && e.by === me && e.i === me, help: S => S.lost ? 'They won that one. Go again.' : S.soon ? 'Too soon. Wait for the hit.' : '', done: () => 'Stolen. Now it\'s your chain, so keep hitting.' },
   { part: 3, name: 'POWER', say: 'Fighting fills your bar at the bottom. It\'s full now, so use it.', on: ['S'], n: 1, full: 1, hear: (e, me) => e.k === 'power' && e.i === me, done: S => `That's ${POWERS[S.f.id].name}. It lasts a few seconds.` },
   { part: 3, name: 'SPECIAL', say: 'Same full bar, one big hit instead. Get near them first.', on: ['X'], n: 1, full: 1, hear: (e, me) => e.k === 'landed' && e.by === me, help: S => S.gap > 2.4 ? 'Get nearer first.' : '', done: S => `That's ${SPECIAL[S.f.id].name}.` },
   { part: 3, name: 'THE FINISHER', say: 'One hit and they\'re gone. Then put in the arrows you see, in order.', on: ['L'], n: 1, nearly: 1, hear: (e, me) => e.k === 'coded' && e.i === me, help: far },
@@ -54,20 +59,20 @@ export class School {
   round() { this.box.hidden = false; document.body.classList.add('school'); if (this.on === 'free') this.free(); else this.show(); }
   get step() { return this.on === 'step' ? STEPS[this.n] : null; }
   show() {
-    const q = this.step, { $ } = this.G; this.got = 0; this.t = 0; this.won = 0; this.ways = new Set(); this.seen = null; this.hurt = 0; this.air = 0; this.mark = null; this.under = 0; this.was = ''; this.k = '';
+    const q = this.step, { $ } = this.G; this.got = 0; this.t = 0; this.won = 0; this.ways = new Set(); this.seen = null; this.hurt = this.lost = this.soon = 0; this.air = 0; this.mark = null; this.under = 0; this.was = ''; this.k = '';
     this.box.className = ''; this.box.innerHTML = `<b>${q.name} <i>${this.n + 1} of ${STEPS.length}</i></b><p>${q.say}</p><div class="ks"></div><div class="dots">${q.n > 1 ? '<s></s>'.repeat(q.n) : ''}</div><button class="opt">SKIP</button>`; this.box.querySelector('button').onclick = () => { this.G.snd.play('ui'); this.go(); }; this.keys();
   }
   /* the buttons for it: on the keyboard as keys, on a phone the real ones light up. Which way is towards them changes when they swap sides */
   keys() {
     const q = this.step; if (!q) return; const s = this.G.sim(), f = s?.f[this.G.mine()]; if (!f) return; const d = s.side(f), k = `${this.n}${d}`; if (k === this.k) return; this.k = k; const { coarse } = this.G;
-    const way = c => ({ f: d > 0 ? 'R' : 'L', b: d > 0 ? 'L' : 'R', u: 'U', d: 'D' })[c], word = { L: 'PUNCH', H: 'KICK', G: 'THROW', S: 'POWER', X: 'SPECIAL' }, key = { L: 'J', H: 'K', G: 'L', S: 'I', X: 'O', f: d > 0 ? 'D' : 'A', b: d > 0 ? 'A' : 'D', u: 'W', d: 'S' };
+    const way = c => ({ f: d > 0 ? 'R' : 'L', b: d > 0 ? 'L' : 'R', u: 'U', d: 'D' })[c], word = { L: 'PUNCH', H: 'KICK', G: 'THROW', S: 'POWER', X: 'SPECIAL', C: 'STEAL' }, key = { L: 'J', H: 'K', G: 'L', S: 'I', X: 'O', C: 'SPACE', f: d > 0 ? 'D' : 'A', b: d > 0 ? 'A' : 'D', u: 'W', d: 'S' };
     const one = c => c === 'any' ? `<kbd class="k pad">${coarse ? 'URDL'.split('').map(w => `<i data-k="${w}">${ARROW}</i>`).join('') : 'W A S D'}</kbd>` : word[c] ? `<kbd class="k">${coarse ? word[c] : key[c]}</kbd>` : `<kbd class="k w"${coarse ? ` data-k="${way(c)}">${ARROW}` : `>${key[c]}`}</kbd>`;
-    this.box.querySelector('.ks').innerHTML = q.on.map(one).join(q.seq ? '' : '<em>+</em>') + (!coarse && q.on.length === 1 && word[q.on[0]] ? `<em>${word[q.on[0]].toLowerCase()}</em>` : ''); this.light(q.on, way);
+    this.box.querySelector('.ks').innerHTML = q.on.map(one).join(q.seq ? '' : '<em>+</em>') + (!coarse && q.on.length === 1 && word[q.on[0]] && q.on[0] !== 'C' ? `<em>${word[q.on[0]].toLowerCase()}</em>` : ''); this.light(q.on, way);
   }
   light(on, way = c => c) { for (const b of document.querySelectorAll('.tb')) b.classList.toggle('lit', on.includes(b.dataset.k)); const st = this.G.$('#stick'), w = on.filter(c => 'fbud'.includes(c)).map(way); st.classList.toggle('lit', w.length > 0 || on.includes('any')); st.dataset.way = [...new Set(w)].join(''); }
   /* what the other one does this moment */
   foe(f) {
-    const s = this.G.sim(), g = s.foe(f); if (s.phase !== 'fight') return NONE(); const how = this.on === 'free' ? FREE[this.mode || 0][0] : this.won ? 'still' : this.step?.foe || 'still'; if (how === 'fight') return this.G.think(f.i); if (g.mv === 'down') return NONE(); const u = DOES[how](s, f, g);
+    const s = this.G.sim(), g = s.foe(f); if (s.phase !== 'fight') return NONE(); if (s.face) return this.G.think(f.i); const how = this.on === 'free' ? FREE[this.mode || 0][0] : this.won ? 'still' : this.step?.foe || 'still'; if (how === 'fight') return this.G.think(f.i); if (g.mv === 'down') return NONE(); const u = DOES[how](s, f, g);
     /* knocked down: up again, without a fuss */ if (f.mv === 'down') u.y = 1; return u;
   }
   /* every moment of the fight, before it moves on */
@@ -75,10 +80,10 @@ export class School {
     const s = this.G.sim(); if (!this.on || !s || s.phase === 'intro') return; const me = this.G.mine(), f = s.f[me], g = s.foe(f), q = this.step; if (s.phase !== 'fight') return; s.clock = 99 * 60;
     const nearly = q?.nearly && !this.won; if (nearly) { if (g.hp > 1) g.hp = g.lag = 1; } else if (g.hp < 60) g.hp = 100; if (f.hp < 50) f.hp = 100; if (this.on === 'free' || q?.full && !this.won) { if (!f.pow && !s.toss && !f.sp) f.pw = 100; } else if (!f.pow && f.pw >= 100 && !q?.full) f.pw = 60; if (g.pw >= 100 && this.on !== 'free') g.pw = 0;
     if (!q) return; this.f = f; this.g = g; this.s = s; this.gap = s.gap(); this.keys(); if (this.won) { if (++this.won > (q.done ? 130 : 62) && f.mv !== 'down' && !s.toss && !s.show && !f.sp) this.go(); return; }
-    this.t++; if (this.hurt) this.hurt--; if (q.look?.(this)) this.count(); else { const h = this.t > 50 && q.help?.(this) || ''; if (h !== this.was) { this.was = h; const p = this.box.querySelector('p'); p.textContent = h || q.say; p.className = h ? 'no' : ''; } }
+    this.t++; if (this.hurt) this.hurt--; if (this.lost) this.lost--; if (this.soon) this.soon--; if (q.look?.(this)) this.count(); else { const h = this.t > 50 && q.help?.(this) || ''; if (h !== this.was) { this.was = h; const p = this.box.querySelector('p'); p.textContent = h || q.say; p.className = h ? 'no' : ''; } }
   }
   /* what has just happened */
-  hear(e) { const q = this.step, me = this.G.mine(); if (!q || this.won) return; if (e.k === 'hit' && e.i === me) this.hurt = 110; if (q.hear?.(e, me, this)) this.count(); }
+  hear(e) { const q = this.step, me = this.G.mine(); if (!q || this.won) return; if (e.k === 'hit' && e.i === me) this.hurt = 110; if (e.k === 'faced' && e.i !== me) this.lost = 160; if (e.k === 'early' && e.i === me) this.soon = 110; if (q.hear?.(e, me, this)) this.count(); }
   /* a punch has gone over him: he was down low at the moment it would have landed */
   ducked() { const { s, f, g, gap } = this; if (s.att(g)) { const at = s.m(g).hit[0]; if (g.p < at - 1) this.under = 0; else if (g.p < at + 2 && gap < 1.4) this.under = f.mv === 'crouch' ? 1 : 0; return false; } const ok = this.under && !this.hurt; this.under = 0; return !!ok; }
   /* he has jumped, and come down on the other side */
