@@ -427,7 +427,7 @@ $('#mb').onclick = () => { snd.setMute(!snd.muted()); $('#mb').style.opacity = s
 /* ---- somebody somewhere else ---- */
 const out = at => { if (sim) leave(at); else { state = at; lobby.show(at); } };
 const travel = place => { if (PLACES.some(p => p.id === place) && place !== opt.place) { opt.place = place; stage.go(place); crowd.go(place); } snd.ahead(tuneOf()); };
-const story = new Story({ $, snd, opt, travel, wake: () => { full(true); snd.start(); snd.score('menu'); }, get state() { return state; }, begin: () => begin(), rumble: (who, size, first, step) => ring.tale(who, size, step, first), names: l => { alias = l ? { ...NAMES, ...l } : null; }, brain: (i, l) => { brains[i] = new Brain(i, l); }, say, clear: () => leave('title') });
+const story = new Story({ $, snd, opt, travel, wake: () => { full(true); snd.start(); snd.score('menu'); }, get state() { return state; }, begin: () => begin(), rumble: (who, size, first, step, bring) => ring.tale(who, size, step, first, bring), names: l => { alias = l ? { ...NAMES, ...l } : null; }, brain: (i, l) => { brains[i] = new Brain(i, l); }, say, clear: () => leave('title') });
 const online = new Online({
   opt, lobby, locker, begin, round, rematch, sim: () => sim, state: () => state, wake: () => { full(true); snd.start(); snd.score('menu'); }, leave: () => out('pick'), hold: () => pause(true), bell: () => snd.play('bell', 1, 0, 1.6), travel, rum: m => ring.party.hear(m),
   /* somebody at the other end is waiting for an answer */
