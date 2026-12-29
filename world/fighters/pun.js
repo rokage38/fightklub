@@ -45,5 +45,28 @@ export default {
       [420, .75, [.75, 2.1, 3.3, -.05], [.7, 1.7, 3.1, 0], [.4, .45], [.35, .6], 38],
       [528, .8, [.5, .8, 3.4, -.04], [.25, .95, 2.8, 0], [.1, 1.15], [.05, 1.25], 36],
     ],
+    /* the way it is played when the drawings are here (img/reels/pun-g.reel, out of one film, two and a half ticks to every picture of it).
+       He is out with the dogs. The chains go, he goes green, rips the road up like a carpet, jumps after whoever it is, catches them above the clouds and takes them down head first. Then he has a smoke, and the dogs walk on with him */
+    drawn: {
+      len: 1040, place: 'pun', mid: .5, calm: 0, vr: null, ruin: null, tone: [[0, 0], [1040, 0]],
+      part: 'g', holes: {}, stand: {
+        walk: { from: 't', pose: 'idle', feet: 1, size: .96, x: -.14, flip: 1, wash: 'rgba(10,20,34,.5)' }, legs: { from: 't', pose: 'idle', feet: 1, size: 1, wash: 'rgba(12,26,38,.42)' }, rip: { from: 't', pose: 'idle', feet: 1, size: 1, wash: 'rgba(12,30,40,.42)' }, heave: { pose: 'hit', feet: 1, size: 1.04, wash: 'rgba(12,30,40,.38)' },
+        tide: { pose: 'hit', size: 1.15, wash: 'rgba(12,30,40,.4)' }, moon: { pose: 'hit', size: 1.1, turn: [0, 2.6], wash: 'rgba(14,26,44,.45)' }, sun: { pose: 'fly', pick: [.6, 1], size: 440, flip: 1, wash: 'rgba(120,50,20,.3)' }, catch: { pose: 'lie', size: 440, lean: 1, flip: 1, wash: 'rgba(110,50,20,.3)' },
+        dive: { from: 't', pose: 'idle', size: 900, y: -.3, turn: [Math.PI, Math.PI], wash: 'rgba(110,60,30,.25)' }, ring: { from: 't', pose: 'idle', size: 4, y: .36, wash: 'rgba(110,60,40,.25)' }, drop: { from: 't', pose: 'idle', size: 330, turn: [Math.PI, Math.PI], wash: 'rgba(12,30,40,.4)' }, hole: { pose: 'lie', size: 330, flip: 1, wash: 'rgba(12,26,36,.42)' } },
+      reel: { to: 836, cuts: [
+        ['walk', 125, { quake: [[0, 0], [.2, .004], [1, 0]] }], ['legs', 68, {}], ['chain', 30, { time: [[0, 0], [1, 1]], quake: [[0, 0], [.3, 0], [.4, .06], [1, .01]] }], ['mad', 48, { struck: 1, quake: [[0, .09], [.4, .02], [1, .03]], lines: [[0, .7], [.6, .1], [1, 0]] }],
+        ['rip', 20, { quake: [[0, .01], [1, .03]] }], ['heave', 40, { time: [[0, 0], [1, 1]], quake: [[0, .05], [1, .03]] }], ['tide', 60, { time: [[0, 0], [1, 1]], quake: [[0, .02], [.75, .02], [.85, .1], [1, .03]] }], ['moon', 60, { time: [[0, 0], [1, 1]], quake: [[0, .08], [.3, .01], [1, 0]], lines: [[0, .7], [.3, 0], [1, 0]] }],
+        ['pit', 30, { quake: [[0, 0], [1, .03]] }], ['cloud', 42, { struck: 1, time: [[0, 0], [1, 1]], quake: [[0, .1], [.4, .02], [1, 0]] }], ['sun', 28, {}], ['catch', 25, { time: [[0, 0], [1, 1]], quake: [[0, .05], [.4, .01], [1, .01]] }],
+        ['dive', 45, { from: .27, time: [[0, 0], [1, 1]], quake: [[0, .01], [1, .03]], lines: [[0, .2], [1, .6]] }], ['ring', 60, { time: [[0, 0], [1, 1]], quake: [[0, .02], [1, .05]], lines: [[0, .1], [1, .7]] }], ['drop', 45, { time: [[0, 0], [1, 1]], quake: [[0, 0], [.17, 0], [.2, .13], [.6, .05], [1, .02]] }], ['hole', 110, { from: .1, time: [[0, 0], [1, 1]] }],
+      ].map(([shot, ticks, o]) => ({ part: 'g', by: 0, shot, for: ticks, push: .02, ...o })) },
+      face: { a: [[0, 1]], v: [[0, 1]] },
+      a: [[0, 'idle', 0, .8], [900, 'roar', 0, .7]], v: [[0, 'down', 'lie', 0]],
+      ax: [[0, -.1, 0], [1040, -.1, 0]], vx: [[0, 1.5, 0], [1040, 1.5, 0]],
+      ev: [[10, 'step', 0], [40, 'step', 0], [68, 'step', 0], [84, 'chain', 0], [104, 'breath'], [130, 'deep', 'suck', 1], [150, 'crack', .8], [172, 'crack', 1], [203, 'chain', 0], [206, 'crash', 1, 0], [223, 'doom', 1, 1], [226, 'voice', 'end'], [280, 'crack', 1.2], [293, 'crash', 1, 0], [312, 'crack', 1.3], [336, 'swoosh', 0], [352, 'swoosh', 2], [381, 'crash', 1, 1], [392, 'whip', .4], [396, 'swoosh', 3], [452, 'beat'], [466, 'beat'], [480, 'doom', 1, 1], [483, 'gust', 0, 1], [523, 'breath'], [551, 'body', 1, 1], [566, 'swoosh', -2], [580, 'gust', 0, 1], [600, 'swoosh', 2], [622, 'deep', 'suck', 1], [650, 'swoosh', 3], [690, 'doom', 1, 1], [692, 'crash', 1, 0], [706, 'crash', 1, 0], [752, 'flint', .2], [776, 'breath'], [800, 'step', 0], [822, 'step', 0], [862, 'cheer', 0], [906, 'roar']],
+      shots: [
+        [0, 1, [.7, 1.1, 3.7, 0], [.6, 1.12, 3.3, .01], [.52, 1.08], [.5, 1.1], 36],
+        [836, .9, [.5, .55, 3.9, .02], [.4, .8, 3.4, 0], [.1, .95], [.05, 1.05], 38],
+      ],
+    },
   },
 };

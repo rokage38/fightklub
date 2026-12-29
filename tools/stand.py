@@ -7,6 +7,7 @@ from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]; REELS = ROOT / 'img/reels'; IDS = 'pun gus yas aram ro bk hass ahmz scribz mo'.split()
+PLATES = Path('/mnt/project-files/friends-fighter/reels/plates')      # a drawing of the same place without him, for where no other drawing shows it
 # where in the clip of somebody going down they are off their feet
 FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4], mo=[2, 3, 4, 5])
 def read(p):
@@ -36,10 +37,18 @@ def shadow(a, zone, lim, least, grey=0, blue=0):
     for i in range(1, n):
         if s[i][4] > least and zone(c[i][0], c[i][1], s[i]): out |= (l == i).astype('uint8')
     return out
-STAND = [(.33, .02), (.63, .02), (.63, .2), (.7, .27), (.9, .33), (1, .78), (.92, .86), (.8, .6), (.76, 1), (.2, 1), (.2, .6), (.06, .86), (0, .78), (.1, .33), (.28, .27), (.33, .2)]; KNEEL = [(0, 1), (0, .82), (.2, .6), (.35, .25), (.6, 0), (.85, 0), (1, .18), (.95, .4), (1, 1)]
+STAND = [(.33, .02), (.63, .02), (.63, .2), (.7, .27), (.9, .33), (1, .78), (.92, .86), (.8, .6), (.76, 1), (.2, 1), (.2, .6), (.06, .86), (0, .78), (.1, .33), (.28, .27), (.33, .2)]; LYING = [(0.0, 0.35), (0.03, 0.28), (0.06, 0.41), (0.13, 0.39), (0.09, 0.09), (0.12, 0.0), (0.15, 0.19), (0.22, 0.25), (0.44, 0.19), (0.75, 0.19), (0.82, 0.28), (0.88, 0.25), (0.9, 0.17), (0.95, 0.19), (1.0, 0.41), (0.97, 0.62), (0.94, 0.65), (0.84, 0.6), (0.82, 0.73), (0.65, 0.86), (0.49, 1.0), (0.48, 0.9), (0.57, 0.82), (0.31, 0.75), (0.05, 0.75)]; KNEEL = [(0, 1), (0, .82), (.2, .6), (.35, .25), (.6, 0), (.85, 0), (1, .18), (.95, .4), (1, 1)]
 def traced(o, k, shape):
     """he is dark, and so is what is round him: his outline by hand, in a box that goes with the camera. keys: (drawing, left, top, right, bottom)"""
     K = np.array(o['keys'], 'float32'); x0, y0, x1, y1 = (np.interp(k, K[:, 0], K[:, j]) for j in range(1, 5)); m = np.zeros(shape, 'uint8'); cv2.fillPoly(m, [np.int32([(x0 + u * (x1 - x0), y0 + v * (y1 - y0)) for u, v in o['trace']])], 1); return m
+def boots(a, m, lim):
+    """his shoes catch a little light: whatever is nearly as dark, right under him"""
+    if not m.any(): return m
+    X = np.where(m.any(0))[0]; y = int(np.where(m.any(1))[0][-1]); z = np.zeros_like(m); z[max(0, y - 40):y + 190, max(0, X[0] - 12):X[-1] + 30] = 1
+    n, l, s, c = cv2.connectedComponentsWithStats(cv2.morphologyEx((a.max(2) < lim).astype('uint8') & z, cv2.MORPH_OPEN, np.ones((5, 5)))); out = m.copy()
+    for i in range(1, n):
+        if s[i][4] > 150 and s[i][1] < y + 14: out |= (l == i).astype('uint8')
+    return out
 def sane(H):
     """the camera only ever drifts: anything else is a wrong guess"""
     P = np.float32([[[0, 0]], [[1120, 0]], [[1120, 630]], [[0, 630]]]); d = cv2.perspectiveTransform(P, H) - P; return H if np.abs(d).max() < 420 and cv2.isContourConvex(np.int32(d + P)) else None
@@ -100,23 +109,43 @@ FILM = dict(
          'office': dict(like=('flight', 5, .72), zone=0, lim=0, least=0, fat=25, reach=0, front=1), 'wall': dict(zone=lambda x, y, s: 330 < x < 800 and y > 100 and s[4] < 220000 and s[1] > 30, lim=20, blue=46, least=120, fat=21, reach=0, front=1), 'vault': dict(zone=lambda x, y, s: 400 < x < 700 and 215 < y < 400 and s[2] < 260, lim=52, least=10, fat=31, reach=0, bury=(-14, 170, 80))},
     aram={'sit': dict(zone=lambda x, y, s: x > 700 and s[0] > 690 and s[2] < 260 and (s[4] > 2500 or y > 500), lim=32, least=150, fat=19, reach=0), 'curl': dict(zone=lambda x, y, s: x > 600 and s[0] > 480 and s[1] < 560, lim=9, least=40, fat=11, reach=0, peek=420), 'glow': dict(k=(8, 30), trace=STAND, keys=((8, 471, 310, 638, 630), (12, 471, 308, 640, 630), (24, 469, 300, 667, 630), (30, 468, 297, 676, 630)), zone=0, lim=0, least=0, fat=23, reach=0),
           'grab': dict(k=(0, 6), zone=lambda x, y, s: 470 < x < 720 and y > 200, lim=14, least=60, fat=9, reach=0, peek=300), 'fist': dict(zone=lambda x, y, s: 380 < x < 700 and 200 < y < 560 and s[4] < 60000, lim=12, least=250, fat=9, reach=0, peek=260), 'ashes': dict(trace=KNEEL, keys=((0, 446, 400, 556, 508), (36, 432, 402, 545, 510)), zone=0, lim=0, least=0, fat=23, reach=0, front=1), 'walk': dict(trace=KNEEL, keys=((0, 236, 427, 365, 542), (14, 240, 421, 368, 531), (29, 283, 413, 376, 511)), zone=0, lim=0, least=0, fat=13, reach=0)},
+    pun={'walk': dict(k=(13, 50), zone=lambda x, y, s: s[4] > 9000, lim=9, least=4000, boots=26, fat=19, reach=0, plates=((25, 36, 'pun-walk-30.png'), (36, 50, 'pun-walk-49.png')), also=((30, 50, 600, 548, 712, 628),), box=((13, -210, -260, 2100), (16, 95, -250, 1950), (20, 285, -230, 1530), (24, 430, -200, 1110), (28, 490, -190, 720), (36, 510, -100, 607), (50, 506, -100, 607))),
+         'legs': dict(k=(0, 14), zone=lambda x, y, s: 470 < x < 650 and s[0] > 470 and s[0] + s[2] < 660, lim=30, least=60, fat=11, reach=0, peek=60, late=7, box=((0, 559, 99, 545), (4, 559, 118, 560), (6, 559, 160, 625), (8, 559, 195, 700), (10, 559, 330, 900), (14, 559, 480, 1100))),
+         'rip': dict(zone=lambda x, y, s: x > 700 and s[4] > 9000, lim=9, least=3000, boots=36, fat=25, reach=0, box=((0, 880, -470, 487), (6, 880, -480, 482), (7, 880, -480, 482))), 'heave': dict(zone=lambda x, y, s: x > 560 and s[4] > 3000 and s[1] < 200, lim=9, least=900, boots=26, fat=21, reach=0),
+         'tide': dict(k=(0, 6), zone=lambda x, y, s: s[0] < 460 and y < 450 and x > 200, lim=16, least=30, fat=9, reach=0), 'moon': dict(zone=lambda x, y, s: 480 < x < 650 and 100 < y < 420, lim=30, least=60, fat=9, reach=0),
+         'sun': dict(zone=lambda x, y, s: y > 300, lim=44, least=200, fat=13, reach=0), 'catch': dict(zone=lambda x, y, s: s[4] > 300, lim=44, least=200, fat=5, reach=0, peek=60, turns=1), 'dive': dict(zone=lambda x, y, s: x > 520, lim=44, least=300, fat=5, reach=0, peek=1200), 'ring': dict(zone=lambda x, y, s: x > 560, lim=36, least=30, fat=5, reach=0, peek=1200),
+         'drop': dict(k=(1, 11), zone=lambda x, y, s: 500 < x < 700 and y < 520, lim=24, least=60, fat=5, reach=0, peek=60), 'hole': dict(k=(4, 44), zone=lambda x, y, s: y > 470 and 500 < x < 840 and s[1] < 580, lim=((4, 52), (5, 44), (8, 26)), least=200, fat=13, reach=3, over=16)},
+    hass={'crowd': dict(zone=lambda x, y, s: 520 < x < 590, lim=16, least=500, fat=11, reach=0), 'surf': dict(zone=lambda x, y, s: 640 < x < 1060 and y > 450 and s[3] > 40, lim=16, least=60, fat=9, reach=0), 'wash': dict(zone=lambda x, y, s: 560 < x < 700 and y > 380, lim=16, least=300, fat=11, reach=0), 'crash': dict(zone=lambda x, y, s: x > 560 and s[4] > 500, lim=16, least=300, fat=11, reach=0),
+          **{f'm{i}': dict(zone=lambda x, y, s: x > 520, lim=16, least=120, fat=17, reach=0, over=0, fist=1) for i in range(1, 10)}, 'bike': dict(zone=lambda x, y, s: 560 < x < 1010 and y > 400, lim=((0, 16), (11, 16), (13, 26), (18, 26)), least=200, fat=15, reach=0, over=12, fist=1),
+          'bam': dict(k=(3, 12), zone=lambda x, y, s: 430 < x < 760 and (y > 360 or x > 600 and y > 290), lim=28, least=30, fat=7, reach=0, peek=1200), 'pins': dict(k=(0, 6), zone=lambda x, y, s: 400 < x < 760 and (y > 380 or x > 600 and y > 300), lim=28, least=30, fat=7, reach=0, peek=1200),
+          'road': dict(zone=lambda x, y, s: 400 < x < 640 and 505 < y < 597 and s[2] > 24, lim=26, least=120, fat=9, reach=0), 'pillar': dict(trace=LYING, keys=((0, 460, 508, 644, 561), (2.5, 458, 516, 644, 562), (5.5, 455, 521, 646, 568), (10.5, 453, 525, 647, 571)), zone=0, lim=0, least=0, fat=15, reach=0),
+          'ruins': dict(trace=LYING, keys=((0, 453, 525, 647, 571), (1.5, 451, 526, 647, 571), (7.5, 445, 530, 654, 580), (12.5, 436, 536, 660, 590), (20, 422, 546, 674, 606), (28, 413, 552, 680, 616)), zone=0, lim=0, least=0, fat=15, reach=0), 'sit': dict(zone=lambda x, y, s: x < 420 and y > 480, lim=26, least=60, fat=15, reach=0, gone=1)},
     mo2={'street': dict(zone=lambda x, y, s: x > 640 and s[3] > 250, lim=16, least=6000, fat=15, reach=0, more=('yank',)), 'yank': dict(k=(0, 4), zone=lambda x, y, s: x > 430 and s[4] > 5000, lim=16, least=2500, fat=15, reach=8), 'kick': dict(zone=lambda x, y, s: 440 < x < 1000 and y < 460 and s[1] > 5, lim=16, least=900, fat=13, reach=0, more=('runway',)), 'land': dict(zone=lambda x, y, s: x > 620 and y > 330, lim=30, least=60, fat=25, reach=30)},
 )
 # Mo's special is a film too, so it comes out of mo-b.reel and goes into mo-a.reel, where everybody else keeps what they do to somebody
 SRC = {'mo2': ('mo-b', 'mo-a')}; src = lambda i, k: SRC[i][k] if i in SRC else i + ('-f', '-g')[k]
 def one(a):
     i, name = a; o = FILM[i][name]; L, F = read(REELS / f'{src(i, 0)}.reel'); s, n = L['shots'][name]; k0, k1 = o.get('k', (0, n)); k1 = min(k1, n)
-    A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [np.zeros(q.shape[:2], 'uint8') if o.get('like') or o.get('keys') else shadow(q, o['zone'], o['lim'], o['least'], o.get('grey', 0), o.get('blue', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at, tops = {}, [], {}; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
+    A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [np.zeros(q.shape[:2], 'uint8') if o.get('like') or o.get('keys') else shadow(q, o['zone'], np.interp(k, *zip(*o['lim'])) if isinstance(o['lim'], tuple) else o['lim'], o['least'], o.get('grey', 0), o.get('blue', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at, tops = {}, [], {}; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
     if o.get('like'): M = [like(q, L, F, *o['like']) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]
+    if o.get('boots'): M = [boots(q, m, o['boots']) for m, q in zip(M, A)]
+    for a, b, x0, y0, x1, y1 in o.get('also', ()):      # a bit of him the light catches, which the darkness misses
+        for k in range(a, b): M[k][y0:y1, x0:x1] = 1
     if o.get('keys'): M = [traced(o, k, q.shape[:2]) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]
     B = [whole(m, q) if m.any() else m for m, q in zip(M, A)] if o.get('front') else M
     for k, m in enumerate(M):
         if not m.any(): at.append(0); continue
-        g, x, y = lean(m); X = np.where(m.any(0))[0]; Y = np.where(m.any(1))[0]; at.append([round(x), round(y), round(g, 3), int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])]); p = clean(A, B, k, o['fat'], o['reach'], more); out[k] = webp(p, 66)
+        if o.get('gone'): at.append(0); out[k] = webp(clean(A, B, k, o['fat'], o['reach'], more), 66); continue      # only a hand sticks out, and nobody can tell whose
+        g, x, y = lean(m); X = np.where(m.any(0))[0]; Y = np.where(m.any(1))[0]; at.append([round(x), round(y), round(g, 3), int(X[0]), int(Y[0]), int(X[-1]), int(Y[-1])]); p = clean(A, B, k, o['fat'], o['reach'], [*(np.array(Image.open(PLATES / f).convert('RGB')) for a, b, f in o.get('plates', ()) if a <= k < b), *more]); out[k] = webp(p, 66)
+        if o.get('box'): K = np.array(o['box'], 'float32'); cx, y0, y1 = (float(np.interp(k, K[:, 0], K[:, j])) for j in (1, 2, 3)); at[-1] = [round(cx), round((y0 + y1) / 2), round(g, 3), round(cx) - 9, round(y0), round(cx) + 9, round(y1)]      # he is only partly in the picture: where all of him would be (drawing, middle, head, feet)
+        if o.get('turns') and k and at[k - 1]: d = at[-1][2] - at[k - 1][2]; at[-1][2] = round(at[-1][2] - np.pi * round(d / np.pi), 3)      # he goes right round
+        if o.get('over') is not None and k >= o['over']:      # whoever walks in front of him: skin, a dog, a white shoe. The street is blue
+            x0, y0, x1, y1 = max(0, int(X[0]) - 150), max(0, int(Y[0]) - 110), min(m.shape[1], int(X[-1]) + 190), min(m.shape[0], int(Y[-1]) + 60); q = A[k].astype(int); f = (((q[..., 0] - q[..., 2] > 46) & (q[..., 0] > 90) | (q.min(2) > 206) & (q.max(2) - q.min(2) < 17)) if o.get('fist') else (q[..., 0] - q[..., 2] > 4) & (q.max(2) > 34) | (q.min(2) > 120)).astype('uint8'); n, l, sz, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(f, cv2.MORPH_CLOSE, np.ones((3, 3)) if o.get('fist') else np.ones((9, 9))))
+            f = sum(((l == i).astype('uint8') for i in range(1, n) if sz[i][4] > (250 if o.get('fist') else 1500)), np.zeros_like(m)); tops[k] = ([x0, y0], webp(np.dstack([A[k], cv2.GaussianBlur(f.astype('float32') * 255, (0, 0), 1).astype('uint8')])[y0:y1, x0:x1], 60))
         if o.get('bury'):      # half sunk in whatever he has landed in: the lower half of the place goes over him again, with a ragged edge
             dy, w, h = o['bury']; x0, y0 = max(0, round(x) - w), round(y) + dy; q = p[y0:y0 + h, x0:x0 + 2 * w]; r = np.random.default_rng(7); e = cv2.resize(r.random((1, 2 * w // 9)).astype('float32'), (q.shape[1], 1), interpolation=cv2.INTER_NEAREST)[0] * 9 + cv2.resize(r.random((1, 9)).astype('float32'), (q.shape[1], 1), interpolation=cv2.INTER_CUBIC)[0] * 22
             tops[k] = ([x0, y0], webp(np.dstack([q, cv2.GaussianBlur((np.arange(q.shape[0])[:, None] > e[None]).astype('float32') * 255, (0, 0), .7).astype('uint8')]), 60))
-        if o.get('peek'):      # he is only seen where the black of him was: through the smoke, between the fingers
+        if o.get('peek') and k >= o.get('late', 0):      # he is only seen where the black of him was: through the smoke, between the fingers
             j = o['peek']; x0, y0, x1, y1 = max(0, int(X[0]) - j), max(0, int(Y[0]) - j), min(m.shape[1], int(X[-1]) + j), min(m.shape[0], int(Y[-1]) + j); u = 255 - cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), 'uint8')).astype('float32') * 255, (0, 0), 1); tops[k] = ([x0, y0], webp(np.dstack([A[k], u.astype('uint8')])[y0:y1, x0:x1], 60))
         if o.get('front'):
             f = front(A[k], m, p, o['front'] > 1)
