@@ -26,6 +26,8 @@ export const SKILLS = {
     [S1, 'knee', 'STEP IN KNEE', { end: 'launch' }], [S2, 'kick', 'CUT THE ROPE', { end: 'floor' }], [S3, 'teep', 'PAD WORK', { end: 'push' }], [S4, 'kick', 'MAIN EVENT', { end: 'floor', smash: .45 }]),
   scribz: own([{ name: 'SPINNING ROOM', twice: .95, speed: 1.12, colour: '#c79bff' }, { name: 'ONE MORE', speed: 1.3, dmg: 1.55, soft: .85, colour: '#ffe05a' }],
     [S1, 'upper', 'TWO FOR ONE', { end: 'launch' }], [S2, 'kick', 'WET FLOOR', { end: 'floor' }], [S3, 'lunge', 'TAXI', { end: 'push' }], [S4, 'kick', 'LOCK IN', { end: 'floor', smash: .45 }]),
+  wishah: own([{ name: 'OPEN PLAN', speed: 1.3, soft: .8, colour: '#8dffd0' }, { name: 'OVER BUDGET', through: 1, dmg: 1.3, colour: '#ffb84a' }],
+    [S1, 'upper', 'ROOF TERRACE', { end: 'launch' }], [S2, 'kick', 'BLUEPRINT', { end: 'floor' }], [S3, 'lunge', 'SITE CLEARANCE', { end: 'push' }], [S4, 'kick', 'FINAL DRAFT', { end: 'floor', smash: .45 }]),
 };
 /* the blows on the way to those, for whoever has nothing there yet */
 export const STEPS = { 'H L': ['hook', { far: 1 }], 'L L dL': ['low'], 'fL L': ['hook'], 'fL L L': ['cross'], 'L H': ['knee'], 'L H L': ['hook'], 'L H L L': ['cross'], 'L L L': ['hook'], 'L L L L': ['cross'] };

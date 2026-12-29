@@ -10,7 +10,7 @@ who, root = sys.argv[1:3]; S = 4096; PAD = 2
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art')
 G = MOVES[who]
 ppm = 360                                   # stored pixels in a metre
-imgs, meta, palms = [], {}, []
+imgs, meta, palms = [], {}, []; done, boxes = {}, {}      # done: which pictures are on a sheet already
 def body(a):                                # middle of the body: weighted to hips and thighs, so arms and kicks do not pull it
     ys = np.where(a.any(1))[0]; y0, y1 = ys[0], ys[-1]; h = y1 - y0
     b = a[y0 + int(h * .42):y0 + int(h * .72)]; xs = np.where(b)[1]
@@ -69,17 +69,22 @@ for name, m in G['moves'].items():
     marks = {a: ([src.index(j) for j in v] if isinstance(v, list) else src.index(v)) for a, v in m.get('marks', {}).items()}; fr = []
     if 'hit' in marks:                      # how far in front of his feet the fist or boot gets, in metres
         d = c['dir_x']; m['tip'] = round(max((np.where(al[n].any(0))[0][::d][-1] - r[n]) * d for n in range(marks['hit'][0], marks['hit'][1] + 1)) / c['tall'] * H, 3)
+    if m.get('rubber'):                     # an arm that stretches: how far it has got in every picture, and where on its way back it is as long as this
+        d = c['dir_x']; T = [round(float((np.where(a.any(0))[0][::d][-1] - r[n]) * d / c['tall'] * H), 3) for n, a in enumerate(al)]; h0, h1 = marks['hit']; home = src.index(m['rubber']); m['tips'] = T; m['free'] = home; print(' ', name, 'reaches', T[h0:h1 + 1], 'back', T[h1 + 1:home + 1])
     for im, x, first in zip(raw, r, under or raw):
         if fr and im is prev:                   # the same picture once more: no more room on the sheet, only a place of its own
             j = imgs[-1][3] if len(imgs[-1]) > 3 else len(imgs) - 1; fr.append(len(imgs)); imgs.append((imgs[j][0], round((b[0] - x) * k, 1), imgs[j][2], j)); palms += palms[-1:]; continue
-        prev = im
-        b = im.getchannel('A').point(lambda v: 255 if v > 10 else 0).getbbox(); q = im.crop(b)
+        prev = im; key = None if m.get('soften') else (c['dir'], src[len(fr)], k, m.get('head')); j = done.get(key)
+        if key and j is not None:               # packed already, for another move or earlier in this one
+            fr.append(len(imgs)); imgs.append((imgs[j][0], round((boxes[key][0] - x) * k, 1), round((boxes[key][1] - c['ground']) * k, 1) if not m.get('head') else imgs[j][2], j)); palms += [palms[j]] if G.get('hands') else []; b = boxes[key]; continue
+        if key: done[key] = len(imgs)
+        b = im.getchannel('A').point(lambda v: 255 if v > 10 else 0).getbbox(); q = im.crop(b); boxes[key] = b
         pre = Image.merge('RGBA', [*[Image.composite(ch, Image.new('L', q.size), q.getchannel('A')) for ch in q.split()[:3]], q.getchannel('A')])  # shrink with colour already times alpha, or edges go dark
         q = pre.resize((max(1, round(q.width * k)), max(1, round(q.height * k))), Image.LANCZOS)
         A = np.asarray(q).astype(np.float32); a = A[..., 3:]; rgb = np.where(a > 0, A[..., :3] * 255 / np.maximum(a, 1), 0); q = Image.fromarray(np.concatenate([np.clip(rgb, 0, 255), a], -1).astype(np.uint8))
         if G.get('hands'): palms.append(hands(first, x, c['ground'], H / c['tall']))
         fr.append(len(imgs)); imgs.append((q, round((b[0] - x) * k, 1), round((b[1] - c['ground']) * k if not m.get('head') else -H * ppm * .98 + (b[1] - (hair(im) if m['head'] == 1 else np.where((np.asarray(im)[..., 3] > 200).sum(1) > 40)[0][0])) * k, 1)))     # head: 1 in the air, hung from the top of his head, not of his fists; the game lifts him. 2 for somebody with no hair: from the top of the picture
-    meta[name] = {'f': fr, 'r': [round((x - r[0]) / c['tall'] * H * c['dir_x'], 4) for x in r], **{a: m[a] for a in m if a not in ('clip', 'from', 'to', 'list', 'root', 'soft', 'join', 'soften', 'even', 'marks', 'drift', 'head')}, **({'speed': round(abs(float(r[-1] - r[0])) / (len(r) - 1) * m['fps'] / c['tall'] * H, 3)} if m.get('root') == 'walk' else {}), **{a: ([at[j] for j in v] if isinstance(v, list) else at[v]) for a, v in marks.items()}}
+    meta[name] = {'f': fr, 'r': [round((x - r[0]) / c['tall'] * H * c['dir_x'], 4) for x in r], **{a: m[a] for a in m if a not in ('clip', 'from', 'to', 'list', 'root', 'soft', 'join', 'rubber', 'soften', 'even', 'marks', 'drift', 'head')}, **({'speed': round(abs(float(r[-1] - r[0])) / (len(r) - 1) * m['fps'] / c['tall'] * H, 3)} if m.get('root') == 'walk' else {}), **{a: ([at[j] for j in v] if isinstance(v, list) else at[v]) for a, v in marks.items()}}
 if palms:                                   # a hand behind his back or face stays where it last was
     last = next(q for q in palms if len(q) == 2)
     for i, q in enumerate(palms):
@@ -90,13 +95,15 @@ if len(sys.argv) > 3:
     from key import cut
     q = Image.fromarray(cut(np.asarray(Image.open(sys.argv[3]).convert('RGB')))); q = tidy(q, c.get('key', 'b')); al = np.asarray(q)[..., 3] > 100; ys = np.where(al.any(1))[0]; x = body(al); bx = q.getchannel('A').point(lambda v: 255 if v > 10 else 0).getbbox(); m = H / (ys[-1] - ys[0]); q = q.crop(bx); q.save(f'{out}/{who}-big.webp', quality=88, method=5)
     big = {'big': {'x': round((bx[0] - x) * m, 4), 'top': round((ys[-1] - bx[1]) * m, 4), 'w': round(q.width * m, 4), 'h': round(q.height * m, 4)}}
-order = sorted((i for i in range(len(imgs)) if len(imgs[i]) == 3), key=lambda i: -imgs[i][0].height); atl, spots = [], [None] * len(imgs); x = y = rowh = 0; cur = None
+order = sorted((i for i in range(len(imgs)) if len(imgs[i]) == 3), key=lambda i: -imgs[i][0].height); atl, spots = [], [None] * len(imgs)
+rows, foot = [], []                          # shelves: every picture goes on the first one it fits on. foot: how far down each sheet is full
 for i in order:
-    q = imgs[i][0]
-    if cur is None or x + q.width + PAD > S:
-        if cur is not None: x = 0; y += rowh + PAD; rowh = 0
-        if cur is None or y + q.height + PAD > S: cur = Image.new('RGBA', (S, S)); atl.append(cur); x = y = rowh = 0
-    cur.paste(q, (x, y)); spots[i] = [len(atl) - 1, x, y, q.width, q.height, imgs[i][1], imgs[i][2]]; x += q.width + PAD; rowh = max(rowh, q.height)
+    q = imgs[i][0]; r = next((r for r in rows if r[2] + q.width <= S), None)
+    if not r:
+        n = next((n for n, y in enumerate(foot) if y + q.height <= S), None)
+        if n is None: n = len(foot); foot.append(0); atl.append(Image.new('RGBA', (S, S)))
+        r = [n, foot[n], 0]; rows.append(r); foot[n] += q.height + PAD
+    atl[r[0]].paste(q, (r[2], r[1])); spots[i] = [r[0], r[2], r[1], q.width, q.height, imgs[i][1], imgs[i][2]]; r[2] += q.width + PAD
 for f in os.listdir(out):
     if re.fullmatch(who + r'-\d+\.webp', f): os.remove(f'{out}/{f}')
 for i, q in enumerate(imgs):

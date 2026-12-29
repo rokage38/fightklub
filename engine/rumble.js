@@ -114,6 +114,7 @@ export class Rumble extends Sim {
     const can = h => h !== f && !this.mates(f, h) && !h.inv && !h.enter && !h.out && Math.abs(h.z - f.z) <= LINE && (h.x - f.x) * f.d > 0 && (h.x - f.x) * f.d <= m.reach + .14 && (h.mv !== 'down' || h.air); if (!can(g)) { g = this.left().find(can); if (!g) return; } if (g.hang) { this.pry(f, g, m); return; } const was = g.hp, weak = g.weak, at = f.at; f.at = g.i; if (!g.combo || this.foe(g) === f) g.at = f.i; else if (g.mv !== 'hit') g.at = f.i;
     const had = f.hits; super.strike(f, g, m); if (f.hits === had) { if (g !== this.f[at] && this.f[at]?.on) f.at = at; return; } g.hurt = this.t; g.from = f.i; g.at = f.i; g.keep = 0; if (weak && !this.toss && (this.big(f, m) || g.mv === 'down' || f.mod?.end)) this.send(g, f.d); else if (g.hp < was - 8) g.keep = 0;
   }
+  same(f, g) { return !!this.duel || !(Math.abs(f.z - g.z) > LINE + .06 || g.enter || g.grip || g.out || g.hang || g === f || this.mates(f, g)); }
   grab(f, g, sure) { if (this.duel) return super.grab(f, g, sure); if (Math.abs(f.z - g.z) > LINE + .06 || g.enter || g.grip || g.out || g.hang || g === f || this.mates(f, g)) return false; if (sure) f.at = g.i; const ok = super.grab(f, g, sure); if (ok) { g.at = f.i; f.at = g.i; } return ok; }
   /* weak, and hit properly: he goes the length of the street, and over the end of it */
   send(g, d) { this.go(g, 'down', 1); g.air = 9; g.up = Math.max(.2, g.up); g.vy = .078; g.push = d * 17; g.fling = d; this.emit('sent', { i: g.i, x: g.x, d, by: g.from }); }

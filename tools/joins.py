@@ -20,7 +20,7 @@ if __name__ == '__main__':
             if (a, b) not in D: D[a, b] = D[b, a] = float(np.abs(P(a) - P(b)).sum()) / 1e5
             return D[a, b]
         for a, m in M.items():
-            J['join'][a] = {}; f, z = m['f'], m['hit'][1] + 1
+            J['join'][a] = {}; f, z = m['f'], max(m['hit'][1] + 1, m.get('free', 0))      # one that stretches is brought home first
             for b, n in M.items():
                 most = 1.7 * TICKS.get(b, TICKS.get(n.get('kind'), 12)); g, h = n['f'], n['hit'][0]; c = [(far(f[j], g[i]), j, i) for j in range(min(z, len(f) - 1), len(f)) for i in range(max(1, h)) if n['r'][i] < .3 and (j - z + h - i <= most or j == z and i == h - 1)] or [(far(f[min(z, len(f) - 1)], g[0]), min(z, len(f) - 1), 0)]      # not from half way through a run: he would be there without having moved
                 d, j, i = min(c); was += far(f[min(z, len(f) - 1)], g[0]); now += d; J['join'][a][b] = [j, i]

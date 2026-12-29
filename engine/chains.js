@@ -10,7 +10,7 @@ const DO = {
   floor: { L: ['low', { end: 'launch', scoop: 1, far: 1 }], H: ['sweep', { end: 'launch', scoop: 1, far: 1 }] },
 };
 DO.floor.dL = DO.floor.fL = DO.floor.L; DO.floor.dH = DO.floor.fH = DO.floor.H;
-const kits = {}, HAND = new Set(['low', 'sweep', 'lunge', 'airkick']);
+const kits = {}, HAND = new Set(['snare', 'low', 'sweep', 'lunge', 'airkick']);
 const kit = (id, M) => kits[id] ||= (o => { for (const [k, m] of Object.entries(M)) if (m.hit && !HAND.has(k)) o[m.big ? 'H' : 'L'].push(k); if (!o.H.length) o.H.push('kick'); return o; })({ L: [], H: [] });
 export function doing(id, sit, pre, b, M) {
   const [k, mod = {}] = DO[sit][pre + b], K = kit(id, M), mv = M[k] ? k : k === 'low' ? K.L[1 % K.L.length] : k === 'sweep' || k === 'lunge' ? 'kick' : K[k[0]][k[1] % K[k[0]].length];
