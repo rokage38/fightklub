@@ -2,7 +2,7 @@
    node tools/ratings.mjs [rounds each way, 1. 0 leaves out who wins] [only these: ro,pun] */
 import { readFileSync } from 'node:fs'; import { Sim, Brain, NONE, NAMES, POWERS, MIGHT } from '../engine/sim.js'; import { named } from '../engine/combos.js'; import { CALL, CALL2 } from '../engine/call.js';
 import { LEAST, MOST, Rating, rate, road, skills, tidy, wear, worth } from '../engine/rating.js'; import { STYLES } from '../world/skills.js';
-const ids = Object.keys(NAMES), art = Object.fromEntries(ids.map(id => [id, JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)))])), times = +(process.argv[2] ?? 1); let bad = 0; const no = (ok, t) => { if (!ok) { bad++; console.log('WRONG ' + t); } }, all = id => (1 << skills(id).combos.length) - 1;
+import { FIGHTERS } from '../world/world.js'; const ids = Object.keys(NAMES).filter(id => !FIGHTERS.find(f => f.id === id).hidden), art = Object.fromEntries(ids.map(id => [id, JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)))])), times = +(process.argv[2] ?? 1); let bad = 0; const no = (ok, t) => { if (!ok) { bad++; console.log('WRONG ' + t); } }, all = id => (1 << skills(id).combos.length) - 1;
 /* nothing worn is the game as it was */
 const born = JSON.stringify([POWERS, MIGHT, CALL, CALL2, ids.map(named)]); wear(ids.map(id => ({ id, b: 99, p: 2, s: 5, f: 2, c: 15 }))); no(JSON.stringify([POWERS, MIGHT, CALL, CALL2, ids.map(named)]) !== born, 'wearing something changes nothing'); wear(); no(JSON.stringify([POWERS, MIGHT, CALL, CALL2, ids.map(named)]) === born, 'taking it off leaves something behind');
 /* earned, and only earned */

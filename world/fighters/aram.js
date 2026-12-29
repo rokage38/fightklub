@@ -48,5 +48,28 @@ export default {
       [566, .75, [.7, 1.9, 4.2, -.05], [1.1, 1.7, 3.9, -.07], [1.3, .8], [1.35, .75], 38],
       [628, .85, [1.4, .5, 4.4, .02], [1.3, .75, 5.0, 0], [1.2, .9], [1.15, 1.0], 38],
     ],
+    /* the same thing, filmed: he never gets up, the smoke does it for him, and then he makes the call anyway. The fight goes on in the street with everybody he rang */
+    drawn: {
+      len: 1140, place: 'aram', mid: .5, calm: 0, vr: null, motor: null, open: 0, crew: { c: 1 }, third: [{ from: 923, to: 9999 }],
+      part: 'g', holes: {}, stand: {
+        sit: { from: 't', pose: 'idle', feet: 1, size: 1.02, wash: 'rgba(40,6,12,.42)' }, curl: { from: 't', pose: 'idle', size: 1150, y: -.12, wash: 'rgba(40,10,14,.45)' }, glow: { from: 't', pose: 'idle', size: 540, y: .22, flip: 1, wash: 'rgba(24,4,6,.62)' },
+        grab: { from: 't', pose: 'idle', feet: 1, size: 325, flip: 1, wash: 'rgba(16,14,26,.4)' }, fist: { from: 't', pose: 'idle', size: 2.8, x: -.08, y: .32, flip: 1, turn: [.2, .3], wash: 'rgba(90,16,8,.35)' }, ashes: { pose: 'knee', size: 1.65, flip: 1, wash: 'rgba(50,18,10,.4)' }, walk: { pose: 'knee', size: 1.5, flip: 1, wash: 'rgba(22,24,30,.55)' } },
+      reel: { to: 923, cuts: [
+        ['sit', 50, {}], ['puff', 60, {}], ['curl', 28, { time: [[0, 0], [1, 1]] }], ['fog', 22, {}], ['glow', 75, { from: .27, look: [[0, 1, .5, .5], [1, 1.1, .5, .42]], quake: [[0, 0], [.4, .004], [1, .012]] }],
+        ['burst', 60, { struck: 1, time: [[0, 0], [1, 1]], quake: [[0, .1], [.4, .03], [1, .02]] }], ['grab', 73, { time: [[0, 0], [1, 1]], quake: [[0, .02], [.22, .02], [.26, .07], [.45, .01], [1, .02]] }], ['slam', 72, { time: [[0, 0], [1, 1]], quake: [[0, 0], [.46, 0], [.5, .11], [.75, .02], [1, 0]] }], ['swing', 60, { time: [[0, 0], [1, 1]], quake: [[0, 0], [.46, 0], [.5, .1], [1, .01]] }],
+        ['fist', 30, { time: [[0, 0], [1, 1]] }], ['palm', 43, { struck: 1, time: [[0, 0], [1, 1]], quake: [[0, .12], [.5, .03], [1, .01]] }], ['ashes', 90, {}], ['walk', 75, {}], ['cars', 72, { time: [[0, 0], [1, 1]] }], ['stare', 113, { time: [[0, 0], [1, 1]] }],
+      ].map(([shot, ticks, o]) => ({ part: 'g', by: 0, shot, for: ticks, push: .02, ...o })) },
+      face: { a: [[0, 1]], v: [[0, 1]] },
+      a: [[0, 'idle', 0, .8], [1010, 'roar', 0, .7]], v: [[0, 'down', 'lie', 0]],
+      c: [[923, 'done', 0, .75]], cx: [[0, 1.85, 0], [1140, 1.85, 0]],
+      ax: [[0, -1.2, 0], [1140, -1.2, 0]], vx: [[0, 1.6, 0], [1140, 1.6, 0]],
+      ev: [[8, 'tap', 0], [56, 'breath'], [108, 'gust', 0, .4], [138, 'swoosh', 2], [164, 'deep', 'suck', 1], [178, 'beat'], [204, 'beat'], [235, 'doom', 1, 1], [237, 'crash', 1, 1], [294, 'swoosh', -2], [312, 'body', 1, 1], [340, 'swoosh', 2], [380, 'whip', 0], [404, 'crash', 1, 0], [440, 'whip', 0], [470, 'crash', 1, 0], [500, 'swoosh', 0], [530, 'doom', 1, 1], [532, 'crash', 1, 0], [612, 'lock', 0], [634, 'tap', 0], [678, 'step', 0], [704, 'step', 0], [730, 'step', 0], [736, 'swoosh', -3], [742, 'swoosh', 3], ...[752, 757, 761, 768, 772, 779].map((t, i) => [t, 'tap', i % 2 ? 3 : -3]), [868, 'breath'], [893, 'deep', 'suck', .7], [940, 'cheer', 0], [1016, 'roar']],
+      shots: [
+        [0, 1, [.7, 1.1, 3.7, 0], [.6, 1.12, 3.3, .01], [.52, 1.08], [.5, 1.1], 36],
+        [923, .9, [1.2, .6, 5.6, .02], [1.0, .8, 5.2, 0], [.95, .95], [.85, 1.0], 40],
+        [1012, .9, [-.7, .9, 3.6, -.02], [-.95, 1.05, 3.1, 0], [-1.05, 1.1], [-1.1, 1.2], 36],
+      ],
+      song: { beats: [[0, 0], [1140, 19]] },
+    },
   },
 };

@@ -1,7 +1,7 @@
 """The other man in a filmed finisher is a black shadow, because a clip is made once and has to fit anybody. This takes him out of the film, so that engine/reel.js can put whoever is really being hit in his place.
 python3 tools/stand.py cut            every fighter's own poses for it: img/reels/<id>-s.reel
 python3 tools/stand.py film ahmz ...  a finisher without its shadow, and where he was in every drawing: img/reels/<id>-g.reel out of <id>-f.reel"""
-import io, json, struct, sys
+import io, json, re, struct, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import cv2, numpy as np
@@ -20,7 +20,7 @@ def lean(m):
 def poses(i):
     j = json.loads((ROOT / f'art/{i}.json').read_text()); M = j['moves']; sheet = {}; F, shots, at = [], {}, []
     fold = [M['bent']['f'][k] for k in (0, 3, 5, 6)]; lie = M['down']['f'][M['down'].get('lie', 9)]
-    for name, L in dict(fly=[M['down']['f'][k] for k in FLY[i]], fold=fold, hit=[M['hit']['f'][k] for k in (1, 2, 3, 4)], swing=M['cross']['f'][2:5], lie=[lie]).items():
+    for name, L in dict(fly=[M['down']['f'][k] for k in FLY[i]], fold=fold, hit=[M['hit']['f'][k] for k in (1, 2, 3, 4)], swing=M['cross']['f'][2:5], lie=[lie], knee=[M['down']['f'][int(re.search(r'\n  kneel: (\d+)', (ROOT / f'world/fighters/{i}.js').read_text())[1])]]).items():
         shots[name] = [len(F), len(L)]
         for n in L:
             a, x, y, w, h, ox, oy = j['spots'][n]; S = sheet.setdefault(a, None)
@@ -36,6 +36,10 @@ def shadow(a, zone, lim, least, grey=0, blue=0):
     for i in range(1, n):
         if s[i][4] > least and zone(c[i][0], c[i][1], s[i]): out |= (l == i).astype('uint8')
     return out
+STAND = [(.33, .02), (.63, .02), (.63, .2), (.7, .27), (.9, .33), (1, .78), (.92, .86), (.8, .6), (.76, 1), (.2, 1), (.2, .6), (.06, .86), (0, .78), (.1, .33), (.28, .27), (.33, .2)]; KNEEL = [(0, 1), (0, .82), (.2, .6), (.35, .25), (.6, 0), (.85, 0), (1, .18), (.95, .4), (1, 1)]
+def traced(o, k, shape):
+    """he is dark, and so is what is round him: his outline by hand, in a box that goes with the camera. keys: (drawing, left, top, right, bottom)"""
+    K = np.array(o['keys'], 'float32'); x0, y0, x1, y1 = (np.interp(k, K[:, 0], K[:, j]) for j in range(1, 5)); m = np.zeros(shape, 'uint8'); cv2.fillPoly(m, [np.int32([(x0 + u * (x1 - x0), y0 + v * (y1 - y0)) for u, v in o['trace']])], 1); return m
 def sane(H):
     """the camera only ever drifts: anything else is a wrong guess"""
     P = np.float32([[[0, 0]], [[1120, 0]], [[1120, 630]], [[0, 630]]]); d = cv2.perspectiveTransform(P, H) - P; return H if np.abs(d).max() < 420 and cv2.isContourConvex(np.int32(d + P)) else None
@@ -94,14 +98,17 @@ FILM = dict(
         'side': dict(zone=lambda x, y, s: 400 < x < 900 and 140 < y < 520, lim=20, least=60, fat=15, reach=4), 'air': dict(zone=lambda x, y, s: 300 < x < 820 and 100 < y < 480, lim=16, least=500, fat=15, reach=3), 'top': dict(zone=lambda x, y, s: 460 < x < 720 and 100 < y < 330, lim=18, least=30, fat=13, reach=0), 'crater': dict(zone=lambda x, y, s: 515 < x < 607 and 283 < y < 332 and s[2] > 50, lim=60, least=200, fat=9, reach=8)},
     gus={'wait': dict(zone=lambda x, y, s: True, lim=14, least=900, fat=13, reach=3), 'belly': dict(zone=lambda x, y, s: y < 480 and s[1] < 400, lim=14, blue=64, least=300, fat=17, reach=0, front=1), 'flight': dict(zone=lambda x, y, s: 200 < x < 760, lim=14, blue=70, least=400, fat=17, reach=0, front=1), 'out': dict(like=('flight', 5, 1), zone=0, lim=0, least=0, fat=25, reach=0, front=1),
          'office': dict(like=('flight', 5, .72), zone=0, lim=0, least=0, fat=25, reach=0, front=1), 'wall': dict(zone=lambda x, y, s: 330 < x < 800 and y > 100 and s[4] < 220000 and s[1] > 30, lim=20, blue=46, least=120, fat=21, reach=0, front=1), 'vault': dict(zone=lambda x, y, s: 400 < x < 700 and 215 < y < 400 and s[2] < 260, lim=52, least=10, fat=31, reach=0, bury=(-14, 170, 80))},
+    aram={'sit': dict(zone=lambda x, y, s: x > 700 and s[0] > 690 and s[2] < 260 and (s[4] > 2500 or y > 500), lim=32, least=150, fat=19, reach=0), 'curl': dict(zone=lambda x, y, s: x > 600 and s[0] > 480 and s[1] < 560, lim=9, least=40, fat=11, reach=0, peek=420), 'glow': dict(k=(8, 30), trace=STAND, keys=((8, 471, 310, 638, 630), (12, 471, 308, 640, 630), (24, 469, 300, 667, 630), (30, 468, 297, 676, 630)), zone=0, lim=0, least=0, fat=23, reach=0),
+          'grab': dict(k=(0, 6), zone=lambda x, y, s: 470 < x < 720 and y > 200, lim=14, least=60, fat=9, reach=0, peek=300), 'fist': dict(zone=lambda x, y, s: 380 < x < 700 and 200 < y < 560 and s[4] < 60000, lim=12, least=250, fat=9, reach=0, peek=260), 'ashes': dict(trace=KNEEL, keys=((0, 446, 400, 556, 508), (36, 432, 402, 545, 510)), zone=0, lim=0, least=0, fat=23, reach=0, front=1), 'walk': dict(trace=KNEEL, keys=((0, 236, 427, 365, 542), (14, 240, 421, 368, 531), (29, 283, 413, 376, 511)), zone=0, lim=0, least=0, fat=13, reach=0)},
     mo2={'street': dict(zone=lambda x, y, s: x > 640 and s[3] > 250, lim=16, least=6000, fat=15, reach=0, more=('yank',)), 'yank': dict(k=(0, 4), zone=lambda x, y, s: x > 430 and s[4] > 5000, lim=16, least=2500, fat=15, reach=8), 'kick': dict(zone=lambda x, y, s: 440 < x < 1000 and y < 460 and s[1] > 5, lim=16, least=900, fat=13, reach=0, more=('runway',)), 'land': dict(zone=lambda x, y, s: x > 620 and y > 330, lim=30, least=60, fat=25, reach=30)},
 )
 # Mo's special is a film too, so it comes out of mo-b.reel and goes into mo-a.reel, where everybody else keeps what they do to somebody
 SRC = {'mo2': ('mo-b', 'mo-a')}; src = lambda i, k: SRC[i][k] if i in SRC else i + ('-f', '-g')[k]
 def one(a):
     i, name = a; o = FILM[i][name]; L, F = read(REELS / f'{src(i, 0)}.reel'); s, n = L['shots'][name]; k0, k1 = o.get('k', (0, n)); k1 = min(k1, n)
-    A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [np.zeros(q.shape[:2], 'uint8') if o.get('like') else shadow(q, o['zone'], o['lim'], o['least'], o.get('grey', 0), o.get('blue', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at, tops = {}, [], {}; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
+    A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [np.zeros(q.shape[:2], 'uint8') if o.get('like') or o.get('keys') else shadow(q, o['zone'], o['lim'], o['least'], o.get('grey', 0), o.get('blue', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at, tops = {}, [], {}; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
     if o.get('like'): M = [like(q, L, F, *o['like']) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]
+    if o.get('keys'): M = [traced(o, k, q.shape[:2]) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]
     B = [whole(m, q) if m.any() else m for m, q in zip(M, A)] if o.get('front') else M
     for k, m in enumerate(M):
         if not m.any(): at.append(0); continue
@@ -109,6 +116,8 @@ def one(a):
         if o.get('bury'):      # half sunk in whatever he has landed in: the lower half of the place goes over him again, with a ragged edge
             dy, w, h = o['bury']; x0, y0 = max(0, round(x) - w), round(y) + dy; q = p[y0:y0 + h, x0:x0 + 2 * w]; r = np.random.default_rng(7); e = cv2.resize(r.random((1, 2 * w // 9)).astype('float32'), (q.shape[1], 1), interpolation=cv2.INTER_NEAREST)[0] * 9 + cv2.resize(r.random((1, 9)).astype('float32'), (q.shape[1], 1), interpolation=cv2.INTER_CUBIC)[0] * 22
             tops[k] = ([x0, y0], webp(np.dstack([q, cv2.GaussianBlur((np.arange(q.shape[0])[:, None] > e[None]).astype('float32') * 255, (0, 0), .7).astype('uint8')]), 60))
+        if o.get('peek'):      # he is only seen where the black of him was: through the smoke, between the fingers
+            j = o['peek']; x0, y0, x1, y1 = max(0, int(X[0]) - j), max(0, int(Y[0]) - j), min(m.shape[1], int(X[-1]) + j), min(m.shape[0], int(Y[-1]) + j); u = 255 - cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), 'uint8')).astype('float32') * 255, (0, 0), 1); tops[k] = ([x0, y0], webp(np.dstack([A[k], u.astype('uint8')])[y0:y1, x0:x1], 60))
         if o.get('front'):
             f = front(A[k], m, p, o['front'] > 1)
             if f: tops[k] = (f[0], webp(f[1], 60))
