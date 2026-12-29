@@ -402,7 +402,7 @@ export class Sim {
     if (this.free && !f.combo) f.ch = '';
     if (this.free && !caught) { f.combo = f.sum = f.own = 0; f.ch = ''; g.guess = ''; }
     /* pulling away as he takes hold: he is swung round to the other side */
-    this.turn(f); const way = this.plus && sure !== 1 ? f.gw : ''; if (f.behind && !caught) f.d = -f.d; f.behind = 0; g.d = -f.d; const k = this.m2(f, 'toss' + way)?.T ? 'toss' + way : way === 'b' && !caught ? 'tossb' : 'toss', T = this.m2(f, k)?.T || THROW[f.id]; for (const q of [f, g]) { q.push = q.shove = q.up = q.air = 0; if (!['idle', 'hit', 'block'].includes(q.mv)) this.go(q, 'idle'); }
+    g.x = cl(g.x, -EDGE, EDGE); this.turn(f); const way = this.plus && sure !== 1 ? f.gw : ''; if (f.behind && !caught) f.d = -f.d; f.behind = 0; g.d = -f.d; const k = this.m2(f, 'toss' + way)?.T ? 'toss' + way : way === 'b' && !caught ? 'tossb' : 'toss', T = this.m2(f, k)?.T || THROW[f.id]; for (const q of [f, g]) { q.push = q.shove = q.up = q.air = 0; if (!['idle', 'hit', 'block'].includes(q.mv)) this.go(q, 'idle'); }
     /* a step in from the wall if he needs the room */
     const far = T.k === 'f' ? 1 : T.room || Math.min(2.2, T.keys.at(-1)[1] + .6); this.toss = { by: f.i, t: T.start, n: 0, sure: sure === 1 ? 1 : 0, till: sure === 2 ? 0 : k !== 'toss' ? caught ? 18 : READ : caught || sure ? CAUGHT : ESCAPE, k, run: 0, hard: 0, x: cl(f.x, f.d > 0 ? -EDGE + .2 : -EDGE + far, f.d > 0 ? EDGE - far : EDGE - .2), x0: f.x, g0: g.x, o: null }; this.toss.room = EDGE - this.toss.x * f.d - .95; this.go(f, k === 'tossb' ? 'toss' : k); if (this.plus) this.emit('hold', { i: g.i, x: f.x, way: k.slice(4), d: f.d }); return true;
   }
