@@ -20,7 +20,7 @@ export class Host {
   }
   step(press) {
     if (this.late) { if (this.now() < this.until && this.late.some(i => !this.seats.has(i))) { press(); return false; } this.late = null; }
-    const s = this.sim, r = new Uint16Array(this.brains.length), own = press(); for (let i = 0; i < s.f.length; i++) r[i] = this.press(i, own); if (this.t % EVERY === 0) this.note = [this.t, mark(s) & 65535];
+    const s = this.sim, r = new Uint16Array(this.brains.length), own = press(); for (let i = 0; i < (s.old || s.f).length; i++) r[i] = this.press(i, own); if (this.t % EVERY === 0) this.note = [this.t, mark(s) & 65535];
     for (const f of s.f) { f.x0 = f.x; f.up0 = f.up; } s.step(Array.from(r, unpack)); this.log.push(r); this.t++; const ev = s.ev; s.ev = []; for (const e of ev) this.hear(e); if (this.t % 2) this.tell(); return true;
   }
   /* every row he has not said he has, so a lost packet is made good by the next. slack: how many steps too early his buttons get here */
@@ -31,14 +31,14 @@ export class Host {
     }
   }
   take(i, b) {
-    const g = this.seats.get(i), d = new DataView(b); if (!g || b.byteLength < 11 || d.getUint8(0) !== 1 || d.getUint8(1) !== (this.n & 255)) return; const from = d.getUint32(6), n = d.getUint8(10); if (b.byteLength !== 11 + n * 2) return; g.heard = this.now(); g.ack = Math.min(this.t, Math.max(g.ack, d.getUint32(2)));
+    const g = this.seats.get(i), d = new DataView(b); if (!g || b.byteLength < 11 || d.getUint8(0) !== 1 || d.getUint8(1) !== (this.n & 255)) return; const from = d.getUint32(6), n = d.getUint8(10); if (b.byteLength !== 11 + n * 2) return; g.heard = this.now(); { const had = d.getUint32(2); /* one that got lost on the way here can be older. Thirty in a row are not: they went back a little when the host changed, and are waiting for a row that was never sent again */ g.low = had < g.ack ? (g.low || 0) + 1 : 0; g.ack = Math.min(this.t, g.low > 30 ? had : Math.max(g.ack, had)); }
     /* too late for the step it was meant for: a punch still counts, in the next one */
     for (let k = Math.max(0, g.have - from); k < n; k++) { const q = from + k, v = d.getUint16(11 + k * 2) & 2047; if (q < this.t) { g.owe |= v & ~HELD; g.last = v; } else if (q < this.t + 200) g.in.set(q, v); g.have = q + 1; }
   }
 }
 
 export class Guest extends Session {
-  constructor(sim, { me, all, n, send, hear, again, now = () => performance.now() }) { super(sim, { me, n, delay: 2, send, hear: e => { if (!this.mute && (!this.skip || e.k === 'out' || e.k === 'over')) hear(e); } }); this.heard = hear; this.clock = now; this.fresh = now(); this.all = all; this.again = again; this.err = Array(all).fill(0); this.log = []; this.slack = 2; this.have = 0; this.carry = 0; this.since = 0; this.skip = false; }
+  constructor(sim, { me, all, n, send, hear, again, now = () => performance.now() }) { super(sim, { me, n, delay: 2, send, hear: e => { if (!this.mute && (!this.skip || ['out', 'over', 'duel', 'fin'].includes(e.k))) hear(e); } }); this.heard = hear; this.clock = now; this.fresh = now(); this.all = all; this.again = again; this.err = Array(all).fill(0); this.log = []; this.slack = 2; this.have = 0; this.carry = 0; this.since = 0; this.skip = false; }
   buttons(t) {
     let r = this.log[t]; if (!r) { const b = this.log[this.got - 1]; r = new Uint16Array(this.all); if (b) for (let i = 0; i < this.all; i++) r[i] = b[i] & HELD; r[this.me] = this.mine[t] ?? (this.mine.at(-1) & HELD); } this.used[t] = r; return Array.from(r, unpack);
   }

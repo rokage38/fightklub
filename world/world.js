@@ -52,6 +52,6 @@ export const PLACES = [
 export const ANTHEMS = { bk: { file: 'own-bk', drop: 12, g: .8 }, ahmz: { file: 'own-ahmz', drop: 4.096, g: .8 }, yas: { file: 'own-yas', drop: 2.127, g: .8 }, scribz: { file: 'own-scribz', drop: 3.115, g: .8 }, ro: { file: 'own-ro2', drop: 10.824, g: .8 } };
 /* what everybody walks out to before a Rumble. each: seconds for every one of them, two beats. drop: where the beat drops, which is when the bell goes */
 export const WALK = { file: 'own-walk', drop: 6.76, each: .845, g: .8 };
-export const MUSIC = { menu: { file: 'music-menu', from: .25, to: 68.8214, g: .5 }, fight: { file: 'music-fight', from: .25, to: 34.5357, g: .27 }, whip: { file: 'music-whip', from: .25, to: 60.894, g: .22 } };
-/* the fights take these in turn, a new one after every fight */
-export const FIGHTS = ['fight', 'whip'];
+export const MUSIC = { menu: { file: 'music-menu', from: .25, to: 68.8214, g: .5 }, fight: { file: 'music-fight', from: .25, to: 34.5357, g: .27 }, whip: { file: 'music-whip', from: .25, to: 60.894, g: .22 }, fire: { file: 'music-fire', from: .25, to: 48.7671, g: .22 }, dior: { file: 'music-dior', from: .25, to: 40.8133, g: .22 } };
+/* the fights draw from these like a shuffled deck, a new one after every fight */
+export const FIGHTS = ['fight', 'whip', 'fire', 'dior'];
