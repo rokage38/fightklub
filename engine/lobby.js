@@ -1,5 +1,7 @@
 /* Everything round the fight: the title, picking who fights who, and the screen after. Plain page elements over the arena, so it is there before any fighter has loaded. */
-import { NAMES, POWERS } from './sim.js';
+import { NAMES } from './sim.js';
+import { finisherOf, plate, powerOf, STYLES } from './locker.js';
+import { two } from './rating.js';
 import { FIGHTERS, GAME, PLACES, ROWS } from '../world/world.js';
 const $ = s => document.querySelector(s), el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 export const CAST = ROWS.flatMap(([, l]) => l.filter(id => typeof id === 'string'));
@@ -21,11 +23,12 @@ export class Lobby {
     for (const [title, list] of ROWS) {
       const row = el('div', 'band', title && `<h3>${title}</h3>`), box = el('div', 'men'); row.append(box); $('#tiles').append(row); row.setAttribute('role', 'group'); row.setAttribute('aria-label', title || 'Fighters');
       for (const who of list) {
-        const open = typeof who === 'string', [id, name] = open ? [who, NAMES[who]] : who; if (open) { const b = this.tile[id] = el('button', 'tile', `<img src="${art(id + '-face')}" alt=""><span>${name}</span>`); b.onclick = () => this.pick(id); box.append(b); }
+        const open = typeof who === 'string', [id, name] = open ? [who, NAMES[who]] : who; if (open) { const b = this.tile[id] = el('button', 'tile', `<img src="${art(id + '-face')}" alt=""><u></u><span>${name}</span>`); b.onclick = () => this.pick(id); box.append(b); }
         else { const b = el('button', 'tile shut', (MEN[id]?.card ? `<img src="${art(id + '-face')}" alt="">${LOCK}` : SHADOW) + `<span>${name}</span>`); b.setAttribute('aria-label', name + ', coming soon'); b.onclick = () => this.shut(name, b); box.append(b); }
       }
     }
     document.querySelectorAll('.corner').forEach((b, i) => b.onclick = () => { if (this.net) return; this.turn = this.sides()[i] === opt.who ? 0 : 1; on.sound('ui'); this.fill(); });
+    $('#gearb').onclick = () => { if (this.net?.ready || this.net?.busy) { on.sound('lock'); return; } on.sound('ui'); on.locker.show(this.gearOf()); }; $('#boostb').onclick = () => { const N = this.net; if (!N) return; if (N.ready || N.his || N.busy) { on.sound('lock'); return; } on.sound('ui'); N.boosted(!N.boost); };
     $('#title').onclick = $('#one').onclick = () => this.go('pick'); $('#start').onclick = () => this.done(); $('#backb').onclick = () => { if (this.net) this.net.quit(); else this.go('title'); }; $('#backm').onclick = () => this.go('pick'); $('#fight').onclick = () => on.begin();
     for (const { id, name, line } of PLACES) { const b = el('button', 'place', `<img src="${new URL(`../img/arena-${id}.webp`, import.meta.url).href}" alt=""><b>${name}</b><span>${line}</span>`); b.dataset.id = id; b.onclick = () => this.set('place', id); $('#places').append(b); }
     $('#places').classList.toggle('many', PLACES.length > 3); document.querySelectorAll('.logo').forEach(b => { b.textContent = GAME.name; });
@@ -33,6 +36,10 @@ export class Lobby {
   }
   go(at) { if (at === this.at) return; if (at === 'map') this.on.sound('grab'); if (at === 'pick' && this.at === 'title') { this.on.wake(); this.on.sound('scratch'); this.on.sound('boom'); this.on.sound('cheer', .5); this.turn = 0; } this.show(at); }
   show(at) { this.at = at; this.soon = null; document.body.dataset.at = at; if (at === 'pick') { this.fill(); $('#start').focus({ preventScroll: true }); } if (at === 'map') { this.fill(); $('#fight').focus({ preventScroll: true }); } }
+  /* whose skill set the button is about: two players at one keyboard each have their own */
+  gearOf() { return this.on.two() && this.turn ? this.opt.foe : this.opt.who; }
+  /* what somebody is bringing: his own from here, the other one's as he sent it, and nothing for the computer */
+  kitOf(role) { const o = this.opt, N = this.net, id = role ? o.foe : o.who; return !role && o.mode !== 'watch' || o.mode === 'two' ? this.on.locker.kit(id) : role && N ? N.kits[id] : null; }
   /* happy with who he has. net: online.js, while playing somebody somewhere else */
   done() { if (this.net) { if (this.net.busy) return; this.on.sound(this.net.ready ? 'ui' : 'grab'); this.net.set(!this.net.ready); } else this.go('map'); }
   pick(id) {
@@ -44,13 +51,14 @@ export class Lobby {
   fill() {
     const o = this.opt, tags = { cpu: ['YOU', 'AGAINST'], two: ['PLAYER 1', 'PLAYER 2'], watch: ['FIRST', 'SECOND'], net: ['YOU', 'THEM'] }[o.mode], S = this.sides(), N = this.net; $('#pick').classList.toggle('net', !!N); $('#pick').classList.toggle('set', !!N?.ready);
     document.querySelectorAll('.corner').forEach((e, i) => {
-      const id = S[i], role = id === o.who ? 0 : 1, m = MEN[id], sel = role === this.turn, no = this.soon && sel, ok = N && (role ? N.his : N.ready); e.classList.toggle('sel', sel); e.classList.toggle('rdy', !!ok); e.classList.toggle('soon', !!no);
-      e.innerHTML = no ? `<em>LOCKED</em><b${this.soon.length > 7 ? ' class="long"' : ''}>${this.soon}</b><span>COMING SOON</span>` : `<em>${tags[role]}</em><b${NAMES[id].length > 6 ? ' class="mid"' : ''}>${NAMES[id]}</b><span>${m.role}</span><div class="st">${bars(m)}</div><p>Power: ${POWERS[id].name}</p>` + (N ? ok ? '<strong class="ok">READY</strong>' : '<strong>CHOOSING</strong>' : '');
+      const id = S[i], role = id === o.who ? 0 : 1, K = this.kitOf(role), m = MEN[id], sel = role === this.turn, no = this.soon && sel, ok = N && (role ? N.his : N.ready); e.classList.toggle('sel', sel); e.classList.toggle('rdy', !!ok); e.classList.toggle('soon', !!no);
+      e.innerHTML = no ? `<em>LOCKED</em><b${this.soon.length > 7 ? ' class="long"' : ''}>${this.soon}</b><span>COMING SOON</span>` : `<em>${tags[role]}${K ? plate(K.b) : ''}</em><b${NAMES[id].length > 6 ? ' class="mid"' : ''}>${NAMES[id]}</b><span>${m.role}</span><div class="st">${bars(m)}</div><p>${K ? `${powerOf(K).name}<br>${STYLES[K.s].name}` : `Power: ${powerOf({ id }).name}`}</p>` + (N ? ok ? '<strong class="ok">READY</strong>' : '<strong>CHOOSING</strong>' : '');
       const p = $('#man' + i); if (p.dataset.id !== id) { p.dataset.id = id; p.src = whole(id); p.style.height = high(id); p.style.setProperty('--f', i ? -1 : 1); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } p.style.opacity = no ? .15 : 1;
     });
-    for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
+    for (const id of CAST) { const b = this.tile[id]; b.classList.toggle('a', o.who === id); b.classList.toggle('b', o.foe === id); b.querySelector('u').innerHTML = N && o.foe === id && N.kits[id] ? plate(N.kits[id].b, 'sm') : this.on.locker.plate(id, 'sm'); b.setAttribute('aria-pressed', o.who === id || o.foe === id); }
     const row = (id, key, list) => { const r = $(id); r.innerHTML = ''; for (const [v, h] of list) { const b = el('button', 'opt', h); b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set(key, v); r.append(b); } };
     document.querySelectorAll('.place').forEach(b => { b.setAttribute('aria-pressed', o.place === b.dataset.id); }); $('#versus').textContent = S.map(id => NAMES[id]).join(' V '); row('#mode', 'mode', [['cpu', 'v Computer'], ...(touch ? [] : [['two', '2 Players']]), ['watch', 'Watch']]); { const b = el('button', 'opt big', 'Royal Rumble'); b.onclick = () => $('#rumb').click(); $('#mode').append(b); } if (this.net) row('#lvl', 'place', PLACES.map(p => [p.id, p.name])); else row('#lvl', 'lvl', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]); $('#lvl').style.display = o.mode === 'two' ? 'none' : ''; $('#mode').style.display = o.mode === 'net' ? 'none' : '';
+    { const g = $('#gearb'), id = this.gearOf(), k = this.on.locker.kit(id), N = this.net; g.style.display = o.mode === 'watch' ? 'none' : ''; g.disabled = !!(N?.ready || N?.busy); g.innerHTML = `${o.mode === 'two' ? NAMES[id] + '\'S ' : ''}SKILL SET<small>${powerOf(k).name} · ${STYLES[k.s].name}${two(id) ? ' · ' + (k.f ? finisherOf(k) : 'BOTH FINISHERS') : ''}</small>`; const b = $('#boostb'); b.style.display = N ? '' : 'none'; b.disabled = !!(N?.ready || N?.his || N?.busy); b.innerHTML = `RATINGS ${N?.boost ? 'COUNT' : 'DON\'T COUNT'}<small>${N?.boost ? 'Higher hits harder' : 'Everybody hits the same'}</small>`; b.setAttribute('aria-pressed', !!N?.boost); }
     this.word(); this.fit();
   }
   /* the button and the line at the top. Online they say who is being waited for, what the button does, and how to change your mind */
@@ -62,7 +70,7 @@ export class Lobby {
   fit() { if (this.at !== 'pick') return; const s = $('#pick').style, set = $('#set').offsetHeight + 24; s.setProperty('--set', set + 'px'); s.setProperty('--floor', set + $('#tiles').offsetHeight + 14 + 'px'); $('#pick').classList.remove('flat'); $('#pick').classList.toggle('flat', $('#ring').offsetHeight < 80); }
   /* keys and controllers. Left and right move along the tiles, confirm picks, back goes back */
   key(k) {
-    if (!$('#room').hidden) return; if (!$('#story').hidden) { this.on.tale(k); return; }
+    if (!$('#room').hidden) return; if (this.on.locker.open) { if (k === 'back') this.on.locker.close(); return; } if (!$('#test').hidden) { if (k === 'back') $('#tback').click(); return; } if (!$('#story').hidden) { this.on.tale(k); return; }
     if (this.at === 'title') { this.go('pick'); return; } if (this.at === 'map') { const L = PLACES.map(p => p.id), n = L.length; if (k === 'left' || k === 'right') this.set('place', L[(L.indexOf(this.opt.place) + (k === 'left' ? n - 1 : 1)) % n]); else if (k === 'ok') this.on.begin(); else if (k === 'back') $('#backm').click(); return; }
     if (this.at !== 'pick') return; const o = this.opt, me = this.turn ? 'foe' : 'who', him = this.turn ? 'who' : 'foe', t = this.turn;
     if (k === 'left' || k === 'right') { const n = CAST.length; let j = CAST.indexOf(o[me]); do j = (j + (k === 'left' ? n - 1 : 1)) % n; while (CAST[j] === o[him]); this.pick(CAST[j]); this.turn = t; this.fill(); }
