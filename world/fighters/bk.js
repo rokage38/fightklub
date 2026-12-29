@@ -58,6 +58,7 @@ export default {
        The street picks up exactly where the last drawing leaves it: the other one in the crater, black with soot, and him on his way out through the smoke */
     drawn: {
       len: 1150, cannon: null, props: null, vr: null, soot: 0,
+      part: 'fk', holes: { paper: '', charge: '' }, stand: { paper: { pose: 'walk', from: 't', feet: 1, every: 2, size: 1.1, wash: 'rgba(70,50,150,.3)' }, charge: { pose: 'walk', from: 't', feet: 1, every: 2, size: 1.1, wash: 'rgba(70,50,150,.3)' } },
       reel: { to: 960, cuts: [['one', 55], ['signs', 82], ['paper', 138], ['lips', 88], ['charge', 92], ['van', 100], ['fuse', 74], ['fire', 72], ['sky', 45, 'v', { rate: 1.6, spin: .9 }], ['crater', 84, 'v', { rate: 1.2, push: 0, pull: .25, spin: .16 }], ['away', 130]].map(([shot, ticks, by, o]) => ({ part: by || 'f', by, shot, for: ticks, push: .03, ...o })) },
       a: [[0, 'idle', 0, 1], [960, 'light', 20, .16]], face: { a: [[0, 1]], v: [[0, 1]] }, v: [[0, 'down', 'lie', 0]],
       ax: [[0, -1, 0], [1150, -1, 0]], vx: [[0, 1.1, 0], [1150, 1.1, 0]],

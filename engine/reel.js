@@ -21,6 +21,13 @@ function shards(W, H, x, y) {
   }
   return { lines, bits };
 }
+/* what everybody is wearing, for the places in a film where he was only ever a black shape: tools/arms.py has left a hole there, and one of these shows through it */
+const DRESS = { pun: ['#d9a283', '#ece4d4', '#7cc0a5'], gus: ['#cf9a72', '#dcd4c2', '#565d69'], yas: ['#cd9676', '#3a3a47', '#34343f'], aram: ['#d6a27e', '#393944', '#32323d', '#393944'], ro: ['#dfa46a', '#eef0f3', '#33333b'], bk: ['#b98063', '#b0b2be', '#34343d', '#aeb0bd'], hass: ['#c48c66', '#d3202e', '#33566a'], ahmz: ['#c78f63', '#66714a', '#c78f63'], scribz: ['#eab295', '#6b7647', '#33333b', '#6f7a49'] };
+/* the arm that lands the blow, whoever's it is (tools/arms.py). Pun's is green by the time he does it */
+const fists = new Map(), HAND = { pun: 'pun2' }, fist = id => {
+  if (fists.has(id)) return fists.get(id); const o = { wait: null, c: null }; fists.set(id, o);
+  o.wait = fetch(`img/reels/fist-${HAND[id] || id}.webp`, { priority: 'low' }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(b => { const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#d9daf0'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); b.close(); o.c = c; }).catch(() => { fists.delete(id); }); return o;
+};
 export function pack(id, part) {
   const k = `${id}-${part}`; if (packs.has(k)) return packs.get(k); const o = { ready: false }; packs.set(k, o);
   o.wait = fetch(`img/reels/${k}.reel`, { priority: part === 'n' ? 'auto' : 'low' }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(async b => {
@@ -30,25 +37,28 @@ export function pack(id, part) {
 export class Reel {
   /* cv: a canvas over the game. hear(cut): a new shot has started */
   constructor(cv, hear) { this.cv = cv; this.g = cv.getContext('2d', { alpha: true }); this.hear = hear; this.on = false; this.calm = matchMedia('(prefers-reduced-motion:reduce)'); }
-  /* one after another, so that a friend's line isn't filled while the fight is on */
-  async warm(ids, parts = 'av') { for (const part of parts) for (const id of new Set(ids)) { const p = pack(id, part).wait; if (part !== 'n') await p; } }
+  /* by1, on a cut: whoever lands it. One after another, so that a friend's line isn't filled while the fight is on */
+  async warm(ids, parts = 'avh') { for (const part of parts) for (const id of new Set(ids)) { if (part === 'h') await fist(id).wait; const p = pack(id, part).wait; if (part !== 'n') await p; } }
   has(id, part, shot) { return !!packs.get(`${id}-${part}`)?.shots?.[shot]; }
   /* A finisher is filmed once and has to fit anybody, so the other man was only ever a shadow in it. tools/stand.py has taken the shadow out (part g) and says where he was in every drawing (at: [x, y, how he lies, box]), and here whoever it really is goes in his place, in poses of his own (part s).
      c.stand: { pose, size: how tall he would be standing up, in the film's pixels, or under 9 a multiple of the shadow, lie: 1 and he is turned the way the shadow lay, turn: [from, to] on top of that, pick: [from, to] of the pose's pictures, x, y: a nudge in heights of his, wash: a colour of the place on him } */
+  /* c.fill: what shows through the holes in the film: 'arm', 'top' or 'wrap'. c.fist: whose arm it is that is landing */
   stand(c, i, b) {
-    const o = c.stand, S = o && packs.get(`${c.foe}-s`), m = c.P.at?.[c.shot]?.[c.first + i - c.P.shots[c.shot][0]]; if (!m || !S?.ready) return b; const cv = this.mix ||= document.createElement('canvas'), t = this.man ||= document.createElement('canvas'), { w, h } = c.P; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.drawImage(b, 0, 0, w, h);
-    const [a, n] = S.shots[o.pose], u = c.many > 1 ? i / (c.many - 1) : 0, [p, q] = o.pick || [0, 1], k = a + Math.min(n - 1, Math.floor((p + (q - p) * u) * n)), z0 = this.men?.get(`${c.foe}${k}`); if (!z0) return b; const [cx, cy, lie, W, H] = S.at[k], tall = o.size > 9 ? o.size : o.size * Math.max(m[5] - m[3], m[6] - m[4]), z = tall / S.tall, [r0, r1] = o.turn || [0, 0], r = (o.lie ? m[2] + lie : 0) + r0 + (r1 - r0) * u;
-    let pic = z0; if (o.wash) { t.width = W; t.height = H; const q = t.getContext('2d'); q.drawImage(z0, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = o.wash; q.fillRect(0, 0, W, H); pic = t; }
-    g.save(); g.imageSmoothingQuality = 'high'; g.translate(m[0] + (o.x || 0) * tall, m[1] + (o.y || 0) * tall); g.rotate(r); g.scale(-z, z); g.drawImage(pic, -cx, -cy); g.restore(); return cv;
+    const o = c.stand, m = c.P.at?.[c.shot]?.[c.first + i - c.P.shots[c.shot][0]], S = o && m && packs.get(`${c.foe}-${o.from || 's'}`); if (!m || !S?.ready && !c.fill && !c.fist) return b; const cv = this.mix ||= document.createElement('canvas'), t = this.man ||= document.createElement('canvas'), { w, h } = c.P; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d');
+    if (c.fill) { const [skin, top, legs, arm] = DRESS[c.foe] || DRESS.ro; g.fillStyle = c.fill === 'arm' ? skin : top; g.fillRect(0, 0, w, h); if (c.fill === 'arm' && arm) { g.fillStyle = arm; g.fillRect(m[0], 0, w, h); } if (c.fill === 'wrap') { g.fillStyle = legs; g.fillRect(0, m[6], w, h); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } } g.drawImage(b, 0, 0, w, h);
+    if (c.fist) { const f = fist(c.fist).c, z = (m[2] - m[1]) * 1.08 / 240; if (f) g.drawImage(f, m[0] - 12 * z - 4, m[1] - 170 * z - (m[2] - m[1]) * .04, f.width * z, f.height * z); return cv; }
+    if (!S?.ready) return cv; const [a, n] = S.shots[o.pose], u = c.many > 1 ? i / (c.many - 1) : 0, [p, q] = o.pick || [0, 1], k = a + (o.every ? (i / o.every | 0) % n : Math.min(n - 1, Math.floor((p + (q - p) * u) * n))), z0 = this.men?.get(`${c.foe}${o.from || 's'}${k}`); if (!z0) return cv; const [cx, cy, lie, W, H] = S.at[k], tall = o.feet ? (m[6] - m[4]) * o.size : o.size > 9 ? o.size : o.size * Math.max(m[5] - m[3], m[6] - m[4]), z = o.feet ? tall / H : tall / S.tall, [r0, r1] = o.turn || [0, 0], r = (o.lie ? m[2] + lie : o.lean ? m[2] : 0) + r0 + (r1 - r0) * u;
+    let pic = z0; if (o.wash || o.mono) { t.width = W; t.height = H; const q = t.getContext('2d'); q.drawImage(z0, 0, 0); if (o.mono) { q.globalCompositeOperation = 'saturation'; q.fillStyle = '#808080'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'destination-in'; q.drawImage(z0, 0, 0); } if (o.wash) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = o.wash; q.fillRect(0, 0, W, H); } pic = t; }
+    g.save(); g.imageSmoothingQuality = 'high'; g.translate(o.feet ? (m[3] + m[5]) / 2 : m[0] + (o.x || 0) * tall, o.feet ? m[6] : m[1] + (o.y || 0) * tall); g.rotate(r); g.scale(-z, z); g.drawImage(pic, -cx, o.feet ? -H : -cy); g.restore(); return cv;
   }
   /* his poses, unpacked for as long as the film runs */
-  cast() { const M = this.men = new Map(); for (const c of this.cuts) { const S = c.stand && packs.get(`${c.foe}-s`); if (!S?.ready) continue; const [a, n] = S.shots[c.stand.pose]; for (let k = a; k < a + n; k++) { const q = `${c.foe}${k}`; if (M.has(q)) continue; M.set(q, null); createImageBitmap(S.f[k]).then(b => { if (this.men === M) M.set(q, b); else b.close(); }).catch(() => {}); } } }
+  cast() { const M = this.men = new Map(); for (const c of this.cuts) { const v = c.stand?.from || 's', S = c.stand && packs.get(`${c.foe}-${v}`); if (!S?.ready) continue; const [a, n] = S.shots[c.stand.pose]; for (let k = a; k < a + n; k++) { const q = `${c.foe}${v}${k}`; if (M.has(q)) continue; M.set(q, null); createImageBitmap(S.f[k]).then(b => { if (this.men === M) M.set(q, b); else b.close(); }).catch(() => {}); } } }
   /* everything a special between these two could need is here */
   full(ids) { return ids.every(id => this.has(id, 'a', 'fist') && this.has(id, 'v', 'crater')); }
   /* cuts: [{ id, part, shot, for: ticks, from: 0 to 1, rate, flip, push: how much it grows, pull: how much closer it starts, spin: how far the whole picture turns, side: 'l' or 'r' for half a screen }]. For a blow that has to hurt there is more, each as ks() has it: time, look (how close, and where: [u, zoom, across, down]), quake, blur, lines, drain (of colour), dark, bars; cracks: [first tick, last, across, down], and smash: at the end of it the picture itself breaks like glass. Cuts with the same start time ('with') share the screen. Those that haven't arrived are left out */
   play(cuts, end) {
     const L = cuts.filter(c => this.has(c.id, c.part, c.shot)); if (L.length < cuts.length * .6) return false; this.stop(); let t = 0, last = 0;
-    this.cuts = L.map(c => { const P = packs.get(`${c.id}-${c.part}`), [a, n] = P.shots[c.shot], at = c.with ? last : t; last = at; t = Math.max(t, at + c.for); const step = 60 / P.fps / (c.rate || 1), first = a + Math.floor((c.from || 0) * n), many = c.time ? Math.max(1, Math.round((c.to || 1) * n) - (first - a)) : Math.min(a + n - first, Math.ceil(c.for / step)); return { ...c, P, at, step, first, many, bmp: [], asked: 0, shown: null }; });
+    this.cuts = L.map(c => { if (c.shot === 'hit' && c.by1 && this.has(c.id, 'h', 'hit') && fists.get(c.by1)?.c) c = { ...c, part: 'h', fist: c.by1 }; const P = packs.get(`${c.id}-${c.part}`), [a, n] = P.shots[c.shot], at = c.with ? last : t; last = at; t = Math.max(t, at + c.for); const step = 60 / P.fps / (c.rate || 1), first = a + Math.floor((c.from || 0) * n), many = c.time ? Math.max(1, Math.round((c.to || 1) * n) - (first - a)) : Math.min(a + n - first, Math.ceil(c.for / step)); return { ...c, P, at, step, first, many, bmp: [], asked: 0, shown: null }; });
     let was = -APART; if (!this.calm.matches) for (const c of this.cuts) if ((c.struck || c.shot === 'hit' || c.shot === 'crater') && c.at - was >= APART) { c.ink = 1; was = c.at; }      // never twice within a second and a bit, so it can't flicker
     this.len = t; this.t = 0; this.end = end; this.n = -1; this.on = true; this.cast(); { const c = this.cuts[0]; if (this.pre?.k === `${c.id} ${c.shot} ${c.first}`) { c.bmp = this.pre.bmp; c.asked = c.bmp.length; this.pre = null; } } document.body.classList.add('cine'); this.size(); this.ask(); return true;
   }
@@ -59,7 +69,7 @@ export class Reel {
   }
   drop() { this.pre?.bmp.forEach(b => b?.close?.()); this.pre = null; }
   /* the fight itself says how far along it is (ticks): both sides of a line see the same drawing, and it stands still when the fight does */
-  at(t) { if (!this.on) return false; this.t = Math.max(.001, t); return this.step(0); }
+  at(t) { if (!this.on) return false; this.t = Math.max(.001, this.t, t);   /* never back, not even by a hair: waiting for a friend's line would show the last picture twice */ return this.step(0); }
   size() { const r = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, 1400 / (Math.max(innerWidth, innerHeight) * r)); this.cv.width = innerWidth * r * k | 0; this.cv.height = innerHeight * r * k | 0; }
   ask() {
     const pair = this.cuts.some(q => q.with), go = (c, i) => { c.asked = i + 1; createImageBitmap(c.P.f[c.first + i]).then(b => { if (this.on && this.cuts.includes(c)) c.bmp[i] = b; else b.close(); }).catch(() => {}); };
@@ -113,4 +123,4 @@ export const nose = (a, b) => [{ id: a, part: 'n', shot: 'nose', for: 80, rate: 
 /* the match is won: out of the smoke */
 export const last = w => [{ id: w, part: 'a', shot: 'win', for: 128, push: .04 }];
 /* what each shot sounds like: [name, how loud, seconds after it starts] */
-export const HEARD = { stomp: [['slam', 1, .3], ['boom', 1, .3]], rush: [['bigswing', 1, 0], ['step', 3, .1], ['step', 3, .28]], fist: [['bigswing', 1.2, 0], ['boom', 1, .3]], dive: [['bigswing', .8, 0], ['bigswing', 1.1, .25]], hit: [['heavy', 1.1, 0], ['ooh', 1, .05]], sky: [['swing', 1, 0], ['bigswing', .7, .1]], car: [['slam', 1.1, .15], ['clang', .9, .17], ['clatter', 1, .3]], crater: [['boom', 1.1, 0], ['slam', 1.1, 0], ['clatter', .8, .25], ['cheer', 1, .3]], nose: [['drone', 1, 0]], win: [['drone', 1.2, 0], ['cheer', 1, .9]] };
+export const HEARD = { stomp: [['slam', 1, .3], ['boom', 1, .3]], rush: [['bigswing', 1, 0], ['step', 3, .1], ['step', 3, .28]], fist: [['bigswing', 1.2, 0]], ball: [['thud', 1.5, .13], ['bigswing', .8, .16]], dive: [['bigswing', .8, .1]], hit: [['heavy', 1.1, 0], ['boom', .9, 0], ['ooh', 1, .05]], sky: [['bigswing', .6, .08]], car: [['slam', 1.1, .15], ['clang', .9, .17], ['clatter', 1, .3]], crater: [['boom', 1.1, 0], ['slam', 1.1, 0], ['clatter', .8, .25], ['cheer', 1, .3]], nose: [['drone', 1, 0]], win: [['drone', 1.2, 0], ['cheer', 1, .9]] };

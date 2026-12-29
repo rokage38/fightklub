@@ -90,7 +90,7 @@ name: 'DEMOLITION', len: 700, art: 'ro-fin', quake: [548, 562, .09],
     /* the way it is played when the drawings are here (img/reels). The rain stops in the air, the punches come faster and faster, and then everything goes: the song, the colour, the air. Two seconds of one fist an inch away, and all of it comes back at once. The street picks up where they came down.
        shot, ticks, whose drawings and which (rf: Ro's here, ra: Ro's special, v: the other one's), and what the camera does */
     drawn: {
-      part: 'g', stand: { lift: { pose: 'hit', size: 425, wash: 'rgba(18,40,66,.28)' }, land: { pose: 'fold', size: 195, turn: [.1, .7], wash: 'rgba(18,40,66,.34)' } },
+      part: 'gk', holes: { chain: 'top', inch: 'top' }, stand: { lift: { pose: 'hit', size: 425, wash: 'rgba(18,40,66,.28)' }, land: { pose: 'fold', size: 195, turn: [.1, .7], wash: 'rgba(18,40,66,.34)' } },
       len: 1250, front: 3.4, lift: null, dark: null, lit: null, fade: null, vr: null,
       reel: { to: 1063, cuts: [
         ['rain', 134, 'rf', { time: [[0, 0], [.55, .5], [1, 1]], look: [[0, 1, .5, .5], [.45, 1.08, .5, .45], [1, 1.75, .47, .34]], bars: [[0, 0], [1, .05]] }],

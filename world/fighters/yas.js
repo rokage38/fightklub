@@ -52,7 +52,8 @@ export default {
       ev: [[14, 'hey', 0], [40, 'cheer', 0], [72, 'lamp', 0], [77, 'out', 0], [92, 'iron', 1], [101, 'lamp', 1], [109, 'lamp', 1], [112, 'chain', 0], [118, 'say', "YOU'RE LOCKED IN WITH HIM"], [150, 'hey', 0], [207, 'lamp', 1], [212, 'swoosh', 0], [218, 'kick', .8, 41.45], [219, 'say', 'STOP'], [250, 'beat'], [264, 'chain', 0], [280, 'beat'], [302, 'chain', 0], [308, 'beat'], [322, 'chain', 0], [332, 'blast', .1, 41.2], [333, 'say', 'DROP'], [336, 'crack', 1.2], [350, 'hey', 0], [370, 'hard', 1.4, 41.4], [389, 'hard', 1.4, 41.4], [398, 'hard', 1.4, 41.4], [408, 'breath'], [416, 'kick', 1.45, 41.4], [443, 'back', 3], [460, 'lamp', 1], [465, 'lamp', 1], [474, 'cheer', 0], [500, 'hey', 0], [540, 'roar']] },
     /* the way it is played when the drawings are here (img/reels/yas-f.reel): out of the jacket as the beat drops, a head on STOP, on their back on DROP, the door on SHUT 'EM DOWN. They are still in there when the street comes back, so he stands in it alone */
     drawn: {
-      len: 851, cell: null, vr: null,
+      len: 851, cell: null, vr: null, part: 'fk', holes: { butt: '', straps: 'wrap' },
+      stand: { butt: { pose: 'idle', from: 't', feet: 1, size: 1, wash: 'rgba(12,6,14,.35)' }, straps: { pose: 'head', from: 't', size: 430, lean: 1, mono: 1 } },
       /* his head lands on STOP, they land on DROP, and the door on SHUT 'EM DOWN. In black, white and red all the way through, theirs too */
       reel: { to: 681, cuts: [
         ['cell', 49, 'g', { rate: .95 }],
@@ -73,7 +74,7 @@ export default {
         ['crater', 30, 'v', { struck: 1, time: [[0, .02], [.2, .5], [1, 1]], look: [[0, 1.9, .5, .5], [.2, 1.1, .5, .5], [1, 1.2, .5, .5]], quake: [[0, .12], [.6, .02], [1, 0]], blur: [[0, .09], [.3, 0]], drain: [[0, 1]] }],
         ['straps', 35, 'g', { from: .3, rate: 2.2, look: [[0, 1.5, .7, .5], [1, 1.05, .5, .5]], quake: [[0, .03], [1, .01]] }],
         ['nose', 14, 'vn', { flip: 1, from: .2, look: [[0, 1.5, .6, .4], [1, 1.9, .6, .4]], dark: [[0, .3], [1, .7]], bars: [[0, .1], [1, .2]], drain: [[0, 1]] }],
-        ['door', 79, 'g', { from: .2, rate: 1.4, look: [[0, 1.5, .7, .45], [.32, 1.2, .62, .48], [.34, 1, .5, .5], [1, 1, .5, .5]], quake: [[0, 0], [.32, .01], [.34, .12], [.6, .015], [1, 0]] }],
+        ['door', 79, 'g', { from: .2, rate: 1.4, look: [[0, 2, .78, .45], [.32, 1.85, .77, .43], [.34, 1.72, .76, .42], [1, 1.75, .76, .42]], quake: [[0, 0], [.32, .01], [.34, .12], [.6, .015], [1, 0]] }],
         ['out', 119, 'g', { rate: .9 }],
       ].map(([shot, ticks, who, o]) => ({ part: { g: 'f', a: 'a', v: 'v', va: 'a', vn: 'n' }[who], by: who[0] === 'v' ? 'v' : 0, shot, for: ticks, push: .03, ...o })) },
       a: [[0, 'idle', 0, 1], [700, 'roar', 0, 1]], v: [[0, 'down', 'lie', 0]],
