@@ -1,7 +1,7 @@
 /* The cards (engine/deck.js): from none to all of them with every fighter, that only what has been done in a fight counts, and that a kit gets through to the other side as it is. node tools/deck.mjs */
 import { Deck, cards, NEED } from '../engine/deck.js'; import { CARDS, LEAST, MOST, Rating, skills, tidy, wear } from '../engine/rating.js'; import { FIGHTERS } from '../world/world.js'; import { STYLES } from '../world/skills.js'; import { existsSync } from 'node:fs';
 let bad = 0; const no = (ok, t) => { if (!ok) { bad++; console.log('WRONG ' + t); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const ids = FIGHTERS.filter(f => skills(f.id).combos.length).map(f => f.id); no(ids.length === 10, ids.length + ' fighters'); no(CARDS === 4 + 2 + STYLES.length - 1, 'CARDS');
+const ids = FIGHTERS.filter(f => skills(f.id).combos.length).map(f => f.id); no(ids.length === FIGHTERS.filter(f => !f.hidden).length, ids.length + ' fighters'); no(CARDS === 4 + 2 + STYLES.length - 1, 'CARDS');
 for (const id of ids) {
   const box = {}, D = new Deck(box), L = cards(id); no(new Set(L.map(c => c.k)).size === L.length, id + ' two under one name'); no(D.rate(id).r === LEAST, id + ' start'); no(D.due(id), id + ' first pick'); let last = LEAST, n = 0;
   for (const c of L) no(existsSync(new URL(`../art/cards/${id}-${c.mv}.webp`, import.meta.url)), `no picture ${id}-${c.mv}`);
