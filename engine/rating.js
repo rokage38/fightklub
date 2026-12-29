@@ -38,7 +38,7 @@ export const calls = id => [WAS.call[id] || WAS.call.any, WAS.call2[id]];
 export const two = id => !!WAS.call2[id], ownPower = id => WAS.power[id];
 /* what a power does, in words */
 export function does(W) {
-  if (W.shot) return 'A shot down the whole street'; const pc = v => Math.round((v - 1) * 100) + '%', L = []; if (W.roll) L.push('straight into the rolling punch'); if (W.dmg > 1) L.push(`hits ${pc(W.dmg)} harder`); if (W.kick) L.push('big kicks'); if (W.speed) L.push(`${pc(W.speed)} quicker`); if (W.twice) L.push('every hit lands twice'); if (W.through) L.push('goes through a block'); if (W.armour) L.push('small hits don\'t stop him'); if (W.soft < 1) L.push(`takes ${Math.round((1 - W.soft) * 100)}% less`); if (W.heal) L.push('gets health back');
+  if (W.shot) return 'A shot down the whole street'; if (W.learn) return `Kick: your last move, ${Math.round((W.learn - 1) * 100)}% harder. Block: sends it straight back`; const pc = v => Math.round((v - 1) * 100) + '%', L = []; if (W.roll) L.push('straight into the rolling punch'); if (W.dmg > 1) L.push(`hits ${pc(W.dmg)} harder`); if (W.kick) L.push('big kicks'); if (W.speed) L.push(`${pc(W.speed)} quicker`); if (W.twice) L.push('every hit lands twice'); if (W.through) L.push('goes through a block'); if (W.armour) L.push('small hits don\'t stop him'); if (W.soft < 1) L.push(`takes ${Math.round((1 - W.soft) * 100)}% less`); if (W.heal) L.push('gets health back');
   const t = L.join(', '); return t[0].toUpperCase() + t.slice(1);
 }
 /* ---- what is kept on this device ---- */

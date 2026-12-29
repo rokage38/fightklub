@@ -219,6 +219,7 @@ function hear(e) {
   else if (e.k === 'block') { if (sim.m(sim.f[other(e.i)])?.throws) { thrown.bounce(other(e.i)); snd.play('clatter', .7, x, .03); } snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
   else if (e.k === 'parry') { snd.play('snap', 1.1, x); fx.burst('parry', x, e.y, z, 1.2, 0); shake = .03; zoom = 1; note(e.i, 'PARRY'); }
   else if (e.k === 'lift') { snd.play('bigswing', 1.35, x); snd.play('snap', .7, x, .03); fx.floor(x + sim.f[e.i].d * .3, z, .7); note(e.i, 'TOO LOW'); }
+  else if (e.k === 'learnt') { snd.play('snap', 1.2, x); snd.play('swing', .7, x, .05); fx.burst('parry', x, e.y, z, 1.3, 0); shake = .03; zoom = 1; note(e.i, 'LEARNT THAT'); }
   else if (e.k === 'catch') { snd.play('snap', .9, x); snd.play('grab', 1, x); fx.burst('parry', x, e.y, z, 1.3, 0); for (let i = 0; i < 3; i++) if (sim.f[e.i].pow) fx.smoke(x + (i - 1) * .2, e.y - .1 + i * .1, z, 1.2); shake = .03; zoom = 1; note(e.i, 'CAUGHT YOU'); }
   /* both of them landed, and nobody has stolen anything */
   else if (e.k === 'trade') { snd.play('heavy', 1.1, x); snd.play('light', 1, x, .02); snd.play('ooh', .8, x, .1); fx.burst('heavy', x, e.y, z, e.h ? 2 : 1.5, 0); fx.burst('parry', x, e.y, z, 1.2, 0); shake = e.h ? .12 : .07; zoom = 1; inkT[e.a] = inkT[e.b] = 12; for (const i of [e.a, e.b]) note(i, e.i === undefined ? 'BOTH LANDED' : e.i === i ? 'UP FIRST' : 'BOTH LANDED'); }
