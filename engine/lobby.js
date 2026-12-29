@@ -21,7 +21,7 @@ export class Lobby {
     Object.assign(this, { opt, sides, on, at: 'title', turn: 0, tile: {}, pads: {} }); const line = $('#line');
     for (const id of CAST) { const i = el('img', ''); i.src = whole(id); i.alt = ''; i.style.height = high(id); line.append(i); }
     for (const [title, list] of ROWS) {
-      const row = el('div', 'band', title && `<h3>${title}</h3>`), box = el('div', 'men'); row.append(box); $('#tiles').append(row); row.setAttribute('role', 'group'); row.setAttribute('aria-label', title || 'Fighters');
+      const row = el('div', title ? 'band few' : 'band', title && `<h3>${title}</h3>`), box = el('div', 'men'); row.append(box); $('#tiles').append(row); row.setAttribute('role', 'group'); row.setAttribute('aria-label', title || 'Fighters');
       for (const who of list) {
         const open = typeof who === 'string', [id, name] = open ? [who, NAMES[who]] : who; if (open) { const b = this.tile[id] = el('button', 'tile', `<img src="${art(id + '-face')}" alt=""><u></u><span>${name}</span>`); b.onclick = () => this.pick(id); box.append(b); }
         else { const b = el('button', 'tile shut', (MEN[id]?.card ? `<img src="${art(id + '-face')}" alt="">${LOCK}` : SHADOW) + `<span>${name}</span>`); b.setAttribute('aria-label', name + ', coming soon'); b.onclick = () => this.shut(name, b); box.append(b); }
