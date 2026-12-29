@@ -104,6 +104,10 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. PRAC
 - What the host can change (`engine/rules.js`): the list there makes the settings screen, and `engine/rumble.js` plays by it. King of the street is in there too. `node tools/rules.mjs` plays every kind to the end, and `node tools/many.mjs 6 rules` plays them over bad lines.
 - `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.
 
+## Practice
+
+`engine/school.js`. `STEPS` is the list of lessons: what to say, which buttons light up (`on`), how many times, what the other fighter does meanwhile, and how it knows it was done. `PARTS` are the four chapters on the menu. It changes no rule of the fight. What has been done is kept on the phone (`fkschool`).
+
 ## Playing online
 
 The title screen shows everybody who has the game open. Tap a face and it comes up on their screen; if they press FIGHT, you are both picking fighters. Anybody already fighting shows as IN A FIGHT. Tapping your own face says who you are, and until then you show as SOMEONE. INVITE A FRIEND makes a link that puts whoever opens it straight into a fight with you, and calls the phones of friends who aren't there but have allowed it.
@@ -129,6 +133,10 @@ Rules for `engine/sim.js`, or the two fights drift apart: no sines, cosines or p
     sh tools/publish.sh /tmp/site
 
 What is in that folder goes on the `gh-pages` branch.
+
+## Where a finisher ends
+
+The fight stays in the place its film ends in, and the next round is there too. `ENDS` in `world/worlds.js` says which picture in `img/ends/`, its colours and what the ground is made of. `place`, `mid`, `lay` and `locked` on the ending say where the loser is in it. `tools/arms.py` takes a figure out of a drawn shot and puts moving arms on one; `tools/fill.py` paints over the hole.
 
 ## Full-screen shots
 `engine/reel.js` cuts one fighter's filmed shots together with whoever they are fighting: the stare-down before the first bell, the special, and the winner walking out of the smoke. When a special lands (`scene()` in `engine/sim.js`) the fight stands still, the shots from `engine/scenes.js` play on the fight's own clock, and it goes on where the last shot left them: on the floor in a crater, or falling out of a wrecked car (`Wreck` in `engine/scenery.js`). A blocked special shows nothing, and the finishers are left alone. `img/reels/<id>-n|a|v.reel` holds the drawings (n: stare-down, a: what they do, v: what is done to them). No file, no shot: the fight goes on without it.
