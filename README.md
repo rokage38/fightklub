@@ -137,6 +137,14 @@ Every named combo of a fighter is a lesson by itself, made out of `combos` in `w
 - The computer always comes as he is. Two players at one keyboard get their skill sets and not the extra strength.
 - After changing a power-up or a skill set: `node tools/ratings.mjs 5 ro` says what each of them does to how often he wins. Within about 10 either way is fine.
 
+## Cards (being tried out)
+
+Open the game with `?cards` at the end of the address. It takes the place of ratings by fighting, unlocks and learning in training. Without it nothing is different. Win a fight, pick one of three cards, and it is up on the screen in the next one. Do it in real fights (a combo 3 times, a power-up 2 times, 2 rounds won with a skill set) and it is his for good. The rating is only how many he has won, 60 to 99.
+
+- `engine/deck.js` has the rules (`node tools/deck.mjs` is the test), `engine/hand.js` everything on the screen, `art/cards` the pictures (`python3 tools/cards.py`, after a change to somebody's sheets or moves).
+- It is kept in `fkcards`, apart from the ratings in `fkrate`. The first time it is opened, whatever had been unlocked there comes along.
+- `Deck` answers to the same names as `Rating`, and `Hand` to the same ones as `Locker`, so the rest of the game doesn't have to know which it is. A kit with `d: 1` in it comes from cards.
+
 ## Playing online
 
 The title screen shows everybody who has the game open. Tap a face and it comes up on their screen; if they press FIGHT, you are both picking fighters. Anybody already fighting shows as IN A FIGHT. Tapping your own face says who you are, and until then you show as SOMEONE. INVITE A FRIEND makes a link that puts whoever opens it straight into a fight with you, and calls the phones of friends who aren't there but have allowed it.

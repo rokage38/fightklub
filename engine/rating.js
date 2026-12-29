@@ -7,6 +7,8 @@ import { GIVE, HOLDS, MIGHT, PACES, POWERS, REACH, SHARP, TAKE, FILLS } from './
 import { learnt, named } from './combos.js';
 import { ALT, CALL, CALL2 } from './call.js';
 export const LEAST = 60, MOST = 99, BOOST = .1, REPS = 3;      // BOOST: how much harder a 99 hits than a 60. REPS: how often a combo has to land in training
+/* CARDS: how many there are to win with each fighter, when they are won one at a time (deck.js). d: 1 in a kit means that he plays that way, and may have one more on than his rating says, the one he is learning */
+export const CARDS = 11;
 const KEY = 'fkrate', IDS = new Set(FIGHTERS.map(f => f.id)), WAS = { power: { ...POWERS }, might: { ...MIGHT }, call: { ...CALL }, call2: { ...CALL2 } };
 export const none = { powers: [], combos: [] }, skills = id => SKILLS[id] || none;
 /* what it takes to get from one rating to the next: one good fight at the start, four or five near the top */
@@ -20,8 +22,8 @@ export const brawl = (outs, won) => 20 + Math.min(5, outs) * 12 + (won ? 40 : 0)
 export const road = id => [...skills(id).powers.map(p => [p.at, 'POWER-UP', p.name]), ...skills(id).combos.map(c => [c.at, 'COMBO', c.name]), ...STYLES.filter(s => s.at > LEAST).map(s => [s.at, 'SKILL SET', s.name])].sort((a, b) => a[0] - b[0]);
 /* only what is on the list and has been earned gets through, whatever somebody sends */
 export function tidy(k, id = k?.id) {
-  if (!IDS.has(id)) return null; const b = Math.max(LEAST, Math.min(MOST, k?.b | 0)), S = skills(id), n = v => Math.max(0, v | 0), p = n(k?.p), s = n(k?.s), f = n(k?.f), ok = (q, i) => (q?.[i]?.at ?? 999) <= b;
-  return { id, b, p: p && ok(S.powers, p - 1) ? p : 0, s: ok(STYLES, s) ? s : 0, f: f < 3 && WAS.call2[id] ? f : 0, c: S.combos.reduce((m, c, i) => m | (c.at <= b ? n(k?.c) & 1 << i : 0), 0) };
+  if (!IDS.has(id)) return null; const b = Math.max(LEAST, Math.min(MOST, k?.b | 0)), S = skills(id), n = v => Math.max(0, v | 0), p = n(k?.p), s = n(k?.s), f = n(k?.f), bits = n(k?.c), num = (p ? 1 : 0) + (s ? 1 : 0) + S.combos.filter((_, i) => bits & 1 << i).length, deck = k?.d && num <= Math.round((b - LEAST) / (MOST - LEAST) * CARDS) + 1, ok = (q, i) => (deck ? q?.[i] ? 0 : 999 : q?.[i]?.at ?? 999) <= b;
+  return { id, b, ...deck ? { d: 1 } : null, p: p && ok(S.powers, p - 1) ? p : 0, s: ok(STYLES, s) ? s : 0, f: f < 3 && WAS.call2[id] ? f : 0, c: S.combos.reduce((m, c, i) => m | (deck || c.at <= b ? n(k?.c) & 1 << i : 0), 0) };
 }
 /* kits: a list, or nothing for everybody as they come. boost: whether a rating makes him stronger */
 export function wear(kits = [], boost = true) {
@@ -38,7 +40,7 @@ export const calls = id => [WAS.call[id] || WAS.call.any, WAS.call2[id]];
 export const two = id => !!WAS.call2[id], ownPower = id => WAS.power[id];
 /* what a power does, in words */
 export function does(W) {
-  if (W.shot) return 'A shot down the whole street'; const pc = v => Math.round((v - 1) * 100) + '%', L = []; if (W.roll) L.push('straight into the rolling punch'); if (W.dmg > 1) L.push(`hits ${pc(W.dmg)} harder`); if (W.kick) L.push('big kicks'); if (W.speed) L.push(`${pc(W.speed)} quicker`); if (W.twice) L.push('every hit lands twice'); if (W.through) L.push('goes through a block'); if (W.armour) L.push('small hits don\'t stop him'); if (W.soft < 1) L.push(`takes ${Math.round((1 - W.soft) * 100)}% less`); if (W.heal) L.push('gets health back');
+  if (W.shot) return 'A shot down the whole street'; const pc = v => Math.round((v - 1) * 100) + '%', L = []; if (W.roll) L.push('straight into the rolling punch'); if (W.dmg > 1) L.push(`hits ${pc(W.dmg)} harder`); if (W.kick) L.push('big kicks'); if (W.speed) L.push(`${pc(W.speed)} quicker`); if (W.twice) L.push('every hit lands twice'); if (W.through) L.push('goes through a block'); if (W.armour) L.push('small hits don\'t stop him'); if (W.soft < 1) L.push(`takes ${Math.round((1 - W.soft) * 100)}% less damage`); if (W.heal) L.push('gets health back');
   const t = L.join(', '); return t[0].toUpperCase() + t.slice(1);
 }
 /* ---- what is kept on this device ---- */
