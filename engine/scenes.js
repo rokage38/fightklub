@@ -14,7 +14,7 @@ const ARM = { ro: [.1, .37], pun: [.25, .55], yas: [.1, .35], aram: [.2, .48], b
 /* Mo's is a film from end to end (tools/stand.py puts the other one into it): the van pulls up, somebody goes in through the side door, and gets out at the airport. The second one in a round starts at the airport */
 const RUN = {
   street: [40, { rate: 1.1, push: .02, stand: { from: 't', pose: 'idle', size: 1.02, feet: 1 } }], yank: [22, { rate: 1.05, push: .06, stand: { pose: 'hit', size: 1.1, pick: [.2, 1], turn: [0, -.5] } }], bash: [44, { rate: 1.3, push: .1 }],
-  runway: [20, { rate: 1.5, push: .08 }], kick: [28, { rate: .8, push: .04, stand: { pose: 'fold', size: 1.05, pick: [.2, 1], turn: [0, -.7] } }], land: [32, { rate: 1, push: 0, struck: 1, stand: { pose: 'lie', size: .82, turn: [.2, 0], x: -.3, y: -.08 } }], win: [40, { rate: 1.45, from: .06, heard: 'time' }],
+  runway: [20, { rate: 1.5, push: .08 }], kick: [28, { rate: .8, push: .04, stand: { pose: 'fold', size: 1.05, pick: [.2, 1], turn: [0, -.7] } }], land: [32, { rate: 1, push: 0, struck: 1, stand: { pose: 'lie', size: .82, turn: [.2, 0], x: -.3, y: -.08 } }], win: [40, { rate: 1.45, from: .06, heard: 'time', look: [[0, 1, .5, .72], [1, 1.04, .5, .72]] }],
 };
 const drive = (v, n) => (n % 2 ? ['street', 'yank', 'bash', 'runway', 'kick', 'land', 'win'] : ['bash', 'runway', 'kick', 'land', 'win']).map(k => ({ id: 'mo', part: 'a', shot: k, for: RUN[k][0], tint: null, by1: 'mo', foe: v, ...RUN[k][1] }));
 export const story = (w, v, n, tint) => w === 'mo' ? drive(v, n) : (n % 2 ? [
