@@ -5,7 +5,7 @@ import { two } from './rating.js';
 import { FIGHTERS, GAME, PLACES, ROWS } from '../world/world.js';
 const $ = s => document.querySelector(s), el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 export const CAST = ROWS.flatMap(([, l]) => l.filter(id => typeof id === 'string'));
-const MEN = Object.fromEntries(FIGHTERS.map(f => [f.id, f])), TALLEST = Math.max(...FIGHTERS.map(f => f.tall)), high = id => MEN[id].tall / TALLEST * 100 + '%';
+const MEN = Object.fromEntries(FIGHTERS.map(f => [f.id, f])), TALLEST = Math.max(...FIGHTERS.filter(f => !f.hidden).map(f => f.tall)), high = id => MEN[id].tall / TALLEST * 100 + '%';
 /* nobody in particular: a head and shoulders, and a padlock */
 export const SHADOW = '<svg viewBox="0 0 92 104" aria-hidden="true"><path d="M46 18c12 0 18 9 18 21 0 8-3 15-8 19v7c14 4 27 8 30 39H6c3-31 16-35 30-39v-7c-5-4-8-11-8-19 0-12 6-21 18-21z" fill="#050406"/><g fill="none" stroke="#f1ebdf" stroke-width="5"><path d="M38 66v-7a8 8 0 0 1 16 0v7"/></g><rect x="33" y="65" width="26" height="20" rx="2" fill="#f1ebdf"/><rect x="44" y="71" width="4" height="8" fill="#050406"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 26 32" aria-hidden="true"><path d="M6 14V9a7 7 0 0 1 14 0v5" fill="none" stroke="#f1ebdf" stroke-width="4"/><rect x="1" y="13" width="24" height="18" rx="2" fill="#f1ebdf"/><rect x="11" y="18" width="4" height="8" fill="#050406"/></svg>';

@@ -101,7 +101,7 @@ export class Story {
   /* ---- the fight ---- */
   async fight() {
     if (this.busy) return; const { G } = this, { opt, snd } = G, R = this.run, F = this.ch.fight; this.talk = null; snd.play('grab'); this.busy = 'LOADING'; if (!this.on) { this.on = true; this.was1 = { ...opt }; document.body.classList.add('tale'); } Object.assign(opt, { who: this.me, mode: 'cpu', lvl: R.here > 1 || this.heat.hot < 0 ? 'easy' : 'normal' }); G.travel(this.ch.place); this.button('LOADING', null, true); this.extra(); G.$('#smen').hidden = true; const seq = this.seq = {}; let ok = false;
-    G.names(F.names); if (F.crowd) { ok = await G.rumble(this.me, F.crowd, this.heat.first, p => { if (this.seq === seq) this.load(p); }).catch(e => { console.warn(e); return false; }); } else { opt.foe = this.foe; ok = await G.begin(); } this.busy = ''; if (this.seq !== seq) return;
+    G.names(F.names); if (F.crowd) { ok = await G.rumble(this.me, F.crowd, this.heat.first, p => { if (this.seq === seq) this.load(p); }, F.with).catch(e => { console.warn(e); return false; }); } else { opt.foe = this.foe; ok = await G.begin(); } this.busy = ''; if (this.seq !== seq) return;
     if (!ok) { this.button('TRY AGAIN', () => this.fight()); return; } G.$('#story').hidden = true; if (!F.crowd) this.face();
   }
   load(p) { if (this.busy) this.button(`LOADING ${p}%`, null, true); }

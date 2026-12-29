@@ -78,7 +78,7 @@ for name, m in G['moves'].items():
         q = pre.resize((max(1, round(q.width * k)), max(1, round(q.height * k))), Image.LANCZOS)
         A = np.asarray(q).astype(np.float32); a = A[..., 3:]; rgb = np.where(a > 0, A[..., :3] * 255 / np.maximum(a, 1), 0); q = Image.fromarray(np.concatenate([np.clip(rgb, 0, 255), a], -1).astype(np.uint8))
         if G.get('hands'): palms.append(hands(first, x, c['ground'], H / c['tall']))
-        fr.append(len(imgs)); imgs.append((q, round((b[0] - x) * k, 1), round((b[1] - c['ground']) * k if not m.get('head') else -H * ppm * .98 + (b[1] - hair(im)) * k, 1)))     # head: in the air, hung from the top of his head, not of his fists; the game lifts him
+        fr.append(len(imgs)); imgs.append((q, round((b[0] - x) * k, 1), round((b[1] - c['ground']) * k if not m.get('head') else -H * ppm * .98 + (b[1] - (hair(im) if m['head'] == 1 else np.where((np.asarray(im)[..., 3] > 200).sum(1) > 40)[0][0])) * k, 1)))     # head: 1 in the air, hung from the top of his head, not of his fists; the game lifts him. 2 for somebody with no hair: from the top of the picture
     meta[name] = {'f': fr, 'r': [round((x - r[0]) / c['tall'] * H * c['dir_x'], 4) for x in r], **{a: m[a] for a in m if a not in ('clip', 'from', 'to', 'list', 'root', 'soft', 'join', 'soften', 'even', 'marks', 'drift', 'head')}, **({'speed': round(abs(float(r[-1] - r[0])) / (len(r) - 1) * m['fps'] / c['tall'] * H, 3)} if m.get('root') == 'walk' else {}), **{a: ([at[j] for j in v] if isinstance(v, list) else at[v]) for a, v in marks.items()}}
 if palms:                                   # a hand behind his back or face stays where it last was
     last = next(q for q in palms if len(q) == 2)
