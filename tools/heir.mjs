@@ -6,7 +6,7 @@ import { Host, Guest } from '../engine/many.js';
 import { keep, mark, unpack } from '../engine/net.js';
 import { NAMES, NONE } from '../engine/sim.js';
 /* everybody there ever was, now that the last two are a fight of their own, and whether it is over: the ending has been set off, or it has ended without one */
-const all8 = s => s.old || s.f, done = s => s.phase === 'over' || s.phase === 'fin';
+const all8 = s => s.old || s.f, done = s => s.ended;
 const N = +process.argv[2] || 6, IDS = Object.keys(NAMES), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 const LATE = [[30, 20, .02], [110, 40, .05], [60, 60, .08], [200, 80, .03], [20, 10, 0]]; let bad = 0, seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; Math.random = rnd;
 for (let k = 0; k < N; k++) {

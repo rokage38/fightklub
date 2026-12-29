@@ -38,7 +38,7 @@ export class Host {
 }
 
 export class Guest extends Session {
-  constructor(sim, { me, all, n, send, hear, again, now = () => performance.now() }) { super(sim, { me, n, delay: 2, send, hear: e => { if (!this.mute && (!this.skip || ['out', 'over', 'duel', 'fin'].includes(e.k))) hear(e); } }); this.heard = hear; this.clock = now; this.fresh = now(); this.all = all; this.again = again; this.err = Array(all).fill(0); this.log = []; this.slack = 2; this.have = 0; this.carry = 0; this.since = 0; this.skip = false; }
+  constructor(sim, { me, all, n, send, hear, again, now = () => performance.now() }) { super(sim, { me, n, delay: 2, send, hear: e => { if (!this.mute && (!this.skip || ['out', 'over', 'duel', 'fin', 'bracket'].includes(e.k))) hear(e); } }); this.heard = hear; this.clock = now; this.fresh = now(); this.all = all; this.again = again; this.err = Array(all).fill(0); this.log = []; this.slack = 2; this.have = 0; this.carry = 0; this.since = 0; this.skip = false; }
   buttons(t) {
     let r = this.log[t]; if (!r) { const b = this.log[this.got - 1]; r = new Uint16Array(this.all); if (b) for (let i = 0; i < this.all; i++) r[i] = b[i] & HELD; r[this.me] = this.mine[t] ?? (this.mine.at(-1) & HELD); } this.used[t] = r; return Array.from(r, unpack);
   }
