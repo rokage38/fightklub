@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+world/story.js
+img/story/
+story-source/
