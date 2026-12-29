@@ -22,8 +22,9 @@ export class Link {
   open(code) { this.host = true; this.code = code || fresh(); this.tell('opening'); this.room(true); this.doubt(this.turn); }
   async answer(m) {
     if (m.id === this.id) { if (this.note) this.meet.say(this.note); return; } if (this.live && performance.now() - this.heard < 4000) return; if (this.live) this.cut();
-    this.id = m.id; this.note = null; this.tell('calling'); const pc = this.peer(); if (!pc) return; pc.ondatachannel = e => this.channel(e.channel);
-    try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await all(pc); if (pc !== this.pc) return; this.sdp = pc.localDescription.sdp; this.note = { t: 'answer', id: m.id, sdp: this.sdp }; this.meet.say(this.note); } catch (e) { console.warn('No straight line', e); }
+    this.id = m.id; this.note = null; this.tell('calling'); /* a phone that allows no straight lines at all (an iPhone in Lockdown Mode), this one or the other: he still has to hear back, or he waits for ever instead of going by way of the server */
+    const none = () => { this.note = { t: 'answer', id: m.id, sdp: '' }; this.meet.say(this.note); }, pc = this.peer(); if (!pc || !m.sdp) { none(); return; } pc.ondatachannel = e => this.channel(e.channel);
+    try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await all(pc); if (pc !== this.pc) return; this.sdp = pc.localDescription.sdp; this.note = { t: 'answer', id: m.id, sdp: this.sdp }; this.meet.say(this.note); } catch (e) { console.warn('No straight line', e); if (pc === this.pc) none(); }
   }
 
   /* ---- whoever follows the link ---- */
@@ -33,7 +34,7 @@ export class Link {
       const id = this.id = word(); this.reply = null; this.pongs = new Map(); let sdp = ''; const pc = this.peer(); if (pc) try { this.channel(pc.createDataChannel('sure')); this.channel(pc.createDataChannel('quick', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); await all(pc); sdp = this.sdp = pc.localDescription.sdp; } catch (e) { console.warn('No straight line', e); }
       /* he may be a while: he is still in the chat he sent the link from. A new offer now and then, because an old one stops working */
       this.ask = () => this.meet.say({ t: 'offer', id, sdp }); for (let i = 0; i < 200 && late() && !this.reply; i++) { if (i % 6 === 0) this.ask(); if (i === 28) this.tell('asleep'); await wait(250); } this.ask = null; if (!late()) return; if (!this.reply) continue;
-      this.tell('calling'); let tried = false; if (sdp) try { await pc.setRemoteDescription({ type: 'answer', sdp: this.reply.sdp }); tried = true; } catch (e) { console.warn('No straight line', e); }
+      this.tell('calling'); let tried = false; if (sdp && this.reply.sdp) try { await pc.setRemoteDescription({ type: 'answer', sdp: this.reply.sdp }); tried = true; } catch (e) { console.warn('No straight line', e); }
       /* while that is being tried, how quick is each server, in case it comes to that */
       const t0 = performance.now(); for (let i = 0; late() && performance.now() - t0 < (tried ? DIRECT : 1500) && !(pc?.connectionState === 'failed' && i > 8); i++) { if (i % 2 === 0 && i < 24) for (const s of this.meet.up) this.meet.say({ t: 'ping', at: performance.now() }, s); await wait(150); } if (!late()) return;
       this.tell('round'); for (let i = 0; i < 40 && late(); i++) { const s = this.best(); if (s && i % 4 === 0) this.meet.say({ t: 'round', id, s: this.meet.servers.indexOf(s) }); await wait(250); } if (!late()) return;

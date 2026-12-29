@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 /* pages that may use it. Anybody can say they are one of these, so it is a fence and not a lock: the size and the numbers below are what keep it from being worth abusing */
 const FROM = /^https:\/\/rokage38\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, PATH = /^\/([0-9a-f]{28})\/([abh])$/, BOARD = /^\/calls\/([0-9a-f]{28})$/;
-const MOST = 8, BIG = 16384;      // people in a room, and bytes in a message: a hello is about 4000, a press 80
+const MOST = 8, HALL = 48, BIG = 16384;      // people in a room, in the one everybody with the game open is in (h), and bytes in a message: a hello is about 4000, a press 80. A phone that has gone out of range still counts for some minutes
 const PHONES = 24, NOTE = 3000, HOURLY = 120;      // on a crew's board: phones, letters about each, and calls an hour
 /* the only places a call may be passed on to: Google, Apple, Mozilla and Microsoft, who run the notifications of every browser */
 const POST = /^https:\/\/(fcm\.googleapis\.com|[\w-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//;
@@ -14,8 +14,8 @@ const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, 
 export class Room extends DurableObject {
   constructor(state, env) { super(state, env); state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('?', '!')); }      // still there? answered without waking the room up
   fetch(request) {
-    if (this.ctx.getWebSockets().length >= MOST) return new Response('Full', { status: 429 });
-    const { 0: his, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours, [new URL(request.url).pathname.slice(-1)]); return new Response(null, { status: 101, webSocket: his });
+    const side = new URL(request.url).pathname.slice(-1); if (this.ctx.getWebSockets().length >= (side === 'h' ? HALL : MOST)) return new Response('Full', { status: 429 });
+    const { 0: his, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours, [side]); return new Response(null, { status: 101, webSocket: his });
   }
   /* a is whoever opened the room and b whoever came: each hears the other. In h everybody hears everybody */
   webSocketMessage(from, data) {
