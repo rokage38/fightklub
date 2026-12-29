@@ -91,7 +91,7 @@ name: 'DEMOLITION', len: 700, art: 'ro-fin', quake: [548, 562, .09],
        shot, ticks, whose drawings and which (rf: Ro's here, ra: Ro's special, v: the other one's), and what the camera does */
     drawn: {
       part: 'gk', holes: { chain: 'top', inch: 'top' }, stand: { lift: { pose: 'hit', size: 425, wash: 'rgba(18,40,66,.28)' }, land: { pose: 'fold', size: 195, turn: [.1, .7], wash: 'rgba(18,40,66,.34)' } },
-      len: 1250, front: 3.4, lift: null, dark: null, lit: null, fade: null, vr: null,
+      len: 1250, place: 'ro', mid: .9, lay: [.79, .325, .95], front: 3.4, lift: null, dark: null, lit: null, fade: null, vr: null,
       reel: { to: 1063, cuts: [
         ['rain', 134, 'rf', { time: [[0, 0], [.55, .5], [1, 1]], look: [[0, 1, .5, .5], [.45, 1.08, .5, .45], [1, 1.75, .47, .34]], bars: [[0, 0], [1, .05]] }],
         ['palm', 56, 'rf', { to: .12, time: [[0, 0], [1, 1]], look: [[0, 1.6, .28, .36], [1, 1.2, .4, .42]], bars: [[0, .05]] }],
@@ -135,10 +135,10 @@ name: 'DEMOLITION', len: 700, art: 'ro-fin', quake: [548, 562, .09],
         ...[342, 351, 361, 370, 380, 389, 399, 409, 418, 423, 428, 433, 437, 441, 446, 450, 456, 461, 466, 470, 475, 480, 484, 488].map((t, i) => [t, i % 3 ? 'jab' : 'hard', 1, 1.35]), [493, 'kick', 1.2, 1.2], [500, 'deep', 'suck', 1.1],
         [530, 'hush', 0], [531, 'quiet', 0], [532, 'touch', 0], [534, 'deep', 'ring', 1], [548, 'beat'], [578, 'beat'], [602, 'beat'], [620, 'beat'], [632, 'beat'],
         [648, 'hush', 1.25], [649, 'doom', 1, 1], [690, 'iron', 1.4], [694, 'coins', 1.6], [759, 'doom', 2.2, .7], [797, 'swoosh', 1], [800, 'gust', 1, 1.4], [826, 'whip', 1], [855, 'doom', 2.4, .95], [862, 'coins', 2.4], [900, 'cheer', 0], [950, 'breath'],
-        [1062, 'pit', 2.5, 1.9], [1063, 'haze', 2.6], [1064, 'crash', 2.5], [1100, 'roar']],
+        [1064, 'coins', 2.5], [1100, 'roar']],
       shots: [
         [0, 1, [.75, 1.2, 3.7, 0], [.75, 1.2, 3.7, 0], [.6, 1.1], [.6, 1.1], 36],
-        [1063, .9, [2.9, .4, 3.4, .06], [2.0, .8, 4.3, .02], [1.9, .4], [1.2, .85], 42],
+        [1063, .9, [1.5, 1.0, 4.2, .02], [1.1, 1.06, 4.4, 0], [2.0, .85], [1.1, 1.05], 38],
         [1150, .9, [.6, .9, 4.2, -.04], [.4, 1.15, 3.2, 0], [.7, .95], [.4, 1.05], 38],
       ],
       song: { beats: [[0, 0], [1250, 20.833]] },

@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { Worlds } from './worlds.js';
 import { Impact } from './impact.js';
-import { WORLDS } from '../world/worlds.js';
+import { WORLDS, ENDS } from '../world/worlds.js';
 const HOLD = 46, HERO = 37, PLAIN = new THREE.Color(.42, .66, 1), ART = new URL('../img/', import.meta.url);
 export class Drama {
-  /* k: gl, scene, cam, cards, wide (how fine the skies are painted), Z, arena() what a world hides, plain() the light of the street, near(f) whether it matters to whoever is looking */
+  /* k: gl, scene, cam, cards, wide (how fine the skies are painted), Z, arena() what a world hides, plain() the light of the street, near(f) whether it matters to whoever is looking, tall() how much further off a narrow screen looks from, rails(on) */
   constructor(k) { this.k = k; this.worlds = new Worlds(k.gl, k.scene, k.cam, k.wide); this.impact = new Impact(k.scene, k.cam); this.last = null; this.hero = null; this.el = document.querySelector('#eyes'); this.c = new THREE.Color(); this.lit = false; }
   /* before the bell, so nothing is painted in the middle of a round */
-  warm(ids) { for (const id of ids) if (WORLDS[id]) { this.worlds.paint(id); new Image().src = new URL(`eyes-${id}.webp`, ART).href; } }
+  warm(ids) { for (const id of ids) if (WORLDS[id]) { this.worlds.paint(id); this.worlds.fetch(id); new Image().src = new URL(`eyes-${id}.webp`, ART).href; } }
   get on() { return this.worlds.open > 0; }
   /* whose world it is just now */
   whose(sim, dt) {
@@ -28,9 +28,15 @@ export class Drama {
   }
   hit(x, y, z) { return this.impact.hit(x, y, z); }
   ring(x, z, k) { if (this.on) this.worlds.ring(x, z, k); }
+  /* the fight goes on where the film ended (ENDS in world/worlds.js). True from the first picture after the film, before anybody is put in their place */
+  ends(film) { const k = film.F.place, W = this.worlds; if (film.reeling) return false; if (!k || !W.has(k)) { if (this.stay) { this.stay = null; this.soil(); } return false; } if (this.film !== film) { this.film = film; this.stay = { k, x: film.at(film.F.mid || 0), d: film.d }; W.stand(k, this.stay.x, film.d, this.k.Z, this.k.tall()); W.behind(film.F.locked ? film.v.id : ''); this.k.rails(false); this.soil(ENDS[k]); } return true; }
+  soil(P) { this.k.ground(P?.rock, P?.soil); }
+  /* the next round is there as well, and the next match is back in the street */
+  next(same) { this.film = null; if (!same) this.stay = null; if (!this.stay) { if (this.worlds.place) { this.worlds.place = null; this.worlds.off(); this.soil(); } return; } this.worlds.stand(this.stay.k, 0, this.stay.d, this.k.Z, this.k.tall()); this.worlds.behind(''); }
   /* after the camera and the men have been placed */
   update(dt, time, sim, film) {
-    const { arena, Z } = this.k, W = this.worlds; if (!sim || film) { if (this.on) W.off(); this.impact.off(); this.hero = null; this.last = null; if (this.lit) this.light(null); return; }
+    const { arena, Z } = this.k, W = this.worlds; if (this.stay && (!sim || sim.rumble)) { this.stay = null; this.soil(); } if (this.stay && !film?.reeling) { if (film) { this.impact.off(); this.hero = null; } else this.impact.update(dt); this.last = null; W.hold(dt, time, arena); this.light(W.now); return; }
+    if (!sim || film) { if (this.on) W.off(); this.impact.off(); this.hero = null; this.last = null; if (this.lit) this.light(null); return; }
     const id = this.whose(sim, dt), f = sim.men().find(q => q.id === id) || sim.f[0]; W.update(dt, time, id, f.x, Z, arena); const now = W.open > .45 ? W.now : null; if (now || this.lit) this.light(now); this.impact.update(dt);
   }
   light(now) {

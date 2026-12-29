@@ -2,7 +2,9 @@
    The sky is painted once, by the graphics card, on to a picture that is kept: a fight only ever shows it, so it costs less than the street does. The street is put away while a world is all the way open.
    Everything here is for the eye. sim.js knows nothing about it, so it is never the reason two phones online disagree. */
 import * as THREE from 'three';
-import { WORLDS } from '../world/worlds.js';
+import { WORLDS as OWN, ENDS } from '../world/worlds.js';
+/* the places the finishers end in are worlds too, called end-<whose> */
+const WORLDS = { ...OWN }; for (const k in ENDS) WORLDS['end-' + k] = ENDS[k];
 
 /* the picture: 104 degrees across, from 8 below the horizon to 62 above it */
 const ACROSS = 104, LOW = -8, HIGH = 62, FLOORS = { water: 0, earth: 1, pitch: 2, grass: 3, stone: 4 }, AIR = { rain: 1, petals: 2, embers: 3, flecks: 4, smoke: 5, notes: 6 };
@@ -65,8 +67,15 @@ vec3 under(vec3 r, out float mark, out float far) {
   for (int i = 0; i < 8; i++) if (rings[i].w > .004) mark = max(mark, ring(g, rings[i]));
   c = mix(c, ground[2], clamp(mark, 0., 1.)); return mix(c, horizon, far * (kind < .5 ? .35 : .9));
 }`;
-const BACK = `precision highp float; varying vec2 vUv; ${NOISE} ${RAY}
-void main() { float h = hole(); if (h < 0.) discard; vec3 r = way(), c; if (r.y > 0.) c = at(r); else { float m, f; c = under(r, m, f); } if (open < .999) c = mix(c, h < .035 ? vec3(1.) : edge, smoothstep(.11, .02, h)); gl_FragColor = vec4(c, 1.); }`;
+/* a painted picture instead of a sky. It is stood up again round the camera it was painted from (ref: where that is, across, up and towards us, and how far off the wall at the back is. cut: how long its lens was, where the horizon is, its shape, and which way round):
+   what is under a ray that goes down is the picture's own ground, or with plate at 2 one of the grounds above, and the rest of it is on the wall. Past its sides it carries on as in a mirror. peep: whose eyes are behind the bars */
+const PLATE = `uniform vec4 ref, cut, slot; uniform vec3 topc; uniform float plate, peeps; uniform sampler2D peep;
+vec3 pic(vec3 p) { float q = max(ref.z - p.z, .3); vec2 w = vec2(.5 + cut.w * cut.x * (p.x - ref.x) / q / cut.z, cut.y + cut.x * (p.y - ref.y) / q); float x = 1. - abs(mod(w.x, 2.) - 1.); vec3 c = texture2D(map, vec2(clamp(x, .002, .998), clamp(abs(w.y), .003, .997))).rgb;
+  if (peeps > .01) { vec2 e = (w - slot.xy) / slot.zw; if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1.) { if (cut.w < 0.) e.x = 1. - e.x; vec4 f = texture2D(peep, vec2(.26 + .45 * e.x, .24 + .56 * e.y)); float l = dot(f.rgb, vec3(.35, .5, .15)); c = mix(c, vec3(1., .2, .2) * (.12 + l * 1.15), smoothstep(.3, .55, c.r - c.g) * f.a * peeps); } }
+  return mix(c, topc, plate < 1.5 ? smoothstep(.94, 1.3, w.y) : smoothstep(slot.z > 0. ? .98 : .86, 1., w.y)); }
+vec3 placed(vec3 r) { float w = (ref.z - ref.w - eye.z) / min(r.z, -.0005), f = r.y < 0. ? -eye.y / r.y : 1e6, m, k; if (f > w) return pic(eye + r * w); if (plate > 1.5) return under(r, m, k); vec3 p = eye + r * f, c = pic(p); m = 0.; for (int i = 0; i < 8; i++) if (rings[i].w > .004) m = max(m, ring(p.xz, rings[i])); return mix(c, ground[2], clamp(m, 0., 1.)); }`;
+const BACK = `precision highp float; varying vec2 vUv; ${NOISE} ${RAY} ${PLATE}
+void main() { float h = hole(); if (h < 0.) discard; vec3 r = way(), c; if (plate > .5) c = placed(r); else if (r.y > 0.) c = at(r); else { float m, f; c = under(r, m, f); } if (open < .999) c = mix(c, h < .035 ? vec3(1.) : edge, smoothstep(.11, .02, h)); gl_FragColor = vec4(c, 1.); }`;
 /* over the men's reflections: the water they are standing in */
 const OVER = `precision highp float; varying vec2 vUv; ${NOISE} ${RAY}
 void main() { vec3 r = way(); if (r.y > -.002 || open < .999) discard; float m, f; vec3 c = under(r, m, f); gl_FragColor = vec4(c, clamp(mix(.9, .5, wet) + m, 0., 1.)); }`;
@@ -84,17 +93,32 @@ void main() { if (open < .7) discard; float a = 0.; vec3 c = colour; vec2 u = (v
   gl_FragColor = vec4(c, clamp(a, 0., 1.) * smoothstep(.7, 1., open)); }`;
 
 const rgb = c => { const n = parseInt(c.slice(1), 16); return new THREE.Vector3((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };      // as it is written, not made linear: these pictures go straight to the screen
-const quad = (scene, frag, uniforms, order, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false, ...o })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.userData.world = true; scene.add(m); return m; };
+const loader = new THREE.TextureLoader(), quad = (scene, frag, uniforms, order, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false, ...o })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.userData.world = true; scene.add(m); return m; };
 export class Worlds {
   constructor(gl, scene, cam, wide = 3072) {
-    this.gl = gl; this.cam = cam; this.wide = wide; this.kept = new Map(); this.open = 0; this.id = ''; this.want = ''; this.n = 0; this.hidden = [];
-    const v = () => new THREE.Vector3(), u = this.u = { map: { value: null }, back: { value: new THREE.Matrix4() }, eye: { value: v() }, ground: { value: [v(), v(), v()] }, horizon: { value: v() }, time: { value: 0 }, wet: { value: 0 }, kind: { value: 0 }, open: { value: 0 }, aspect: { value: 1 }, from: { value: new THREE.Vector2(.5, .4) }, edge: { value: v() }, rings: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, inkw: { value: 0 } };
+    this.gl = gl; this.cam = cam; this.wide = wide; this.kept = new Map(); this.open = 0; this.id = ''; this.want = ''; this.n = 0; this.hidden = []; this.plates = {}; this.place = null;
+    const v = () => new THREE.Vector3(), u = this.u = { map: { value: null }, back: { value: new THREE.Matrix4() }, eye: { value: v() }, ground: { value: [v(), v(), v()] }, horizon: { value: v() }, time: { value: 0 }, wet: { value: 0 }, kind: { value: 0 }, open: { value: 0 }, aspect: { value: 1 }, from: { value: new THREE.Vector2(.5, .4) }, edge: { value: v() }, rings: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, inkw: { value: 0 }, plate: { value: 0 }, ref: { value: new THREE.Vector4() }, cut: { value: new THREE.Vector4() }, slot: { value: new THREE.Vector4() }, topc: { value: v() }, peep: { value: null }, peeps: { value: 0 } };
     this.f = { time: u.time, open: u.open, aspect: u.aspect, sort: { value: 0 }, colour: { value: v() }, pan: { value: new THREE.Vector2() } };
     this.sky = quad(scene, BACK, u, -.5); this.base = quad(scene, BACK, u, -1e3, { transparent: false });      /* the first is laid over the street while it opens, the second goes down before anything else once the street is gone */
     this.sea = quad(scene, OVER, u, -.2); this.air = quad(scene, FRONT, this.f, 70); this.age = Array(8).fill(1e3); this.power = Array(8).fill(0);
   }
+  /* the picture of a place, fetched before it is wanted */
+  fetch(k) { const id = 'end-' + k; if (!WORLDS[id] || this.plates[id]) return; const t = this.plates[id] = { ready: false }; t.texture = loader.load(new URL(`../img/ends/${k}.webp`, import.meta.url).href, () => { t.ready = true; try { this.gl.initTexture(t.texture); } catch {} }, undefined, () => { delete this.plates[id]; }); t.texture.generateMipmaps = false; t.texture.minFilter = THREE.LinearFilter; }
+  has(k) { return !!this.plates['end-' + k]?.ready; }
+  /* stand it up. x: where across the street its middle is. d: which way round. z: the line they fight on. tall: how much further off a narrow screen looks from */
+  stand(k, x, d, z, tall = 1) {
+    const id = 'end-' + k, P = WORLDS[id].plate, t = P.flat ? 1 : tall, { u } = this, cam = P.from * t, far = P.flat ? P.from + P.flat : P.far * t; this.place = { id, x, d };
+    u.ref.value.set(x, P.eye * t, z + cam, far); u.cut.value.set(P.flat ? far / P.high : P.lens, P.flat ? P.eye / P.high : P.level, P.px[0] / P.px[1], d); this.z = z;
+  }
+  /* where on the ground the spot is that is that far across the picture and that far up it */
+  spot(a, b) { const { ref, cut } = this.u, q = cut.value.x * ref.value.y / (cut.value.y - b); return { x: ref.value.x + cut.value.w * (a - .5) * cut.value.z * q / cut.value.x, z: ref.value.z - q }; }
+  /* whose eyes: a fighter, or nobody */
+  behind(who) { const { u } = this; if (who === this.who) return; this.who = who; u.peeps.value = 0; if (who) loader.load(new URL(`../img/eyes-${who}.webp`, import.meta.url).href, t => { if (this.who !== who) { t.dispose(); return; } u.peep.value?.dispose(); u.peep.value = t; u.peeps.value = 1; }); }
+  /* the place is there from one picture to the next, all of it */
+  hold(dt, time, arena) { const { id } = this.place; if (this.id !== id || this.open < 1) { this.show(); this.id = id; this.swap = false; this.set(id, 0, 0); this.open = 1; } this.look(dt, time, arena); }
   /* painted the first time it is wanted. Two or three are kept */
   paint(id) {
+    if (WORLDS[id]?.plate) return this.plates[id];
     const had = this.kept.get(id); if (had) { this.kept.delete(id); this.kept.set(id, had); return had; } const W = WORLDS[id]; if (!W) return null;
     const { gl } = this, t = new THREE.WebGLRenderTarget(this.wide, Math.round(this.wide * (HIGH - LOW) / ACROSS), { depthBuffer: false, generateMipmaps: false }), L = [0, 1, 2].map(i => W.land[i - 3 + W.land.length] || null), n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 23, val = value => ({ value });
     const s = new THREE.Scene(), q = quad(s, SKY, { sky: val(W.sky.map(rgb)), cloudc: val(W.cloudc.map(rgb)), sunc: val(rgb(W.sunc)), top: val(L.map(l => rgb(l?.[3] || '#000000'))), foot: val(L.map(l => rgb(l?.[4] || '#000000'))), groundc: val(rgb(W.ground[0])), sun: val(new THREE.Vector4(...W.sun, 0)), land: val(L.map(l => l ? new THREE.Vector4(l[0], l[1], l[2], 0) : new THREE.Vector4(-1, 0, 0, 0))), cloud: val(new THREE.Vector3(...W.cloud)), glow: val(W.glow), rays: val(W.rays || 0), bite: val(W.bite || 0), stars: val(W.stars || 0), lamps: val(W.lamps || 0), flags: val(W.flags || 0), ink: val(W.ink || 0), seed: val(n) }, 0); q.visible = true;
@@ -109,14 +133,17 @@ export class Worlds {
     if (id && !WORLDS[id]) id = ''; const { u, cam } = this;
     if (id && id !== this.id) { if (this.open <= 0 || this.swap) { this.id = id; this.set(id, x, z); this.open = Math.max(this.open * .0, .001); this.swap = false; } else { this.swap = true; } }
     const to = id && id === this.id && !this.swap ? 1 : 0; if (this.open > 0 || to) { this.open += (to ? 1 / 22 : -1 / 16) * dt; if (this.open >= 1) this.open = 1; if (this.open <= 0) { this.open = 0; if (!this.swap) this.id = ''; } }
-    const on = this.open > 0; if (!on) { if (this.air.visible) this.off(); return; }
+    if (this.open <= 0) { if (this.base.visible || this.sky.visible) this.off(); return; } this.look(dt, time, arena);
+  }
+  look(dt, time, arena) {
+    const { u, cam } = this;
     const full = this.open >= 1, k = this.open; u.open.value = full ? 1 : k * k * (3 - 2 * k) * .998; u.time.value = time; u.aspect.value = cam.aspect; cam.updateMatrixWorld(); u.eye.value.copy(cam.position); u.back.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); this.f.pan.value.set(cam.position.x * .12, cam.position.y * .1);
     for (let i = 0; i < 8; i++) { this.age[i] += dt; const a = this.age[i], r = u.rings.value[i]; r.z = .12 + a * .035; r.w = this.power[i] * Math.max(0, 1 - a / 75); }
-    this.sky.visible = !full; this.base.visible = full; this.air.visible = true; this.sea.visible = full && u.wet.value > 0;
+    this.sky.visible = !full; this.base.visible = full; this.air.visible = this.f.sort.value > 0; this.sea.visible = full && u.wet.value > 0;
     if (full && !this.hidden.length) for (const o of arena()) if (o.visible && !o.isLight && !o.userData.stays) { o.visible = false; this.hidden.push(o); } if (!full) this.show();
   }
   set(id, x, z) {
-    const W = WORLDS[id], { u, f } = this; u.map.value = this.paint(id).texture; u.ground.value = W.ground.map(rgb); u.horizon.value = rgb(W.sky[2]); u.wet.value = W.wet; u.kind.value = FLOORS[W.floor]; u.edge.value = rgb(W.airc); f.sort.value = AIR[W.air]; f.colour.value = rgb(W.airc); this.power.fill(0);
+    const W = WORLDS[id], { u, f } = this; u.map.value = this.paint(id).texture; u.ground.value = W.ground.map(rgb); u.horizon.value = rgb(W.sky[2]); u.wet.value = W.wet; u.kind.value = FLOORS[W.floor]; u.edge.value = rgb(W.airc); f.sort.value = AIR[W.air] || 0; u.plate.value = !W.plate ? 0 : W.plate.flat ? 2 : 1; if (W.plate) { u.topc.value = rgb(W.sky[0]); u.slot.value.set(...W.plate.slot || [0, 0, 0, 0]); } f.colour.value = rgb(W.airc); this.power.fill(0);
     const p = new THREE.Vector3(x, .8, z).project(this.cam); u.from.value.set(p.x / 2 + .5, p.y / 2 + .5);
   }
   show() { for (const o of this.hidden) o.visible = true; this.hidden.length = 0; }

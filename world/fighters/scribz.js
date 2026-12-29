@@ -74,7 +74,7 @@ export default {
     },
     /* the way it is played when the drawings are here (img/reels/scribz-f.reel): he dances round everything they throw, and his palms land on every clap in the song, two by two. The last one goes into their chest */
     drawn: {
-      len: 890, calm: 0, vr: null,
+      len: 890, place: 'scribz', mid: .9, calm: 0, vr: null,
       part: 'gk', holes: { dodge: 'arm', dance: 'arm' }, stand: { ring: { pose: 'hit', size: 92, turn: [0, .25] }, whirl: { pose: 'hit', size: 128, turn: [0, 12.6] }, push: { pose: 'fold', size: 1.25, wash: 'rgba(120,220,180,.06)' }, fly: { pose: 'fold', size: 1.3, turn: [.35, 1.3], pick: [.5, 1], wash: 'rgba(120,220,180,.08)' } },
       /* he claps it straight at you, and it is their face that gets it, on every clap in the song. The last one sends them through a mountain */
       reel: { to: 721, cuts: [
@@ -99,13 +99,13 @@ export default {
         ['sip', 135, 'g', {}],
       ].map(([shot, ticks, who, o]) => ({ part: { g: 'g', a: 'a', v: 'v', va: 'a', vn: 'n' }[who], by: who[0] === 'v' ? 'v' : 0, shot, for: ticks, push: .03, ...o })) },
       face: { a: [[0, 1]], v: [[0, 1]] },
-      a: [[0, 'cup', 9, 0], [740, 'cup', 9, .7], [752, 'cup', 13, .5], [775, 'sway', 0, .83], [800, 'sway', 6, .28], [826, 'sway', 8, .45], [858, 'sway', 12, .2]], v: [[0, 'down', 'lie', 0]],
-      ax: [[0, 0, 0], [890, 0, 0]], vx: [[0, 2.9, 0], [890, 2.9, 0]],
-      ev: [[14, 'swoosh', 1], [44, 'gust', .5, 1.4], [62, 'swoosh', 0], [80, 'whip', 0], [110, 'breath'], [156, 'swoosh', 1], [185, 'whip', 0], [238, 'clapped', 1, 1.5], [263, 'clapped', 1, 1.5], [288, 'whip', 0], [300, 'whip', 0], [339, 'clapped', 1, 1.5], [365, 'clapped', 1, 1.5], [394, 'swoosh', 0], [430, 'tap', 0], [441, 'clapped', 1, 1.5], [450, 'deep', 'suck', 1], [466, 'clapped', 1, 1.5], [467, 'doom', 1, 1], [492, 'swoosh', 3], [543, 'doom', 2.9, .8], [544, 'crash', 2.9, 0], [600, 'cheer', 0], [650, 'beat'], [690, 'pit', 2.9], [745, 'cheer', 0], [778, 'roar']],
+      a: [[0, 'cup', 9, 0], [740, 'cup', 9, .7], [752, 'cup', 13, .5], [775, 'sway', 0, .83], [800, 'sway', 6, .28], [826, 'sway', 8, .45], [858, 'sway', 12, .2]], v: [[0, 'down', 3, 0], [768, 'down', 'land', .9]],
+      ax: [[0, 0, 0], [890, 0, 0]], vx: [[0, 1.95, 9], [750, 1.95, 9], [768, 1.95, 0], [890, 1.95, 0]],
+      ev: [[14, 'swoosh', 1], [44, 'gust', .5, 1.4], [62, 'swoosh', 0], [80, 'whip', 0], [110, 'breath'], [156, 'swoosh', 1], [185, 'whip', 0], [238, 'clapped', 1, 1.5], [263, 'clapped', 1, 1.5], [288, 'whip', 0], [300, 'whip', 0], [339, 'clapped', 1, 1.5], [365, 'clapped', 1, 1.5], [394, 'swoosh', 0], [430, 'tap', 0], [441, 'clapped', 1, 1.5], [450, 'deep', 'suck', 1], [466, 'clapped', 1, 1.5], [467, 'doom', 1, 1], [492, 'swoosh', 3], [543, 'doom', 2.9, .8], [544, 'crash', 2.9, 0], [600, 'cheer', 0], [650, 'beat'], [738, 'whip', 1.9], [768, 'crash', 1.95, 0], [768, 'pit', 1.95, .8], [776, 'cheer', 0], [778, 'roar']],
       shots: [
         [0, 1, [.7, 1.1, 3.7, 0], [.6, 1.12, 3.3, .01], [.52, 1.08], [.5, 1.1], 36],
-        [721, .9, [3.2, .45, 3.6, .05], [2.3, .75, 4.4, .02], [2.2, .45], [1.4, .8], 40],
-        [785, .9, [.7, .9, 4.0, -.03], [.4, 1.05, 3.4, 0], [.6, .95], [.25, 1.0], 38],
+        [721, .9, [.9, .95, 4.6, 0], [.95, .92, 4.3, 0], [.9, 1.15], [.95, 1.05], 38],
+        [785, .9, [.95, .95, 4.4, -.02], [.8, 1.0, 3.9, 0], [.95, .85], [.8, .85], 38],
       ],
       song: { beats: [[0, 0], [890, 14.833]] },
     },
