@@ -173,7 +173,7 @@ export class Sim {
   dial(u, w) {
     const x = u.x > .2 ? 1 : u.x < -.2 ? -1 : 0, y = u.y > .3 ? 1 : u.y < -.3 ? -1 : 0, k = []; let C = CALL[w.id] || CALL.any; if (y && y !== this.dy) k.push(y > 0 ? 'U' : 'D'); if (x && x !== this.dx) k.push(x > 0 ? 'R' : 'L'); this.dx = x; this.dy = y; if (this.called || this.pt < this.from) return false;
     /* two endings: the first arrow says which */
-    const D = CALL2[w.id]; if (D && !this.note && k.length) this.alt = k.includes(C[0]) ? 0 : k.includes(D[0]) ? 1 : this.alt; if (this.alt) C = D;
+    const D = CALL2[w.id]; if (D && !this.note && k.length) this.alt = k.includes(C[0]) ? 0 : k.includes(D[0]) ? 1 : this.alt; if (D && this.alt) C = D;
     const n = this.note, g = this.foe(w); if (k.length) {
       this.tried = 1; if (k.includes(C[n])) { this.note++; this.emit('note', { i: w.i, n, got: 1, x: g.x }); if (this.note === C.length) { this.called = this.pt; if (this.saved) w.pw = 0; this.emit('coded', { i: w.i, clean: !this.bad, saved: this.saved, x: g.x }); if (this.m2(w, 'roar') && this.gap() > 1) this.go(w, 'roar'); } }
       else if (this.pardon) { this.pardon = 0; this.emit('note', { i: w.i, n, got: 0, why: 'saved', x: g.x }); }

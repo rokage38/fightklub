@@ -7,6 +7,7 @@ import { Board } from './calls.js';
 import { MOST, Session, delayFor } from './net.js';
 import { NAMES } from './sim.js';
 import { CAST, SHADOW } from './lobby.js';
+import { tidy } from './rating.js';
 import { FIGHTERS, GAME, ROWS } from '../world/world.js';
 /* LOBBY: the one room everybody who has the game open is in, and sees everybody else in. Its code is here for anyone to read, so it keeps nobody out. The game is only for friends, and all that is said in it is which face somebody is and whether they are fighting.
    The test page (?next) keeps to itself: its own lobby, its own codes, and links that lead back to it, so nobody on it meets somebody playing by the other rules.
@@ -34,7 +35,7 @@ const APART = 8, RING = 45000, HUNG = 9000;
 export class Online {
   /* game: what main.js lets this do. { opt, lobby, wake, enter, exit, leave, hold, begin, round, state, sim } */
   constructor(game) {
-    this.g = game; this.on = false; this.people = []; this.phones = []; this.asked = {}; this.boards = new Map(); $('#you').onclick = () => { game.wake(); this.then = 1; this.panel('me'); }; this.reset(); $('#onb').onclick = () => { game.wake(); this.act('open'); };
+    this.g = game; this.kits = {}; this.worn = null; this.boost = 1; this.on = false; this.people = []; this.phones = []; this.asked = {}; this.boards = new Map(); $('#you').onclick = () => { game.wake(); this.then = 1; this.panel('me'); }; this.reset(); $('#onb').onclick = () => { game.wake(); this.act('open'); };
     /* a link carries the code of the room it was sent from, and of the crew whoever opens it is in from then on */
     const back = tab('back'); if (back) { game.wake(); if (back[0] === 'g') { this.code = back.slice(1); this.act('join'); } else { tab('room', back.slice(1)); this.act('open'); } addEventListener('pointerup', () => game.wake(), { once: true }); } else if (this.link1(location.href)) { addEventListener('pointerup', () => game.wake(), { once: true }); } else if (tab('open') && kept('me')) this.act('open'); this.hall();
     setInterval(() => this.watch(), 250);
@@ -45,6 +46,12 @@ export class Online {
     let q; try { q = new URL(url.trim().split(/\s+/).find(w => w.startsWith('http'))).searchParams; } catch { return false; } const room = q.get('room')?.toUpperCase(), c = q.get('crew')?.toUpperCase(); if (c) crew(c); if (!CODE.test(room || '') || room === kept('mine')) return false;
     this.code = room; if (kept('me')) this.act('join'); else this.panel('me'); return true;
   }
+  /* kits: what the other one has on each of his fighters (rating.js). worn: what the two of them went in with, the same on both sides. boost: whether a better rating hits harder, for both or for nobody */
+  mine2() { const { locker, opt } = this.g; return locker.kit(opt.who); }
+  kitted() { if (this.on) this.send({ m: 'kits', l: this.g.locker.r.kits }); }
+  suits(l) { if (Array.isArray(l)) for (const q of l) { const k = tidy(q); if (k) this.kits[k.id] = k; } }
+  boosted(on, told) { this.boost = on ? 1 : 0; this.g.opt.boost = this.boost; if (!told) this.send({ m: 'boost', on: this.boost }); this.g.lobby.fill(); }
+  dressed() { const { opt } = this.g; return { kits: [this.mine2(), this.kits[opt.foe] || tidy({ id: opt.foe })], boost: this.boost }; }
   reset() { this.k = 0; this.busy = ''; this.ready = this.his = false; this.want = this.hisWant = 0; this.unvote(); this.s = null; }
   get host() { return !!this.link?.host; }
   get open() { return !$('#room').hidden; }
@@ -124,7 +131,7 @@ export class Online {
   async knock() { const l = this.link, m = await mark(this.code); for (let i = 0; i < 20 && l === this.link && !this.on && !l.reply; i++) { this.here?.say('knock', { mark: m }); await new Promise(r => setTimeout(r, 3000)); } }
   line() { const l = new Link({ state: s => { if (l === this.link) this.panel(s); }, open: () => l === this.link && this.met(), lost: () => l === this.link && this.lost(), say: m => l === this.link && this.take(m), quick: p => l === this.link && this.s?.take(p, l.ms / 33.3) }); return l; }
   /* ---- together, and apart ---- */
-  met() { this.on = this.was = true; tab('back', (this.host ? 'h' : 'g') + this.link.code); clearInterval(this.bell); this.to = this.from = null; this.reset(); this.top = 0; this.word = ''; this.panel(null); this.here?.set(true); this.g.enter(); this.send({ m: 'hello', v: BUILD, who: this.g.opt.who, me: kept('me') }); }
+  met() { this.on = this.was = true; tab('back', (this.host ? 'h' : 'g') + this.link.code); clearInterval(this.bell); this.to = this.from = null; this.reset(); this.top = 0; this.word = ''; this.panel(null); this.here?.set(true); this.kits = {}; this.worn = null; this.boost = this.g.opt.boost ? 1 : 0; this.g.enter(); this.send({ m: 'hello', v: BUILD, who: this.g.opt.who, me: kept('me'), kits: this.g.locker.r.kits, boost: this.boost }); }
   lost() { if (this.gone) return; this.on = false; this.here?.set(false); this.reset(); this.g.exit(); this.panel('lost'); }
   quit(told) {
     if (this.on && !told) this.send({ m: 'bye' }); this.hang(); const l = this.link, was = this.on; this.on = this.was = false; this.here?.set(false); this.link = null; tab('open', ''); tab('back', ''); setTimeout(() => l?.close(), 200); this.reset(); this.code = null; this.panel(null);
@@ -137,7 +144,7 @@ export class Online {
   /* both ready: off they go, in the arena either of them chose last */
   both() { this.g.lobby.fill(); clearTimeout(this.soon); if (this.host && this.ready && this.his) this.soon = setTimeout(() => this.start(), 500); }
   place() { this.send({ m: 'place', place: this.g.opt.place }); }
-  start() { if (!this.on || !this.host || !this.ready || !this.his || this.busy) return; const { opt } = this.g; this.delay = delayFor(this.link.ms); this.send({ m: 'start', who: opt.who, foe: opt.foe, place: opt.place, delay: this.delay }); this.fight(); }
+  start() { if (!this.on || !this.host || !this.ready || !this.his || this.busy) return; const { opt } = this.g; this.delay = delayFor(this.link.ms); this.worn = this.dressed(); this.send({ m: 'start', who: opt.who, foe: opt.foe, place: opt.place, delay: this.delay, worn: this.worn }); this.fight(); }
   async fight() { this.busy = 'LOADING'; this.g.lobby.show('pick'); this.unvote(); const ok = await this.g.begin(); if (!ok) { this.busy = ''; if (this.on) this.back(); } }
   /* how much of the two fighters is here. 1: all of it, and now it is up to them */
   load(q) { if (!this.busy) return; this.busy = q < 1 ? `LOADING ${Math.round(q * 100)}%` : `WAITING FOR ${NAMES[this.g.opt.foe]} TO LOAD`; this.g.lobby.word(); }
@@ -151,19 +158,20 @@ export class Online {
     const a = this.mine1, b = this.his1, apart = a && b && a !== b && !this.gone; if (!apart) { clearInterval(this.tick1); this.tick1 = 0; this.left1 = 0; } else if (!this.tick1) { this.left1 = APART; this.tick1 = setInterval(() => { this.left1--; if (this.left1 > 0) this.tally(); else if (this.host) this.agreed('pick'); else clearInterval(this.tick1); }, 1000); }
     this.g.asked(NAMES[this.g.opt.foe], a, b, this.left1, this.gone); if (a && a === b && this.host) this.agreed(a);
   }
-  agreed(v) { if (this.host) this.send({ m: 'both', v }); this.unvote(); if (v === 'again') this.g.rematch(); else { this.reset(); this.g.leave(); } }
+  agreed(v, worn) { if (this.host) { this.worn = worn = this.dressed(); this.send({ m: 'both', v, worn }); } else if (worn) this.worn = worn; this.unvote(); if (v === 'again') this.g.rematch(); else { this.reset(); this.g.leave(); } }
   unvote() { clearInterval(this.tick1); clearTimeout(this.bye1); this.tick1 = this.left1 = 0; this.mine1 = this.his1 = ''; this.gone = false; }
   /* back to the fighters, both of them */
   back(told) { if (!told) this.send({ m: 'back' }); this.reset(); this.g.leave(); }
   take(m) {
     const { opt, lobby } = this.g;
-    if (m.m === 'hello') { if (m.v !== BUILD) { this.renew(); return; } this.theirs(m.who); }
+    if (m.m === 'hello') { if (m.v !== BUILD) { this.renew(); return; } this.suits(m.kits); if (!this.host) this.boost = m.boost ? 1 : 0; this.theirs(m.who); }
+    else if (m.m === 'kits') { this.suits(m.l); if (this.g.state() === 'pick') lobby.fill(); } else if (m.m === 'boost') this.boosted(m.on, true);
     else if (m.m === 'pick') this.theirs(m.who);
     else if (m.m === 'ready') { this.his = !!m.on; if (this.his) this.g.nudge(); this.both(); }
-    else if (m.m === 'start' && !this.host) { if (!NAMES[m.who] || !NAMES[m.foe] || m.who === m.foe) return; opt.foe = m.who; opt.who = m.foe; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.travel(m.place); this.fight(); }
+    else if (m.m === 'start' && !this.host) { if (!NAMES[m.who] || !NAMES[m.foe] || m.who === m.foe) return; opt.foe = m.who; opt.who = m.foe; this.worn = m.worn; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.travel(m.place); this.fight(); }
     else if (m.m === 'place') { this.g.travel(m.place); lobby.fill(); }
     else if (m.m === 'here') { this.hisWant = m.n; this.go(); } else if (m.m === 'go' && !this.host) { this.k = m.n; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.round(); }
-    else if (m.m === 'vote') { if (m.n !== this.want) return; this.his1 = ['again', 'pick', 'home'].includes(m.v) ? m.v : ''; this.g.nudge(); this.tally(); } else if (m.m === 'both' && !this.host) this.agreed(m.v === 'again' ? 'again' : 'pick'); else if (m.m === 'back') this.back(true);
+    else if (m.m === 'vote') { if (m.n !== this.want) return; this.his1 = ['again', 'pick', 'home'].includes(m.v) ? m.v : ''; this.g.nudge(); this.tally(); } else if (m.m === 'both' && !this.host) this.agreed(m.v === 'again' ? 'again' : 'pick', m.worn); else if (m.m === 'back') this.back(true);
     /* gone home from the last screen: that is shown there too, before it closes */
     else if (m.m === 'bye') { if (this.g.state() === 'won') { this.gone = true; this.his1 = 'home'; this.tally(); clearTimeout(this.bye1); this.bye1 = setTimeout(() => { if (this.gone) { this.quit(true); this.panel('left'); } }, 6000); } else { this.quit(true); this.panel('left'); } }
   }

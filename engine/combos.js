@@ -29,6 +29,7 @@ export function learnt(id, extra, steps = {}) {
   all[id] = { ...BASE, ...OWN[id] }; next = {};
 }
 /* the named ones, for the list on the pause screen */
-export const named = id => Object.entries(OWN[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' ')]);
+/* born: only the ones he always had */
+export const named = (id, born) => Object.entries((born ? BORN : OWN)[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' ')]);
 /* is this string on its way to a name */
 export const leads = (id, str) => Object.entries(OWN[id] || {}).some(([k, v]) => v[1]?.name && k.startsWith(str + ' '));

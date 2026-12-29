@@ -33,6 +33,8 @@ export function wear(kits = [], boost = true) {
     const own = S.combos.filter((_, i) => k.c & 1 << i); if (own.length) learnt(id, Object.fromEntries(own.map(c => [c.str, [c.mv, { ...c.mod, name: c.name }]])), STEPS);
   }
 }
+/* the arrows of his endings, whichever he has on just now */
+export const calls = id => [WAS.call[id] || WAS.call.any, WAS.call2[id]];
 export const two = id => !!WAS.call2[id], ownPower = id => WAS.power[id];
 /* what a power does, in words */
 export function does(W) {
@@ -47,10 +49,13 @@ export class Rating {
   rate(id) { return rate(this.of(id).xp); }
   get b() { return id => this.rate(id).r; }
   kit(id) { const q = this.of(id), r = this.rate(id).r; return tidy({ id, b: r, p: q.p, s: q.s, f: q.f, c: skills(id).combos.reduce((m, c, i) => m | (q.done[c.name] ? 1 << i : 0), 0) }); }
+  /* all of them, for whoever is at the other end: he sees who is how good, and it is known already when somebody changes fighter */
+  get kits() { return [...IDS].map(id => this.kit(id)); }
   set(id, k, v) { this.of(id)[k] = v; this.save(); }
   /* everything he can practise: the ones he always had, and then the new ones, open or not */
-  combos(id) { const q = this.of(id), r = this.rate(id).r; learnt(id, null); return [...named(id).map(([name, keys]) => ({ name, keys, at: LEAST, open: true, done: !!q.done[name] })), ...skills(id).combos.map(c => ({ name: c.name, keys: c.str.split(' '), at: c.at, fresh: true, open: r >= c.at, done: !!q.done[c.name] }))]; }
+  combos(id) { const q = this.of(id), r = this.rate(id).r; return [...named(id, 1).map(([name, keys]) => ({ name, keys, at: LEAST, open: true, done: !!q.done[name] })), ...skills(id).combos.map(c => ({ name: c.name, keys: c.str.split(' '), at: c.at, fresh: true, open: r >= c.at, done: !!q.done[c.name] }))]; }
   /* some more. Says what it was, what it is now, and what has opened */
+  has(id, name) { return !!this.of(id).done[name]; }
   add(id, n) { const q = this.of(id), was = rate(q.xp); q.xp = Math.min(TOP, q.xp + n); this.save(); const now = rate(q.xp); return { id, n, was, now, open: road(id).filter(([a]) => a > was.r && a <= now.r), next: road(id).find(([a]) => a > now.r) }; }
   /* landed often enough in training. Only worth something the first time */
   learn(id, name) { const q = this.of(id); if (q.done[name]) return null; q.done[name] = 1; return this.add(id, skills(id).combos.some(c => c.name === name) ? NEW : LEARN); }
