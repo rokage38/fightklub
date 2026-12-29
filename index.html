@@ -231,7 +231,8 @@ body>canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 @media(prefers-reduced-motion:reduce){.draw .now{animation:none}}
 /* asking to swap, and doing it (tag.js) */
 .tb[data-k=C]{display:none;right:176px;bottom:96px;background:var(--lime);color:var(--ink);border-color:var(--ink);font-size:19px;line-height:.95}.cantag .tb[data-k=C]{display:block;width:78px;height:78px}.yard .tb[data-k=C],.duel .tb[data-k=C]{display:none!important}@media(max-width:620px) and (orientation:portrait){.tb[data-k=C]{right:auto;left:148px;bottom:206px}}
-#msay{font:700 19px/1.15 'Barlow Condensed',sans-serif;color:var(--lime)}#msay:empty{display:none}#rfoot.in #mset{margin-right:auto}
+#msay{font:700 19px/1.15 'Barlow Condensed',sans-serif;color:var(--lime)}#msay:empty{display:none}#rfoot.in #mset{margin-right:auto}#rfoot.in #mback{margin:0}
+.watching #stick,.watching .tb{visibility:hidden}
 #rum q{position:absolute;right:2px;top:0;font:900 15px/1.1 sans-serif;color:#ff4d5e;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink);quotes:none}#rum q:before,#rum q:after,.pips q:before,.pips q:after{content:''}#rum .next{opacity:.55}.rumble.pipped .pips{display:flex!important}.pips q{font:900 22px/1 sans-serif;color:#ff4d5e;text-shadow:0 2px 0 var(--ink);letter-spacing:2px}
 /* ratings, training and the skill set screen */
 body:has(#test:not([hidden])) #fs,body:has(#kit:not([hidden])) #fs{display:none!important}
@@ -326,7 +327,7 @@ body:has(#pick3:not([hidden])) #fs,body:has(:is(#rmode,#rset,#cup):not([hidden])
 <div id="rmode" hidden role="dialog" aria-label="What to play"><div class="doors"></div><div id="rfoot"><button class="go1" id="mfr">PLAY WITH FRIENDS</button><span id="msay"></span><button class="opt" id="mcpu">AGAINST THE COMPUTER</button><button class="opt" id="mset">SETTINGS</button><button class="opt" id="mback">BACK</button></div></div>
 <div id="rpick" class="over" hidden role="dialog" aria-label="Who are you"><b>ROYAL RUMBLE</b><p>Pick who you are.</p><div class="men"></div><div class="how"></div><div class="row"><button class="go1" id="rgo" hidden>START</button><button class="opt" id="rset1">SETTINGS</button><button class="opt" id="rface">BACK</button></div></div>
 <div id="rset" class="over" hidden role="dialog" aria-label="Settings"><b>SETTINGS</b><div class="rows"></div><div id="sfoot"><button class="opt" id="sback">BACK TO NORMAL</button><button class="go1" id="sdone">DONE</button></div></div>
-<div id="cup" hidden role="dialog" aria-label="The bracket"><h2></h2><div id="ct"></div><div class="draw"></div><div id="cnext"><div id="csay"></div><button class="pk" id="cl"></button><button class="go1" id="cgo">START</button><button class="pk" id="cr"></button></div></div>
+<div id="cup" hidden role="dialog" aria-label="The bracket"><h2></h2><div id="ct"></div><div class="draw"></div><div id="cnext"><div id="csay"></div><button class="pk" id="cl"></button><button class="go1" id="cgo">READY</button><button class="pk" id="cr"></button></div></div>
 <div id="test" class="over" hidden role="dialog" aria-label="Training"><div id="ttop"><button class="opt" id="tback">BACK</button><b>TRAINING</b></div><div id="twho" role="group" aria-label="Fighter"></div><div id="tcard"></div><div id="tbtn"><button class="go1" id="tgo">START</button><button class="opt" id="tkit"></button><button class="opt" id="tfree">FREE TRAINING</button></div><div id="tlist"></div></div>
 <div id="kit" class="over" hidden role="dialog" aria-label="Skill set"><div id="khead"></div><div id="krows"></div><button class="go1" id="kdone">DONE</button></div>
 <div id="gain" hidden role="status"></div>

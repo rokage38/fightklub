@@ -100,7 +100,7 @@ export class Party {
     const now = Date.now(), slept = this.nap(); if (this.role !== 'guest' || this.you === undefined) { this.gone = 0; return; }
     if (slept || document.hidden) { this.bossAt = now; if (this.net) this.net.fresh = performance.now(); if (this.lost) this.lost = now; this.gone = 0; return; }
     if (this.lost && !this.link?.live && !this.moved && this.you !== undefined && now - this.lost > 12000 && now - this.bossAt < 5000) { this.lost = now; this.link?.close(); this.link = null; this.here()?.say('rjoin', { to: this.bossId, k: this.you, dev: DEV }); return; }
-    const dumb = this.net && !this.moved ? performance.now() - this.net.fresh > QUIET : !this.link?.live && this.lost && now - this.lost > QUIET; if (!this.bye && !(dumb && now - this.bossAt > QUIET + 500)) { this.gone = 0; return; }
+    const dumb = this.net && !this.moved ? performance.now() - this.net.fresh > (/* a slow phone has everything to put up in the first moments, and that is not the same as being gone */ this.net.got < 300 ? QUIET * 2.2 : QUIET) : !this.link?.live && this.lost && now - this.lost > QUIET; if (!this.bye && !(dumb && now - this.bossAt > QUIET + 500)) { this.gone = 0; return; }
     this.gone ||= now; if (this.taking || now - this.gone < Math.max(0, this.heirs.indexOf(this.you)) * 3500) return; this.taking = true; (this.here()?.alive() || Promise.resolve(false)).then(ok => { this.taking = false; if (ok && this.gone && this.role === 'guest') this.inherit(); });
   }
   /* they have said so themselves */
