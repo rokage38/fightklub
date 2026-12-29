@@ -37,7 +37,7 @@ export const FIGHTERS = [
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED. Somebody with no fighter yet is added on the end of ROWS */
 const LOCKED = [];
 /* a name each and nothing else, until they are drawn */
-const SPECIAL = [['strapz', 'STRAPZ'], ['adnan', 'ADNAN'], ['abbas', 'ABBAS'], ['netanyahu', 'NETANYAHU']];
+const SPECIAL = [['strapz', 'STRAPZ'], ['adnan', 'ADNAN'], ['abbas', 'ABBAS'], ['netanyahu', 'NETANYAHU'], ['wishah', 'WISHAH'], ['ali', 'ALI']];
 export const ROWS = [['', FIGHTERS.filter(f => !f.hidden).map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)], ['SPECIAL CHARACTERS', SPECIAL]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
