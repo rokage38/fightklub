@@ -55,7 +55,7 @@ export class Online {
   reset() { this.k = 0; this.busy = ''; this.ready = this.his = false; this.want = this.hisWant = 0; this.unvote(); this.s = null; }
   get host() { return !!this.link?.host; }
   get open() { return !$('#room').hidden; }
-  get url() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', own('mine')); return u.href; }
+  get url() { const u = new URL(location.href); const c = u.searchParams.has('cards'); u.search = ''; u.hash = ''; if (c) u.searchParams.set('cards', ''); u.searchParams.set('room', own('mine')); return u.href; }
   /* ---- the panel ---- */
   panel(k) {
     if (k === 'joining' && this.was && !this.on) k = 'lost'; if (this.to && (k === 'opening' || k === 'waiting')) k = 'ringing'; const R = $('#room'); this.at = k; if (!k) { R.hidden = true; return; } const [h, p, mid, ...b] = SAYS[k], them = called(this.them), put = t => t.replace('THEM', () => them); R.hidden = false;

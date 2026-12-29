@@ -14,6 +14,8 @@ export const SKILLS = {
     [S1, 'knee', 'WHO SAID THAT', { end: 'launch' }], [S2, 'kick', 'HOT FLOOR', { end: 'floor' }], [S3, 'lunge', 'DON\'T LOOK', { end: 'push' }], [S4, 'upper', 'FULL MOON', { end: 'launch', smash: .45 }]),
   mo: own([{ name: 'NIGHT SHIFT', speed: 1.3, dmg: 1.35, colour: '#7f9bff' }, { name: 'FULL TANK', armour: 1, soft: .7, dmg: 1.1, colour: '#ffc04a' }],
     [S1, 'upper', 'RED LIGHT', { end: 'launch' }], [S2, 'kick', 'SPEED BUMP', { end: 'floor' }], [S3, 'lunge', 'TERMINAL FIVE', { end: 'push' }], [S4, 'kick', 'LONG HAUL', { end: 'floor', smash: .45 }]),
+  aliab: own([{ name: 'SECOND OPINION', twice: .7, speed: 1.1, colour: '#9fd8ff' }, { name: 'DO NOT DISTURB', soft: .7, heal: .8, colour: '#e9d3ff' }],
+    [S1, 'upper', 'PLOT TWIST', { end: 'launch' }], [S2, 'kick', 'FOOTNOTE', { end: 'floor' }], [S3, 'lunge', 'BLACK TIE', { end: 'push' }], [S4, 'kick', 'AS I SAID', { end: 'floor', smash: .45 }]),
   aram: own([{ name: 'DOUBLE APPLE', secs: 6, heal: 1.8, colour: '#7dff9a' }, { name: 'COUSINS ON THE WAY', secs: 6, twice: .5, colour: '#ffcf5a' }],
     ['dL dL H', 'upper', 'MINT LEAF', { end: 'launch' }], [S2, 'kick', 'CHECK THE BILL', { end: 'floor' }], [S3, 'lunge', 'VALET', { end: 'push' }], [S4, 'kick', 'HOUSE RULES', { end: 'floor', smash: .45 }]),
   ro: own([{ name: 'STILL WATER', soft: .65, heal: .9, colour: '#8fffe1' }, { name: 'STRAIGHT THROUGH', through: 1, dmg: 1.25, colour: '#ff8f6a' }],

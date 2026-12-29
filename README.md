@@ -38,6 +38,7 @@ What you can change without a drawing:
 | `ending.props` | things in the finisher (`engine/props.js`): `ball` (`keys` are `[frame, metres ahead, height]`, gone at `to`) and `smoke` (a cigarette from `from`, lit for `flame` frames, `at` says where the mouth is in each picture; `drawn: 1` if the pictures already show one, then `at` is its burning end and only smoke is added). See `gus.js` |
 | `ending.cannon` | the van with the cannon in it (`engine/cannon.js`): where the van is, how far its door is open, where the cannon is, and when it is lit and fired, all by frame. See `bk.js` |
 | `ending.third` | somebody or something else in the finisher, out of the same drawings: `[{ from, to, behind }]`, with what it does in `c` and where it is in `cx`, like `a` and `ax`. `crew: { c: 1 }` lets its walking go round and round. See `aram.js` and `hass.js` |
+| `ending.hack` | the finisher breaks the game itself: the loser is deleted, the bars fall off, the screen sticks, goes black and says who did it (`engine/hack.js`, what each number means is at the top). See `aliab.js` |
 | `ending.motor` | a car that pulls up behind them (`engine/motor.js`). See `aram.js` |
 | `call2`, `ending2` | a second finisher and its own six arrows. Both are shown, and the first arrow picks one, so the two must not start the same way. See `ro.js` |
 | `ending.open`, `ending.back`, `ending.front` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him and in front of him |
@@ -107,6 +108,7 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 - `engine/grabs.js`: throws by direction. Their names are `grabs` in `world/fighters/`.
 - `engine/beam.js`: the light from the sky.
 - A Rumble with friends: `engine/party.js` gets everybody together, `engine/many.js` keeps their devices in step. Whoever opened it plays the real one and never waits. `node tools/many.mjs` tests it over bad lines.
+- Each device has a name of its own (`fkdev`, kept on it), so whoever loads the page again, or whose phone dies, gets back their own place, points and fight. Somebody silent for 20 seconds in the street is taken out of the list (`DEAD` in `party.js`). Two Rumbles opened at the same moment become one.
 - The street everybody waits in before it: `engine/yard.js`. Each device plays its own fighter and says where they are; hits, throws and the ball are sent separately and always arrive. Nothing in it counts, so it never has to match to the centimetre.
 - What the host can change (`engine/rules.js`): the list there makes the settings screen, and `engine/rumble.js` plays by it. King of the street is in there too. `node tools/rules.mjs` plays every kind to the end, and `node tools/many.mjs 6 rules` plays them over bad lines.
 - `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.
@@ -137,6 +139,14 @@ Every named combo of a fighter is a lesson by itself, made out of `combos` in `w
 - Online each side tells the other what it has, and the host's `start` (or line-up, in a Rumble) carries the kits both wear. RATINGS COUNT switches the extra strength off for everybody, and so does RATINGS MAKE YOU STRONGER in the Rumble's settings.
 - The computer always comes as he is. Two players at one keyboard get their skill sets and not the extra strength.
 - After changing a power-up or a skill set: `node tools/ratings.mjs 5 ro` says what each of them does to how often he wins. Within about 10 either way is fine.
+
+## Cards (being tried out)
+
+Open the game with `?cards` at the end of the address. It takes the place of ratings by fighting, unlocks and learning in training. Without it nothing is different. Win a fight, pick one of three cards, and it is up on the screen in the next one. Do it in real fights (a combo 3 times, a power-up 2 times, 2 rounds won with a skill set) and it is his for good. The rating is only how many he has won, 60 to 99.
+
+- `engine/deck.js` has the rules (`node tools/deck.mjs` is the test), `engine/hand.js` everything on the screen, `art/cards` the pictures (`python3 tools/cards.py`, after a change to somebody's sheets or moves).
+- It is kept in `fkcards`, apart from the ratings in `fkrate`. The first time it is opened, whatever had been unlocked there comes along.
+- `Deck` answers to the same names as `Rating`, and `Hand` to the same ones as `Locker`, so the rest of the game doesn't have to know which it is. A kit with `d: 1` in it comes from cards.
 
 ## Playing online
 

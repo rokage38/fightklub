@@ -2,7 +2,7 @@
 fps: how fast they play in the game. soften: draw in-betweens, up to this much disagreement. marks: picture numbers the game needs.
 x, ground, tall: where he stands in picture 0 of the clip and how tall that picture is, in clip pixels (measure.py works them out). h: how tall he is in the game, in metres"""
 # How tall everyone really is, in cm (Ro)
-CM = dict(pun=181, gus=183, yas=165, aram=178, ro=175, hass=183, ahmz=175, bk=185, scribz=183, mo=175, wishah=182, guard=193)
+CM = dict(pun=181, gus=183, yas=165, aram=178, ro=175, hass=183, ahmz=175, bk=185, scribz=183, mo=175, aliab=177, wishah=182, guard=193)
 def guard(who): return round(1.86 * CM[who] / 188, 3)
 def two(a, b): return list(range(a, b + 1, 2))
 # rubber: an arm or a leg that stretches. The picture where it is home again. The hit pictures have to go from short to long, and the ones after them from long to short
@@ -20,6 +20,7 @@ SCR = dict(ground=1003, tall=755, h=guard('scribz'), x=735, dir_x=1); SCRS = dic
 ARM = dict(ground=1003, tall=755, h=guard('aram'), x=712, dir_x=1); ARMS = dict(ground=1001, tall=649, h=guard('aram'), x=715, dir_x=1)
 MO = dict(ground=1003, tall=755, h=guard('mo'), x=712, dir_x=1); MOS = dict(ground=1003, tall=649, h=guard('mo'), x=712, dir_x=1)
 WSH = dict(ground=1003, tall=649, h=guard('wishah'), x=600, dir_x=1)      # stands well to the left in all seven clips: his arms and legs need the room
+ALB = dict(ground=1003, tall=755, h=guard('aliab'), x=712, dir_x=1); ALBS = dict(ground=1003, tall=649, h=guard('aliab'), x=712, dir_x=1)
 GRD = dict(ground=1025, tall=913, h=guard('guard'), x=834, dir_x=1)      # four clips, so some pictures work twice
 HAS = dict(ground=1003, tall=755, h=guard('hass'), x=706, dir_x=1); HASS = dict(ground=1000, tall=649, h=guard('hass'), x=715, dir_x=1)
 # Ro (175 cm) was packed a shade under that before this game had its own tools, and his first ending still is, so he stays it
@@ -344,6 +345,32 @@ MOVES = {
   'down': dict(clip='c', list=[*two(28, 42), 43, 45, 47, 50, 70, 74, *two(76, 112)], fps=24, root='move', soft=3, marks=dict(land=42, lie=50)),
   'toss': dict(clip='t', list=[20, 22, 24, 26, 28, 30, 32, 38, 44, 51, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 82, 86, 90, 94, 98, 101, 103, 105, 107, 109], fps=24),      # has hold of them 26, in close 38, on his back 44, over 51, down 58, checks the time 78 to 98. 38, 44 and 51 are mended by hand: the clip had left bits of him out where the other one would be
   **reacts([24, 26, 28, 30, 32, 34, 36, 38], [51, 53, 55, 57, 59, 61, 63], [71, 73, 75, 77, 79, 81, 83], [95, 97, 99, 101, 104, 107, 110, 112]),
+  'swing': SWING,
+ }},
+ 'aliab': {'clips': {'a': dict(dir='aliabA', **ALB), 'b': dict(dir='aliabB', one=1, **ALB), 'c': dict(dir='aliabC', **ALB), 'f': dict(dir='aliabF', one=1, **ALBS), 'g': dict(dir='aliabG', one=1, **ALBS), 'h': dict(dir='aliabH', one=1, **ALBS), 't': dict(dir='aliabT', **ALBS), 's': dict(dir='aliabC', **{**ALB, 'x': ALB['x'] + 600, 'ground': 1003 + 300})}, 'moves': {      # has already worked out how this ends: upright, exact, nothing wasted
+  'idle': dict(clip='a', list=two(0, 34), loop=1, fps=18, soften=22),
+  'walk': dict(clip='b', list=list(range(24, 34)), drift=264, fps=24, **WALK),
+  'back': dict(clip='b', list=list(range(57, 66)), drift=-259, fps=20, **WALK),
+  'block': dict(clip='b', list=[90, 92, 94, 126, 128, 130, 132], fps=30, marks=dict(hold=94)),
+  'jolt': dict(clip='b', list=[111, 112, 114, 117], fps=22),
+  'crouch': dict(clip='g', list=[12, 13, 14], fps=26, marks=dict(hold=14)),
+  'jab': blow('a', [39, 41, 42, 44, 45, 47, 48, 50, 52, 54], [44, 45], 48, 1.55, 5, 1.6, fps=30),                              # straight off the pointing hand
+  'cross': blow('a', [58, 60, 62, 63, 65, 67, 69, 71, 73, 75, 77], [65, 69], 71, 1.5, 8, 1.8, fps=27),                       # straight from the temple
+  'kick': blow('a', [83, 84, 86, 87, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106], [90, 92], 96, 1.5, 13, 1.7, fps=26),
+  'hook': blow('f', [17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 32], [22, 24], 28, 1.5, 8, 1.7, kind='mid', fps=26),            # the back of the fist
+  'knee': blow('f', [32, 34, 36, 37, 38, 40, 42, 44, 46, 48], [38, 40], 44, 1.1, 9, 1.5, kind='mid', fps=25, far=.12),
+  'upper': blow('f', [50, 51, 52, 54, 56, 57, 58, 60, 62, 66, 68], [57, 58], 62, 1.75, 12, 2.0, kind='heavy', fps=25, far=.3),
+  'lunge': blow('f', [68, 70, 71, 72, 76, 78, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100], [76, 78], 84, 1.35, 13, 1.6, root='move', soft=3, fps=26, far=.08),      # a fencer's
+  'low': blow('g', [14, 15, 16, 17, 15, 14], [16, 17], 15, .8, 4.5, 1.0, fps=22, far=.2),
+  'sweep': blow('g', [14, 16, 17, 19, 20, 21, 22, 24, 26], [19, 21], 22, .2, 9, 1.4, fps=22),
+  'air': dict(clip='g', list=[28, 30, 32, 40, 42, 44], fps=20, head=1),
+  'airkick': dict(clip='g', list=[32, 34, 35, 36, 37, 39, 41, 43], fps=20, head=1, marks=dict(hit=[35, 37], chain=41), y=1.1, dmg=10),
+  'land': dict(clip='g', list=[46, 48, 50, 52], fps=22),
+  'roar': dict(clip='g', list=[52, 54, 56, 58, 60, 64, 68, 72, 76, 80, 82, 83, 84, 85, 86, 88, 90, 92, 94, 96, 98, 102, 106, 108, 110, 112], fps=24),      # two fingers to the head, thinks it over, and his eyes light up 83 to 97
+  'hit': dict(clip='c', list=[9, 11, 13, 15, 17, 19, 21, 23], fps=26),
+  'down': dict(clip='c', list=[*two(28, 46), 48, 50, 54, 58, 78, *two(80, 114)], fps=24, root='move', soft=3, marks=dict(land=42, lie=58)),
+  'toss': dict(clip='t', list=[22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 57, 60, 62, 64, 66, 69, 72, 76, 80, 84, 88, 92, 96, 99, 102, 105, 108], fps=24),      # has the wrist 30, draws them in 36 to 40, turns under 42 to 46, down 50 to 54, and sees to the bow tie 72 to 99
+  **reacts([12, 15, 18, 21, 24, 27, 30, 33], [42, 45, 48, 51, 54, 57, 60], [66, 69, 72, 75, 78, 81, 84], [93, 96, 99, 102, 105, 108, 111, 114]),
   'swing': SWING,
  }},
  'guard': {'clips': {'a': dict(dir='guardA', **GRD), 'b': dict(dir='guardB', one=1, **GRD), 'c': dict(dir='guardC', **GRD), 'f': dict(dir='guardF', one=1, **GRD), 's': dict(dir='guardC', **{**GRD, 'x': GRD['x'] + 600, 'ground': 1025 + 300})}, 'moves': {      # big, slow, and the torch comes first
