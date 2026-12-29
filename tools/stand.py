@@ -6,10 +6,10 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
-ROOT = Path(__file__).resolve().parents[1]; REELS = ROOT / 'img/reels'; IDS = 'pun gus yas aram ro bk hass ahmz scribz mo'.split()
+ROOT = Path(__file__).resolve().parents[1]; REELS = ROOT / 'img/reels'; IDS = 'pun gus yas aram ro bk hass ahmz scribz mo wishah'.split()
 PLATES = Path('/mnt/project-files/friends-fighter/reels/plates')      # a drawing of the same place without him, for where no other drawing shows it
 # where in the clip of somebody going down they are off their feet
-FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4], mo=[2, 3, 4, 5])
+FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4], mo=[2, 3, 4, 5], wishah=[3, 4, 5, 6])
 def read(p):
     b = p.read_bytes(); n = struct.unpack('<I', b[:4])[0]; L = json.loads(b[4:4 + n]); at = 4 + n; F = []
     for s in L['sizes']: F.append(b[at:at + s]); at += s
@@ -121,6 +121,7 @@ FILM = dict(
           'road': dict(zone=lambda x, y, s: 400 < x < 640 and 505 < y < 597 and s[2] > 24, lim=26, least=120, fat=9, reach=0), 'pillar': dict(trace=LYING, keys=((0, 460, 508, 644, 561), (2.5, 458, 516, 644, 562), (5.5, 455, 521, 646, 568), (10.5, 453, 525, 647, 571)), zone=0, lim=0, least=0, fat=15, reach=0),
           'ruins': dict(trace=LYING, keys=((0, 453, 525, 647, 571), (1.5, 451, 526, 647, 571), (7.5, 445, 530, 654, 580), (12.5, 436, 536, 660, 590), (20, 422, 546, 674, 606), (28, 413, 552, 680, 616)), zone=0, lim=0, least=0, fat=15, reach=0), 'sit': dict(zone=lambda x, y, s: x < 420 and y > 480, lim=26, least=60, fat=15, reach=0, gone=1)},
     mo2={'street': dict(zone=lambda x, y, s: x > 640 and s[3] > 250, lim=16, least=6000, fat=15, reach=0, more=('yank',)), 'yank': dict(k=(0, 4), zone=lambda x, y, s: x > 430 and s[4] > 5000, lim=16, least=2500, fat=15, reach=8), 'kick': dict(zone=lambda x, y, s: 440 < x < 1000 and y < 460 and s[1] > 5, lim=16, least=900, fat=13, reach=0, more=('runway',)), 'land': dict(zone=lambda x, y, s: x > 620 and y > 330, lim=30, least=60, fat=25, reach=30)},
+    wishah={'come': dict(zone=lambda x, y, s: 380 < x < 740 and y > 250, lim=16, least=300, fat=11, reach=0), 'blow': dict(zone=lambda x, y, s: 300 < x < 820 and s[4] > 6000, lim=22, least=3000, fat=15, reach=0, more=('after',))},
 )
 # Mo's special is a film too, so it comes out of mo-b.reel and goes into mo-a.reel, where everybody else keeps what they do to somebody
 SRC = {'mo2': ('mo-b', 'mo-a')}; src = lambda i, k: SRC[i][k] if i in SRC else i + ('-f', '-g')[k]
