@@ -5,6 +5,7 @@
 import { ALLOUT, CHAPTERS, GAME1, MO, NEXT, VERDICT } from '../world/story.js';
 import { CAST, SHADOW } from './lobby.js';
 import { NAMES } from './sim.js';
+import { shut as locked, turn } from './lock.js';
 const KEY = 'fkstory', art = p => new URL(`../${p}`, import.meta.url).href, face = id => id === 'mo' ? SHADOW : `<img src="${art(`art/${id}-face.webp`)}" alt="">`, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
 const TOLD = Object.keys(MO), TRUE = Object.fromEntries(CHAPTERS.flatMap(c => [...c.before, ...c.after]).filter(q => q.ask && TOLD.includes(q.ask)).map(q => [q.ask, q.a.true ? 'a' : 'b']));
 /* Mo has no pictures of his own yet: this one, painted over nearly black */
@@ -29,8 +30,13 @@ export class Story {
   get level() { const R = this.run; return Math.max(.08, this.mo ? .36 + (this.run.hp <= 50 ? .2 : 0) + (TOLD.length - this.truths) * .03 : .12 + R.n * .055 + (this.heat.hot || 0) * .05 - R.here * .06); }
   save() { try { localStorage[KEY] = JSON.stringify(this.kept); } catch { /* not allowed here */ } this.front(); }
   /* how it says on the front page */
-  front() { this.G.$('#tale small').textContent = this.run ? `CARRY ON: CHAPTER ${this.run.n + 1} OF ${CHAPTERS.length}` : GAME1.name; }
-  open() { this.G.$('#story').hidden = false; if (this.run) this.play(); else this.start(); }
+  front() { this.G.$('#tale small').textContent = locked() ? 'LOCKED FOR NOW' : this.run ? `CARRY ON: CHAPTER ${this.run.n + 1} OF ${CHAPTERS.length}` : GAME1.name; }
+  /* the way in while it is shut (lock.js) */
+  door() {
+    const { $, snd } = this.G; this.page('door'); this.top('LOCKED', 'Story mode is being rebuilt. It opens for everybody when it\'s ready.'); const f = el('form', 'code', '<input id="scode" aria-label="Code" placeholder="Code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go1">OPEN</button>'), i = f.firstChild;
+    for (const k of ['keydown', 'keyup']) f.addEventListener(k, e => { if (e.key !== 'Escape') e.stopPropagation(); }); f.onsubmit = async e => { e.preventDefault(); if (!i.value.trim()) return; if (await turn(i.value)) { snd.play('ready'); i.blur(); this.front(); this.open(); } else { snd.play('wrong'); i.value = ''; i.placeholder = 'Wrong code'; i.focus(); } }; $('#schat').replaceChildren(f);
+  }
+  open() { if (locked()) { this.door(); return; } this.G.$('#story').hidden = false; if (this.run) this.play(); else this.start(); }
   start() { this.kept.run = { n: 0, at: 'before', say: {}, lost: 0, here: 0 }; this.save(); this.play(); }
   shut() { if (!this.on && !this.shown) return; this.talk = null; this.G.$('#story').hidden = true; if (this.on) this.leave(); if (this.G.state === 'title') this.G.$('#tale').focus({ preventScroll: true }); }
   top(big, small) { const { $ } = this.G; $('#story h2').textContent = big; $('#story h3').textContent = small; }
