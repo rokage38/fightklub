@@ -135,7 +135,7 @@ Who can see each other: everybody. There is one room for the whole game, `LOBBY`
 - `engine/here.js`: who is on, and calling them.
 - `engine/online.js`: the screens, who picked whom, and starting every round together.
 
-Story mode, WHO'S GOT THE VAN, is `world/story.js` (seven chapters: every word, the two replies and what they lead to; how a line is written is explained at the top) and `engine/story.js` (one long group chat that can be scrolled up to the first message, the replies, the fights). A reply is answered there and then, makes the next one come out swinging or start slower, and five of them are read back by Mo at the end. Mo has no drawing yet: `BODY` in engine/story.js is the fighter painted over as a shadow, with no close-ups, endings or power-up. Where you are is kept on the device.
+Story mode is `engine/story.js` (one long group chat, the replies, the fights) and `engine/clip.js` (the films between the messages). It is only for whoever has the code, and its words and films are not in this repository: `world/sealed` is encrypted, `engine/lock.js` opens it, and `tools/seal.mjs` makes it from a folder kept elsewhere. Never commit the readable version, and keep the story out of comments and commit messages.
 
 The Royal Rumble is `engine/rumble.js` (the rules, on top of `sim.js`) and `engine/ring.js` (what is on the screen). Up to eight in there at once (`MOST`), and whoever won the last one with friends wears a crown worth two points. Low on health and into the rails puts somebody over them, but they hang on (`HANG`, `PULL`, `CLING`): whoever is quick knocks them off, or they climb back in. You go for whoever you walk towards. `node tools/rumble.mjs` plays a lot of them. `node tools/shot.mjs` tests the free kick.
 
