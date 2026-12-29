@@ -41,6 +41,11 @@ export class Film {
     if (e === 'clapped') { const { fx, snd, say, Z } = this.k, x = this.at(q); this.claps = (this.claps || 0) + 1; say(this.claps % 2 ? 'CLAP' : 'CLAP CLAP', 340, 'low'); snd.play('heavy', 1, x); fx.burst('heavy', x, y, Z + .14, 1.25, this.d * Math.PI / 2); this.shake = .07; return; }
     if (e === 'next') { this.k.say('NEXT WEEK', 1300, 'low'); this.k.snd.play('bell', 1, this.x); return; }
     if (e === 'day') { const n = ['SUN', 'MON', 'TUES', 'WEDNES', 'THURS', 'FRI', 'SATUR'][(new Date().getDay() + q) % 7] + 'DAY'; this.k.say(q === 7 ? 'NEXT ' + n : n, q === 7 ? 1500 : 420, 'low'); this.k.snd.play(q === 7 ? 'bell' : 'swing', 1, this.x); return; }
+    /* any sound there is, the machine hanging, and everything off or on again: see engine/hack.js */
+    if (e === 'snd') { this.k.snd.play(q, y, this.x); return; }
+    if (e === 'stuck') { this.k.snd.hush(1); this.k.snd.stuck(q); return; }
+    if (e === 'off') { this.k.snd.cut(0); return; }
+    if (e === 'on') { this.k.snd.hush(0); this.k.snd.cut(1); return; }
     if (e === 'say') { this.k.say(q, 900, 'low'); return; }
     if (e === 'deep') { this.k.snd.deep(q, y); return; }
     /* the one the whole ending was for: everything there is, one on top of the other */

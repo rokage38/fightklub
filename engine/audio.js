@@ -62,6 +62,10 @@ function wake() { if (ac && !away && ac.state !== 'running') ac.resume()?.catch?
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'focus', 'pageshow']) globalThis.addEventListener?.(e, wake, true);
 /* one file of sound, asked for again if the line drops */
 async function get(f) { for (let n = 0; ; n++) try { const r = await fetch(new URL(`../snd/${f}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); return await r.arrayBuffer(); } catch (e) { if (n > 2) throw e; await new Promise(r => setTimeout(r, 900 * 3 ** n)); } }
+/* everything off at once, and back. For an ending that switches the game off */
+export function cut(v) { if (main) main.gain.setTargetAtTime(v && on ? .8 : 0, ac.currentTime, .004); }
+/* the last scrap of a sound over and over, the way a machine sounds when it hangs */
+export function stuck(sec) { if (!ac || !on || !clip.heavy?.[0]) return; const s = ac.createBufferSource(), v = gain(.5, main); s.buffer = clip.heavy[0]; s.loop = true; s.loopStart = .012; s.loopEnd = .074; s.connect(v); s.start(0, .012); s.stop(ac.currentTime + sec); }
 export function setMute(m) { on = !m; if (main) main.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .02); }
 const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
 /* the echo has to match the speaker's own rate (often 48k), unlike ordinary sounds, so it is stretched to fit */

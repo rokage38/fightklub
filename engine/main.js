@@ -29,6 +29,7 @@ import { CAST, Lobby } from './lobby.js';
 import { FIGHTS, GAME, PLACES, START } from '../world/world.js';
 import { of } from './cast.js';
 import { Film } from './film.js';
+import { Hack } from './hack.js';
 import { FIN, FIN2, ending, version } from './fin.js';
 import { Demolish } from './demolish.js';
 import { Online } from './online.js';
@@ -85,7 +86,7 @@ const ember = new THREE.MeshBasicMaterial({ color: '#ffb050' });
 /* the finishing tape, streaming off the man who broke it */
 const tape = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#f1ebdf'; g.fillRect(0, 0, 512, 40); g.fillStyle = '#2f6bff'; g.font = '900 32px "Big Shoulders Display", Impact'; g.fillText(`${GAME.tape}   ${GAME.tape}   ${GAME.tape}`, 6, 31, 500); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .12, 28, 1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false })), x0 = m.geometry.attributes.position.array.slice(); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
   return (on, x, y, d, t) => { m.visible = !!on; if (!on) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const u = (x0[i * 3] / 1.7 + .5), v = d > 0 ? 1 - u : u; P.setXYZ(i, x0[i * 3], x0[i * 3 + 1] + Math.sin(v * 7 - t * .16) * .12 * v - v * v * .35, Math.cos(v * 6 - t * .13) * .1 * v); } P.needsUpdate = true; m.position.set(x - d * .68, y, Z + .16); }; })();
-let lamps = null, ruin = null, film = null;
+let lamps = null, ruin = null, film = null; const hack = new Hack(gl.domElement, snd);
 const drama = new Drama({ gl, scene, cam, cards, wide: small ? 2048 : 3072, Z, arena: () => scenery().filter(o => !rails.r.some(r => r.g === o)), plain: () => here().tint, near: f => !sim.rumble || f.i === ring.mine, tall: () => tall, ground: (a, b) => fx.ground(a, b), rails: on => { if (!on) for (const d of [-1, 1]) rails.open(d); }, high: f => (art[f.id]?.tall || 1.8) * (cards[f.i]?.grow || 1) });
 
 /* full-screen shots, cut together from whoever is fighting whoever. While one is on, the film behind it waits */
@@ -405,7 +406,8 @@ export function frame(ms) {
   thrown.update(dt * fr * (sim?.stop > 0 ? 0 : slow)); wreck.update(dt * fr, drama.wet); rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim) hud(); else lobby.pad(); ease(raw); show();
 }
 /* with the arena taken apart there is only what is left of it to draw */
-function show() {
+function show() { hack.before(film); render(); hack.after(film); }
+function render() {
   if (!ruin?.on) { gl.render(scene, cam); return; } const all = scenery(), was = all.map(o => o.visible), bg = scene.background; all.forEach(o => { if (!o.isLight) o.visible = false; }); scene.background = ruin.back; gl.render(scene, cam); all.forEach((o, i) => { o.visible = was[i]; }); scene.background = bg;
 }
 /* only if the machine really cannot keep up */
