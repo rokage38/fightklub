@@ -1,16 +1,14 @@
 /* Story mode: the group chat, the two replies, and the fight each chapter ends up in. The words are not in here: they come out of world/sealed, with the code (lock.js).
    What was picked is remembered. The chat is one long chat: everything written in it so far can be scrolled up to, from the first message on.
    Where you are is kept on this device. G: what main.js lends it */
-import { CAST, SHADOW } from './lobby.js';
+import { CAST as ALL, SHADOW } from './lobby.js';
 import { NAMES } from './sim.js';
 import { Clip } from './clip.js';
 import { kept, turn } from './lock.js';
-const KEY = 'fkstory', art = p => new URL(`../${p}`, import.meta.url).href, face = id => id === 'mo' ? SHADOW : `<img src="${art(`art/${id}-face.webp`)}" alt="">`, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
+const KEY = 'fkstory', art = p => new URL(`../${p}`, import.meta.url).href, CAST = ALL.filter(id => id !== 'mo'), face = (id, seen) => id === 'mo' && !seen ? SHADOW : `<img src="${art(`art/${id}-face.webp`)}" alt="">`, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
 let ALLOUT, CHAPTERS, GAME1, MO, NEXT, VERDICT, TOLD, TRUE, open = false;
 /* the words are here */
 function take(book) { ({ ALLOUT, CHAPTERS, GAME1, MO, NEXT, VERDICT } = book); TOLD = Object.keys(MO); TRUE = Object.fromEntries(CHAPTERS.flatMap(c => [...c.before, ...c.after]).filter(q => q.ask && TOLD.includes(q.ask)).map(q => [q.ask, q.a.true ? 'a' : 'b'])); open = true; }
-/* Mo has no pictures of his own yet: this one, painted over nearly black */
-const BODY = 'aram';
 
 export class Story {
   constructor(G) {
@@ -24,8 +22,12 @@ export class Story {
   get me() { return this.ch.who || this.run.who; }
   /* the reply that decided how this fight starts */
   get heat() { const q = this.ch.before.findLast(b => b.ask && (b.a.hot || b.b.hot)); return q ? q[this.run.say[q.ask]] || {} : {}; }
-  get foe() { return this.ch.fight.mo ? this.me === BODY ? 'ahmz' : BODY : this.heat.foe || this.ch.fight.foe; }
+  get foe() { return this.ch.fight.mo ? 'mo' : this.heat.foe || this.ch.fight.foe; }
   get truths() { return TOLD.filter(k => this.run.say[k] === TRUE[k]).length; }
+  /* nobody has seen Mo's face until the jacket is off: a shape in the dark, no close-ups, no power-up */
+  get hid() { return this.mo && !this.coat; }
+  /* once they have, that is what the group chat shows as well */
+  get known() { return !!this.kept.done || this.run?.seen; }
   get mo() { return open && this.on && !!this.ch?.fight.mo; }
   /* how good the other one is: better each chapter, up or down with what you said, and not quite so good to somebody who keeps losing to them */
   get level() { const R = this.run; return Math.max(.08, this.mo ? .36 + (this.run.hp <= 50 ? .2 : 0) + (TOLD.length - this.truths) * .03 : .12 + R.n * .055 + (this.heat.hot || 0) * .05 - R.here * .06); }
@@ -67,7 +69,7 @@ export class Story {
   /* one line of it */
   /* over: on top of a film, where nobody is you */
   line(who, t, over) {
-    const was = this.was; if (over) this.was = ''; const own = !over && who === this.me, man = !own && (NAMES[who] || who === 'mo'), e = own ? el('div', 'msg own', '<p></p>') : man ? el('div', 'msg' + (this.was === who ? ' same' : ''), `${face(who)}<p></p>`) : el('div', 'note ' + who, '<p></p>'); e.querySelector('p').textContent = t; if (man && this.was !== who) e.querySelector('p').prepend(el('b', '', NAMES[who] || 'MO')); this.was = who; if (who === 'mo' && t === 'yh take it bro') e.id = 'sproof'; if (over) this.was = was; return e;
+    const was = this.was; if (over) this.was = ''; const own = !over && who === this.me, man = !own && (NAMES[who] || who === 'mo'), e = own ? el('div', 'msg own', '<p></p>') : man ? el('div', 'msg' + (this.was === who ? ' same' : ''), `${face(who, this.known)}<p></p>`) : el('div', 'note ' + who, '<p></p>'); e.querySelector('p').textContent = t; if (man && this.was !== who) e.querySelector('p').prepend(el('b', '', NAMES[who] || 'MO')); this.was = who; if (who === 'mo' && t === 'yh take it bro') e.id = 'sproof'; if (over) this.was = was; return e;
   }
   /* one after another. A tap brings up the rest at once, as far as the next thing that is yours to say */
   async tell(said, then) {
@@ -85,7 +87,7 @@ export class Story {
       if (q.ask) { const o = await this.reply(q, talk); if (!o) return; this.quick = still; first = true; put(this.line(this.me, o.say)); snd.play('ui', .7); await hold(500); L.splice(i + 1, 0, ...o.then); continue; }
       const [who, t] = q, own = who === this.me, man = !own && (NAMES[who] || who === 'mo');
       if (fast) { put(this.line(who, t)); if (!this.quick) snd.play('ui', .5); await hold(who === 'time' ? 420 : 190); continue; }
-      if (man && !this.quick) { const d = el('div', 'msg dots', `${face(who)}<p><s></s><s></s><s></s></p>`); put(d); await hold(360 + Math.min(700, t.length * 15)); d.remove(); } else await hold(own ? 520 : 380); if (this.talk !== talk) return;
+      if (man && !this.quick) { const d = el('div', 'msg dots', `${face(who, this.known)}<p><s></s><s></s><s></s></p>`); put(d); await hold(360 + Math.min(700, t.length * 15)); d.remove(); } else await hold(own ? 520 : 380); if (this.talk !== talk) return;
       put(this.line(who, t)); if (who === 'left') snd.play('clatter', .7); else if (man || own) { if (!this.quick) snd.play('ui', .5); } await hold(who === 'why' ? 900 + t.length * 22 : who === 'left' ? 1300 : 340);
     }
     if (this.talk === talk) { this.told = talk; const low = box.scrollHeight - box.scrollTop - box.clientHeight < 90; then(); if (low) box.scrollTop = box.scrollHeight; }
@@ -103,12 +105,12 @@ export class Story {
     if (!ok) { this.button('TRY AGAIN', () => this.fight()); return; } G.$('#story').hidden = true; if (!F.crowd) this.face();
   }
   load(p) { if (this.busy) this.button(`LOADING ${p}%`, null, true); }
-  /* the start of a round: what you said has got there first. Nobody gets an ending on Mo, and with Mo's face still to be drawn there are no close-ups and no power-up */
-  set(sim) { const g = sim.f.find(f => f.id !== this.me) || sim.f[1], R = this.run; if (this.mo) { sim.cine = 0; sim.fin = [false, false]; g.hp = g.lag = R.hp ?? 100 - this.truths * 5; this.coat = g.hp <= 50; } else if (this.heat.hot > 0) g.pw = 100; else if (this.heat.hot < 0) g.hp = g.lag = 88; }
-  /* every picture: Mo stays a shadow, and half way down the jacket comes off */
+  /* the start of a round: what you said has got there first. Mo is a shadow in it until the jacket comes off */
+  set(sim) { const g = sim.f.find(f => f.id !== this.me) || sim.f[1], R = this.run; if (this.mo) { sim.cine = 0; sim.fin = [false, false]; g.hp = g.lag = R.hp ?? 100 - this.truths * 5; this.coat = g.hp <= 50; this.lit = this.coat ? 0 : .93; } else if (this.heat.hot > 0) g.pw = 100; else if (this.heat.hot < 0) g.hp = g.lag = 88; }
+  /* every picture: Mo is a shadow, and half way down the jacket comes off and there he is */
   watch(sim, card) {
-    if (!this.mo || !sim || sim.rumble) return; const i = sim.f.findIndex(f => f.id !== this.me), g = sim.f[i]; card(i).userData.shade?.value.set(.012, .012, .03, .93); this.left = g.hp; g.pw = 0;
-    if (!this.coat && g.hp <= 50 && g.hp > 0 && sim.phase === 'fight') { this.coat = true; this.G.brain(i, this.level + .22); this.G.say('THE JACKET COMES OFF', 1700, 'low lime'); this.G.snd.play('drone', 1.4); this.G.snd.play('hey', 1.2); }
+    if (!this.mo || !sim || sim.rumble) return; const i = sim.f.findIndex(f => f.id !== this.me), g = sim.f[i]; if (this.coat) this.lit = Math.max(0, this.lit - .02); card(i).userData.shade?.value.set(.012, .012, .03, this.lit); this.left = g.hp; if (!this.coat) g.pw = 0;
+    if (!this.coat && g.hp <= 50 && g.hp > 0 && sim.phase === 'fight') { this.coat = true; this.run.seen = 1; this.save(); g.pw = 100; this.G.brain(i, this.level + .22); this.G.say('THE JACKET COMES OFF', 1700, 'low lime'); this.G.snd.play('drone', 1.4); this.G.snd.play('hey', 1.2); }
   }
   get called() { return this.mo ? 'MO' : ''; }
   /* what they say to your face, under the two of them as they square up */

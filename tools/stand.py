@@ -6,9 +6,9 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
-ROOT = Path(__file__).resolve().parents[1]; REELS = ROOT / 'img/reels'; IDS = 'pun gus yas aram ro bk hass ahmz scribz'.split()
+ROOT = Path(__file__).resolve().parents[1]; REELS = ROOT / 'img/reels'; IDS = 'pun gus yas aram ro bk hass ahmz scribz mo'.split()
 # where in the clip of somebody going down they are off their feet
-FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4])
+FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4], mo=[2, 3, 4, 5])
 def read(p):
     b = p.read_bytes(); n = struct.unpack('<I', b[:4])[0]; L = json.loads(b[4:4 + n]); at = 4 + n; F = []
     for s in L['sizes']: F.append(b[at:at + s]); at += s
@@ -66,9 +66,14 @@ FILM = dict(
           'sea': dict(k=(5, 11), zone=lambda x, y, s: 300 < x < 1050 and y > 150 and s[2] < 400, lim=40, least=500, fat=13, reach=3), 'sat': dict(zone=lambda x, y, s: s[2] < 700 and s[4] < 60000, lim=44, least=250, fat=11, reach=8), 'sit': dict(zone=lambda x, y, s: x > 760 and 300 < y < 420, lim=70, least=25, fat=9, reach=0)},
     ro={'lift': dict(zone=lambda x, y, s: x > 560 and s[1] > 90 and s[0] > 500, lim=26, least=160, fat=13, reach=12), 'land': dict(k=(0, 24), zone=lambda x, y, s: 540 < x < 990 and 250 < y < 420 and s[2] < 170 and s[3] < 170, lim=26, least=160, fat=11, reach=14)},
     scribz={'push': dict(zone=lambda x, y, s: x > 520 and y > 140, lim=60, least=300, fat=19, reach=0, grey=1, more=('front', 'sip', 'fly')), 'fly': dict(k=(0, 14), zone=lambda x, y, s: x > 480, lim=34, least=160, fat=17, reach=8), 'ring': dict(zone=lambda x, y, s: abs(x - 560) < 110 and 180 < y < 420, lim=30, least=60, fat=9, reach=0), 'whirl': dict(zone=lambda x, y, s: abs(x - 560) < 75 and 110 < y < 400, lim=44, least=14, fat=9, reach=0)},
+    mo={'back': dict(zone=lambda x, y, s: 690 < x < 880 and 280 < y < 440, lim=16, least=20, fat=13, reach=0), 'up': dict(zone=lambda x, y, s: 350 < x < 800 and y > 300, lim=18, least=400, fat=17, reach=6), 'ram': dict(zone=lambda x, y, s: 300 < x < 720 and 150 < y < 520, lim=24, least=40, fat=15, reach=0),
+        'side': dict(zone=lambda x, y, s: 400 < x < 900 and 140 < y < 520, lim=20, least=60, fat=15, reach=4), 'air': dict(zone=lambda x, y, s: 300 < x < 820 and 100 < y < 480, lim=16, least=500, fat=15, reach=3), 'top': dict(zone=lambda x, y, s: 460 < x < 720 and 100 < y < 330, lim=18, least=30, fat=13, reach=0), 'crater': dict(zone=lambda x, y, s: 515 < x < 607 and 283 < y < 332 and s[2] > 50, lim=60, least=200, fat=9, reach=8)},
+    mo2={'street': dict(zone=lambda x, y, s: x > 640 and s[3] > 250, lim=16, least=6000, fat=15, reach=0, more=('yank',)), 'yank': dict(k=(0, 4), zone=lambda x, y, s: x > 430 and s[4] > 5000, lim=16, least=2500, fat=15, reach=8), 'kick': dict(zone=lambda x, y, s: 440 < x < 1000 and y < 460 and s[1] > 5, lim=16, least=900, fat=13, reach=0, more=('runway',)), 'land': dict(zone=lambda x, y, s: x > 620 and y > 330, lim=30, least=60, fat=25, reach=30)},
 )
+# Mo's special is a film too, so it comes out of mo-b.reel and goes into mo-a.reel, where everybody else keeps what they do to somebody
+SRC = {'mo2': ('mo-b', 'mo-a')}; src = lambda i, k: SRC[i][k] if i in SRC else i + ('-f', '-g')[k]
 def one(a):
-    i, name = a; o = FILM[i][name]; L, F = read(REELS / f'{i}-f.reel'); s, n = L['shots'][name]; k0, k1 = o.get('k', (0, n)); k1 = min(k1, n)
+    i, name = a; o = FILM[i][name]; L, F = read(REELS / f'{src(i, 0)}.reel'); s, n = L['shots'][name]; k0, k1 = o.get('k', (0, n)); k1 = min(k1, n)
     A = [np.array(Image.open(io.BytesIO(b)).convert('RGB')) for b in F[s:s + n]]; M = [shadow(q, o['zone'], o['lim'], o['least'], o.get('grey', 0)) if k0 <= k < k1 else np.zeros(q.shape[:2], 'uint8') for k, q in enumerate(A)]; out, at = {}, []; more = [np.array(Image.open(io.BytesIO(F[sum(L['shots'][q]) - 1])).convert('RGB')) for q in o.get('more', ())]
     for k, m in enumerate(M):
         if not m.any(): at.append(0); continue
@@ -79,8 +84,8 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(4) as P:
         if sys.argv[1] == 'cut': list(P.map(poses, sys.argv[2:] or IDS))
         for i, only in [(a.split(':') + [''])[:2] for a in sys.argv[2:]] if sys.argv[1] == 'film' else ():
-            L, F = read(REELS / f"{i}-{'g' if only else 'f'}.reel"); L.setdefault('at', {})      # <id>:shot,shot does only those again
+            L, F = read(REELS / f'{src(i, 1 if only else 0)}.reel'); L.setdefault('at', {})      # <id>:shot,shot does only those again
             for name, out, at in P.map(one, [(i, k) for k in (only.split(',') if only else FILM[i])]):
                 L['at'][name] = at
                 for k, b in out.items(): F[L['shots'][name][0] + k] = b
-            write(REELS / f'{i}-g.reel', L, F)
+            write(REELS / f'{src(i, 1)}.reel', L, F)

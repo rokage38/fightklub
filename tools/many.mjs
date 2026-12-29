@@ -8,7 +8,7 @@ import { sides } from '../engine/rules.js';
 import { NAMES } from '../engine/sim.js';
 /* everybody there ever was, now that the last two are a fight of their own, and whether it is over: the ending has been set off, or it has ended without one */
 const all8 = s => s.old || s.f, done = s => s.phase === 'over' || s.phase === 'fin';
-const N = +process.argv[2] || 10, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
+const N = +process.argv[2] || 10, IDS = Object.keys(NAMES), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 /* one way in ms, how uneven, how much gets lost, how far apart packets are, when it goes dead and for how long */
 const LINES = [[30, 25, .02, 0], [220, 110, .03, 40], [90, 60, .1, 33], [40, 20, .01, 0, 15000, 9000], [120, 40, .02, 33], [25, 10, 0, 0], [60, 30, .02, 0]];
 /* and a different way of playing each time (engine/rules.js) */

@@ -22,7 +22,7 @@ def cutout(im, P, soft=1):
 ARM = [(0, 239), (60, 239), (110, 239), (168, 233), (205, 240), (300, 235), (380, 229), (440, 224), (490, 220), (518, 219), (540, 227), (556, 246), (563, 284), (574, 330), (582, 380), (587, 424), (581, 440), (560, 452), (538, 463), (536, 484), (524, 502), (498, 509), (470, 516), (450, 512), (438, 497), (441, 480), (412, 475), (385, 477), (340, 473), (300, 463), (268, 448), (245, 432), (226, 418), (212, 412), (160, 413), (105, 416), (50, 423), (0, 436)]
 WRAP = [(312, 230), (330, 221), (362, 214), (400, 219), (440, 226), (466, 210), (500, 185), (540, 172), (600, 166), (660, 170), (720, 176), (758, 180), (800, 160), (828, 148), (836, 126), (890, 100), (940, 66), (985, 46), (1010, 40), (1012, 200), (1008, 330), (980, 280), (948, 236), (918, 262), (880, 280), (820, 300), (775, 325), (730, 358), (700, 380), (672, 388), (610, 398), (540, 404), (470, 412), (430, 408), (395, 410), (368, 405), (345, 398), (340, 372), (326, 345), (314, 318), (316, 290), (310, 258)]
 # skin as it is lit in their own films, and what they wear on the arm: colour, shade, what it is
-SKIN = dict(pun='#dd9f7c', gus='#cf9a72', yas='#cd9676', aram='#d6a27e', ro='#dfa46a', bk='#b98063', hass='#c48c66', scribz='#eab295')
+SKIN = dict(pun='#dd9f7c', gus='#cf9a72', yas='#cd9676', aram='#d6a27e', ro='#dfa46a', bk='#b98063', hass='#c48c66', scribz='#eab295', mo='#d79a72')
 SLEEVE = dict(bk=('#aeb0bd', '#7e8094', 'puffer'), aram=('#2b2a31', '#1b1a21', 'specks'), scribz=('#6f7348', '#4c5033', 'parka'))
 def hx(c): return np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float)
 W, H, X0, TOP, FIST = 1040, 580, 12, 170, 240      # the picture of an arm: fist on the left, X0 in; the knuckles from TOP to TOP + FIST
@@ -55,7 +55,10 @@ def sleeve(c, d, kind):
     o.alpha_composite(sh); g = ImageDraw.Draw(o); g.line([(x * S, top(x) * S) for x in X], fill=ink, width=4 * S); g.line([(x * S, low(x) * S) for x in X], fill=ink, width=4 * S); m2 = m2.filter(ImageFilter.MaxFilter(5)); r = Image.new('RGBA', o.size); r.paste(o, (0, 0), m2); return r.resize((W, H), Image.LANCZOS)
 def save(i, o): o.save(REELS / f'fist-{i}.webp', quality=86, method=6); print(i, (REELS / f'fist-{i}.webp').stat().st_size // 1024, 'KB')
 # the row through the middle of the glove, how dark it is, and its top and bottom without the thumb
-HIT = dict(pun=(300, 46, 172, 470), gus=(330, 40, 228, 505), yas=(340, 46, 198, 500), aram=(330, 60, 216, 500), ro=(330, 110, 155, 548), bk=(300, 30, 186, 520), hass=(310, 46, 238, 478), ahmz=(300, 46, 256, 480), scribz=(330, 40, 238, 440)); FIRST = dict(pun=[921, 560, 505, 505], aram=[700, 700, 698, 690, 680, 660, 640, 620, 600], ro=[690, 640, 600], hass=[620, 610, 600])
+HIT = dict(pun=(300, 46, 172, 470), gus=(330, 40, 228, 505), yas=(340, 46, 198, 500), aram=(330, 60, 216, 500), ro=(330, 110, 155, 548), bk=(300, 30, 186, 520), hass=(310, 46, 238, 478), ahmz=(300, 46, 256, 480), scribz=(330, 40, 238, 440), mo=(300, 34, 205, 500)); FIRST = dict(mo=[683, 676, 653, 620, 608, 590, 575, 549, 523, 508, 478, 462, 430, 420, 398, 385, 352, 345, 322, 318], pun=[921, 560, 505, 505], aram=[700, 700, 698, 690, 680, 660, 640, 620, 600], ro=[690, 640, 600], hass=[620, 610, 600])
+def behind():
+    """Mo's: the arm has a bright line of light along it, so what is behind it comes out of the picture before it, with nobody's arm in it"""
+    L, F = read(REELS / 'mo-n.reel'); a = np.array(Image.open(io.BytesIO(F[8])).convert('RGB'))[:, 850:1112]; return cv2.GaussianBlur(cv2.resize(np.hstack([a[:, ::-1], a]), (1120, 630), interpolation=cv2.INTER_CUBIC), (0, 0), 3)
 def hit(i):
     L, F = read(REELS / f'{i}-v.reel'); s, n = L['shots']['hit']; yc, lim, t, b = HIT[i]; A = [np.array(Image.open(io.BytesIO(q)).convert('RGB')) for q in F[s:s + n]]; X, D = [], []
     for a in A:
@@ -65,10 +68,10 @@ def hit(i):
     for k, x in enumerate(FIRST.get(i, ())): X[k] = x
     X = [X[0]] + [int(np.median(X[k - 1:k + 2])) for k in range(1, n - 1)] + [X[-1]]; out, at = [], []
     for a, d, x in zip(A, D, X):
-        z = np.zeros_like(d); h = b - t; z[max(0, t - 26):b + round(h * .42), max(0, x - 6):x + round(h * 1.25)] = 1; z[max(0, t - 80):b + round(h * .1), x + round(h * 1.1):] = 1; m = cv2.dilate(d & z, np.ones((25 if i == 'ahmz' else 13,) * 2, 'uint8')) & cv2.dilate(z, np.ones((3, 3), 'uint8')); m[:, :max(0, x - 5)] = 0
-        c = cv2.inpaint(cv2.resize(a, (560, 315), interpolation=cv2.INTER_AREA), cv2.resize(m, (560, 315), interpolation=cv2.INTER_NEAREST), 4, cv2.INPAINT_TELEA); c = cv2.resize(c, (1120, 630), interpolation=cv2.INTER_CUBIC); s2 = cv2.GaussianBlur(m.astype('float32'), (0, 0), 1.5)[..., None]; out.append(webp((a * (1 - s2) + c * s2).astype('uint8'), 70)); at.append([x, t, b])
+        z = np.zeros_like(d); h = b - t; z[max(0, t - 26):b + round(h * .42), max(0, x - 6):x + round(h * 1.25)] = 1; z[max(0, t - 80):b + round(h * .1), x + round(h * 1.1):] = 1; m = cv2.dilate(d & z, np.ones((dict(ahmz=25, mo=37).get(i, 13),) * 2, 'uint8')) & cv2.dilate(z, np.ones((3, 3), 'uint8')); m[:, :max(0, x - 5)] = 0
+        c = cv2.inpaint(cv2.resize(a, (560, 315), interpolation=cv2.INTER_AREA), cv2.resize(m, (560, 315), interpolation=cv2.INTER_NEAREST), 4, cv2.INPAINT_TELEA); c = cv2.resize(c, (1120, 630), interpolation=cv2.INTER_CUBIC) if i != 'mo' else behind(); s2 = cv2.GaussianBlur(m.astype('float32'), (0, 0), 1.5)[..., None]; out.append(webp((a * (1 - s2) + c * s2).astype('uint8'), 70)); at.append([x, t, b] if i != 'mo' else [x - 18, t - 12, b])
     write(REELS / f'{i}-h.reel', dict(w=1120, h=630, fps=L['fps'], shots=dict(hit=[0, n]), at=dict(hit=at)), out)
-HEAD = dict(pun=(57, 92, 47), gus=(57, 93, 43), yas=(54, 87, 43), aram=(52, 92, 43), ro=(22, 56, 41), bk=(62, 104, 42), hass=(58, 93, 43), ahmz=(50, 84, 43), scribz=(57, 96, 47))      # left, right and chin of him, standing, at .42
+HEAD = dict(pun=(57, 92, 47), gus=(57, 93, 43), yas=(54, 87, 43), aram=(52, 92, 43), ro=(22, 56, 41), bk=(62, 104, 42), hass=(58, 93, 43), ahmz=(50, 84, 43), scribz=(57, 96, 47), mo=(60, 94, 47))      # left, right and chin of him, standing, at .42
 def more(i):
     import json; from stand import ROOT, lean; j = json.loads((ROOT / f'art/{i}.json').read_text()); M = j['moves']; F, at, shots = [], [], {}; w = M['walk']['f']
     def pic(n): a, x, y, W, H, *_ = j['spots'][n]; return np.array(Image.open(ROOT / f'art/{i}-{a}.webp').convert('RGBA').crop((x, y, x + W, y + H)))

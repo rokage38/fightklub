@@ -4,7 +4,7 @@ import { Rumble, Rumbler, MOST, BACK, FRONT } from '../engine/rumble.js';
 import { EDGE, NAMES } from '../engine/sim.js';
 /* everybody there ever was, now that the last two are a fight of their own, and whether it is over: the ending has been set off, or it has ended without one */
 const all8 = s => s.old || s.f, done = s => s.phase === 'over' || s.phase === 'fin';
-const N = +process.argv[2] || 60, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
+const N = +process.argv[2] || 60, IDS = Object.keys(NAMES), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 let bad = 0, checks = 0, duels = 0; const ok = (v, t) => { checks++; if (!v && bad++ < 20) console.log('FAILED', t); }, wins = {}, first = [0, 0, 0, 0], T = [], how = {}, rest = [];
 for (let n = 0; n < N; n++) for (const size of [4, 9, 8]) {
   const line = []; for (let k = 0; k < size; k++) line.push(IDS.filter(q => !line.includes(q))[(n * 7 + k * 5) % (IDS.length - k)]); const s = new Rumble(art, n * 97 + size, line, size === 8 ? { start: 8 } : {}), B = line.map((_, i) => new Rumbler(i, .45)), last = {}; let gone = 0, most = 0, t = 0; const still = {};

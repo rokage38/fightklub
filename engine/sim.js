@@ -291,7 +291,7 @@ export class Sim {
   /* it has landed, and there are drawings of what happens next (scenes.js): the fight stands still under them, and goes on with the other one on the floor. With cine off, in the Rumble and where the drawings haven't arrived, he does all of its blows here instead */
   scene(f, g) { const n = ++this.shows[f.i]; this.show = { by: f.i, n, t: 0, len: long(f.id, g.id, n), at: this.t }; this.stop = 0; this.slow = 0; this.emit('scene', { i: f.i, x: g.x }); }
   shown() {
-    const f = this.f[this.show.by], g = this.foe(f), L = SPECIAL[f.id].by, W = g.pow ? POWERS[g.id] : {}, car = into(this.show.n) === 'car', dmg = L.reduce((a, [, D]) => a + D.dmg, 0) * f.spx * CINE * (W.soft || 1); this.show = null;
+    const f = this.f[this.show.by], g = this.foe(f), L = SPECIAL[f.id].by, W = g.pow ? POWERS[g.id] : {}, car = into(this.show.n, f.id) === 'car', dmg = L.reduce((a, [, D]) => a + D.dmg, 0) * f.spx * CINE * (W.soft || 1); this.show = null;
     g.hp = Math.max(1, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); this.gain(g, dmg * 1.1); f.hits += L.length; f.combo += L.length; f.sum += dmg; f.hitT = this.t;
     /* where they come down again: a good step apart, both well inside */
     const mid = cl((f.x + g.x) / 2, -EDGE + 1.7, EDGE - 1.7); f.x = mid - f.d * 1.15; g.x = mid + f.d * 1.15; f.push = g.push = f.up = g.up = f.air = g.air = g.vy = g.bounce = g.wall = 0; g.d = -f.d; g.guess = ''; g.ch = ''; f.ch = '';
