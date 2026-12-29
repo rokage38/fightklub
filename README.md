@@ -88,6 +88,7 @@ Somebody's own track for their ending: `sh tools/anthem.sh song.mp3 bk 63.5` cut
     node tools/specials.mjs
     node tools/combos.mjs
     node tools/chains.mjs
+    node tools/steal.mjs
     node tools/rounds.mjs
     node tools/smooth.mjs
     node tools/sides.mjs
@@ -107,6 +108,16 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. PRAC
 - The street everybody waits in before it: `engine/yard.js`. Each device plays its own fighter and says where they are; hits, throws and the ball are sent separately and always arrive. Nothing in it counts, so it never has to match to the centimetre.
 - What the host can change (`engine/rules.js`): the list there makes the settings screen, and `engine/rumble.js` plays by it. King of the street is in there too. `node tools/rules.mjs` plays every kind to the end, and `node tools/many.mjs 6 rules` plays them over bad lines.
 - `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.
+
+## Stealing a chain
+
+`engine/steal.js` has the rules, `engine/faceoff.js` the screen, `node tools/steal.mjs` the test.
+
+- Two blows that land within four steps of each other both land, and nobody steals anything. The stronger one staggers the other for longer, the faster one is up first (`stats` and `weight` in `world/fighters`).
+- After three hits STEAL IT comes up over the head of whoever is in the chain. SPACE (ENTER for player two, STEAL on a phone), or a fresh tap away, as a hit lands: the fight stops and both pick in secret. Hit beats throw, throw beats guard, guard beats hit. One go in a chain, and too soon is a go.
+- Whoever called it wins: a chain of their own, from one. They lose: the next hit is `HARD`. The same twice: two hits go to the faster one, two throws to the stronger one, two guards push them apart.
+- In a Rumble only those two stand still (`f.lock`), and a blow from anybody else ends it. One against one the whole fight stops (`s.face`).
+- What the other one picked is never drawn before the event `faced`. Online that waits until it is certain.
 
 ## Practice
 

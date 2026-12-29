@@ -2,17 +2,19 @@
    The words are in STEPS. Nothing in here changes a rule of the fight: it only gives health back, fills the bar, and says what the other one does. */
 import { NONE, POWERS } from './sim.js';
 import { SPECIAL } from './specials.js';
+import { left, sitting } from './chains.js';
 
 const ARROW = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 36 21H27V36H13V21H4Z"/></svg>';
 /* what the other one does. s: the fight, f: him, g: whoever is practising */
 const to = (s, f) => s.side(f), near = (s, f, u, far = .98) => { if (s.gap() > far) { u.x = to(s, f); return false; } return true; };
+let told = 0;
 const DOES = {
   still: () => NONE(),
   punch: (s, f) => { const u = NONE(); if (near(s, f, u) && s.t % 80 === 0) u.L = 1; return u; },
   grab: (s, f, g) => { const u = NONE(); if (s.toss || g.mv === 'down' || !near(s, f, u, 1)) return u; if (s.t % 90 === 0) { const k = Math.random() * 5 | 0; u.G = 1; u.y = k === 1 ? 1 : k === 2 ? -1 : 0; u.x = k === 3 ? f.d : k === 4 ? -f.d : 0; } return u; },
   block: (s, f) => ({ ...NONE(), block: 2 }),
   /* a chain that goes on until it is stopped: never the same twice */
-  chain: (s, f) => { const u = NONE(); if (!f.combo && s.t % 70) { near(s, f, u, .9); return u; } if (!near(s, f, u, .98) || s.t % 5) return u; const k = [0, -1, 0, 1, -1][f.combo % 5]; u.L = 1; if (k < 0) u.y = -1; if (k > 0) u.x = to(s, f); return u; },
+  chain: (s, f, g) => { const u = NONE(), go = k => { u.L = 1; if (k[0] === 'f') u.x = to(s, f); if (k[0] === 'd') u.y = -1; }; if (f.landed && s.att(f) && f.combo) { if (told !== f.combo) { told = f.combo; const L = left(f, sitting(g)).filter(k => k.at(-1) === 'L'); if (L.length) go(L[f.combo % L.length]); } return u; } told = 0; if (near(s, f, u, .9) && s.t % 55 === 0) go('L'); return u; },
 };
 /* part: which chapter. say: what to do. on: the buttons to light up, and ways: f towards them, b away, u up, d down. n: how many times. foe: what the other one does. full: with a full bar. nearly: one hit from the end
    hear(e, me, S): true when that was one of them. look(S): the same, looked at every moment. help(S): what is going wrong just now */
