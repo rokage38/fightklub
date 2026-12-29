@@ -74,6 +74,10 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
 
 Somebody's own track for their ending: `sh tools/anthem.sh song.mp3 bk 63.5` cuts it, then add it to `ANTHEMS` there. Its drop lands on the big hit (`node tools/hits.mjs`). To put every blow on the beat, give the ending a `song` with `beats`, as in `world/fighters/yas.js`.
 
+## Sounds
+
+`snd/<name><take>.mp3`; `CLIPS` in `engine/audio.js` says how many takes, `MIX` how loud, how much echo and how far the pitch may wander. One kind of moment, one name: do not reuse a sound for something else. `crunch` a car, `smash` a blow that sends somebody, `quake` hitting the ground, `burst` everything at once, `epic` the one blow of an ending, `iron` a steel door, `snap` a parry, `rush` a special starting, `taken` a round won, `wrong` a wrong arrow, `right`, `ready`, `paid`, `buzz` the next man in the Rumble, `pw-<fighter>` their own power-up. Those are made by `tools/sounds.py` from two CC0 packs; the rest were recorded.
+
 ## Voices
 
 `voice` in somebody's file: what they say at the start of a round, when their power comes on, when they grab somebody, on their special and in their finisher. Each is a list of files in `snd/`, taken in turn.

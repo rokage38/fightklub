@@ -44,7 +44,7 @@ export class Film {
     if (e === 'say') { this.k.say(q, 900, 'low'); return; }
     if (e === 'deep') { this.k.snd.deep(q, y); return; }
     /* the one the whole ending was for: everything there is, one on top of the other */
-    if (e === 'doom') { const { snd } = this.k, x = this.at(q); snd.deep('drop', y); snd.play('boom', 1.5 * y, x); snd.play('heavy', 1.3 * y, x); snd.play('slam', 1.2 * y, x, .02); snd.play('boom', 1.1 * y, x, .07); snd.play('clang', .5 * y, x, .03); return; }
+    if (e === 'doom') { const { snd } = this.k, x = this.at(q); snd.deep('drop', y); snd.play('epic', 1.3 * y, x); snd.play('heavy', 1.3 * y, x); snd.play('slam', 1.2 * y, x, .02); snd.play('boom', 1.1 * y, x, .07); return; }
     if (e === 'hush') { this.k.snd.lull(q); return; }
     if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end'); return; }
     const { fx, snd, say, Z, flash } = this.k, x = this.at(q), z = Z + .14, dir = this.d * Math.PI / 2;
@@ -60,7 +60,7 @@ export class Film {
     else if (e === 'draw') snd.play('draw', 1, x);
     else if (e === 'cut') { snd.play('heavy', .9, x); snd.play('beat', 1, x); this.shake = .1; }
     else if (e === 'sole') { flash(); snd.play('heavy', .7, x); snd.play('boom', 1, x); this.shake = .1; }
-    else if (e === 'iron') { snd.play('clang', 1, x); snd.play('boom', .9, x); snd.play('heavy', .8, x); this.shake = .2; }
+    else if (e === 'iron') { snd.play('iron', 1.2, x); snd.play('boom', .6, x); snd.play('heavy', .8, x); this.shake = .2; }
     else if (e === 'coins') { snd.play('clatter', 1, x); snd.play('plate', 1.3, x, .05); this.shake = .05; }
     else if (e === 'gust') fx.gust(x, y, z, dir, 50);
     else if (e === 'tap') { snd.play('step', 3, x); snd.play('light', .5, x); }
@@ -69,7 +69,7 @@ export class Film {
     else if (e === 'skid') { snd.play('scratch', .7, x); fx.gust(x, .1, z, dir, 40); this.shake = .05; }
     else if (e === 'door') { snd.play('chain', .8, x); snd.play('lock', .8, x, .22); }
     else if (e === 'fuse') { snd.play('draw', .6, x); snd.play('scratch', 1.6, x, .1); }
-    else if (e === 'bang') { flash(); snd.play('boom', .6, x); snd.play('boom', .9, x, .03); snd.play('slam', .7, x); snd.play('clang', .7, x); fx.gust(x, y, z, dir, 90); fx.burst('heavy', x, y, z, 3, dir); fx.floor(x, Z, 3.4); this.shake = .3; this.hold = 4; }
+    else if (e === 'bang') { flash(); snd.play('burst', 1.3, x); snd.play('boom', .8, x, .03); snd.play('slam', .7, x); fx.gust(x, y, z, dir, 90); fx.burst('heavy', x, y, z, 3, dir); fx.floor(x, Z, 3.4); this.shake = .3; this.hold = 4; }
     /* the wheel of a bike that is not being paid for, and what it does when it is dropped */
     else if (e === 'step') snd.play('step', y * 2.2, x);
     else if (e === 'tick') snd.play('tick', q, this.at(y));
@@ -80,24 +80,24 @@ export class Film {
     else if (e === 'hey') snd.play('hey', 1, x);
     else if (e === 'stop') { snd.duck(0); snd.play('parry', .55, x); this.k.snap(); this.taken = true; }
     else if (e === 'crack') snd.play('thud', q, this.x);
-    else if (e === 'touch') { snd.play('parry', 1.3, x); this.shake = .015; }
-    else if (e === 'floor') { const X = this.at(this.F.ruin.x); snd.play('slam', 1, x); snd.play('boom', .8, x); fx.burst('heavy', X, FLOORS[q], z, 3, 0); fx.burst('heavy', X, FLOORS[q] + .4, z, 2, 0); this.shake = .2; this.hold = 3; }
+    else if (e === 'touch') { snd.play('snap', .8, x); this.shake = .015; }
+    else if (e === 'floor') { const X = this.at(this.F.ruin.x); snd.play('slam', 1, x); snd.play('quake', 1, x); fx.burst('heavy', X, FLOORS[q], z, 3, 0); fx.burst('heavy', X, FLOORS[q] + .4, z, 2, 0); this.shake = .2; this.hold = 3; }
     /* into the side of a parked car, a little behind them */
-    else if (e === 'car') { flash(); this.k.wreck.at(x, Z - .5, this.d); snd.play('slam', 1.1, x); snd.play('clang', .7, x); snd.play('boom', .8, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, y, z, 2.4, dir); fx.glass(x, .9, Z - .3); fx.smoke(x - .4, .7, Z - .4, 1.7); fx.smoke(x + .5, .6, Z - .4, 1.4); this.shake = .24; this.hold = 5; }
+    else if (e === 'car') { flash(); this.k.wreck.at(x, Z - .5, this.d); snd.play('slam', 1.1, x); snd.play('crunch', 1.1, x); snd.play('boom', .5, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, y, z, 2.4, dir); fx.glass(x, .9, Z - .3); fx.smoke(x - .4, .7, Z - .4, 1.7); fx.smoke(x + .5, .6, Z - .4, 1.4); this.shake = .24; this.hold = 5; }
     /* right through the floor he stands on, and what is left of it */
-    else if (e === 'through') { flash(); snd.play('slam', 1.2, x); snd.play('boom', 1.1, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, .15, z, 2.6, 0); fx.floor(x, Z, 3.4); this.shake = .22; this.hold = 5; this.k.ruin?.pit(x); }
+    else if (e === 'through') { flash(); snd.play('slam', 1.2, x); snd.play('burst', 1.1, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, .15, z, 2.6, 0); fx.floor(x, Z, 3.4); this.shake = .22; this.hold = 5; this.k.ruin?.pit(x); }
     /* what the last of the drawings left behind: the hole they are lying in, and smoke that takes its time */
     else if (e === 'pit') fx.crater(x, Z, 1.25 * y, !!this.F.reel);
     else if (e === 'haze') fx.bank(x, Z);
-    else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('boom', 1, x); this.shake = .1; }
+    else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('smash', 1.1, x); this.shake = .1; }
     else if (e === 'breath') { snd.duck(.15); snd.play('hey', .8, x, .1); }
-    else if (e === 'kick') { flash(); snd.play('heavy', .8, x); snd.play('boom', 1, x); fx.burst('heavy', x, y, z, 1.9, dir); this.shake = .12; this.hold = 8; }
+    else if (e === 'kick') { flash(); snd.play('heavy', .8, x); snd.play('smash', 1.1, x); fx.burst('heavy', x, y, z, 1.9, dir); this.shake = .12; this.hold = 8; }
     else if (e === 'clang') { flash(); snd.play('plate', 1, x); snd.play('heavy', .9, x); snd.play('boom', .8, x); fx.burst('heavy', x, y, z, 1.8, dir); this.shake = .12; this.hold = 7; }
-    else if (e === 'slam') { snd.play('slam', 1.15, x); snd.play('boom', 1, x); snd.play('plate', .7, x); fx.burst('heavy', x, .12, z, 1.5, 0); fx.floor(x, Z, 2.2); this.shake = .17; this.hold = 6; }
+    else if (e === 'slam') { snd.play('slam', 1.15, x); snd.play('quake', 1.2, x); snd.play('plate', .7, x); fx.burst('heavy', x, .12, z, 1.5, 0); fx.floor(x, Z, 2.2); this.shake = .17; this.hold = 6; }
     else if (e === 'plate') { snd.play('plate', 1, x); this.shake = .02; }
     else if (e === 'chain') snd.play('chain', 1, x);
     else if (e === 'cheer') snd.play('cheer', 1, x);
-    else if (e === 'blast') { flash(); snd.play('boom', .9, x); snd.play('heavy', .8, x); fx.gust(x, y, z, dir); fx.burst('heavy', x, y, z, 1.6, dir); this.shake = .12; }
+    else if (e === 'blast') { flash(); snd.play('burst', 1, x); snd.play('heavy', .8, x); fx.gust(x, y, z, dir); fx.burst('heavy', x, y, z, 1.6, dir); this.shake = .12; }
     else if (e === 'grab') snd.play('grab', 1, x);
     else if (e === 'rep') { snd.play('thud', 1.1, x); snd.play('hey', 1, x, .05); say(q === 99 ? 'ONE MORE' : String(q), 620); this.shake = .03; }
     else if (e === 'swoosh') snd.play('bigswing', .8, x);

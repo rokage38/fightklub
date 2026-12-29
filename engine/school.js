@@ -88,7 +88,7 @@ export class School {
   threw(other) { const P = this.s.toss; if (P && P.by === this.f.i && P !== this.seen && P.n > P.till) { this.seen = P; if (!other) return true; if (P.k === 'toss' || this.ways.has(P.k)) return false; this.ways.add(P.k); return true; } return false; }
   count() {
     const q = this.step, { snd } = this.G; this.got++; this.box.querySelectorAll('.dots s').forEach((s, i) => s.classList.toggle('y', i < this.got)); this.hurt = 0; if (this.got < q.n) { snd.play('lock', .9 + this.got * .15); return; }
-    this.won = 1; this.done.add(q.name); try { localStorage.fkschool = JSON.stringify([...this.done]); } catch { /* full */ } snd.play('parry', 1); this.box.className = 'ok'; const p = this.box.querySelector('p'); p.className = ''; p.textContent = q.done ? q.done(this) : ['Good.', 'That\'s it.', 'Yes.', 'Got it.'][this.n % 4]; this.light([]);
+    this.won = 1; this.done.add(q.name); try { localStorage.fkschool = JSON.stringify([...this.done]); } catch { /* full */ } snd.play('right', 1); this.box.className = 'ok'; const p = this.box.querySelector('p'); p.className = ''; p.textContent = q.done ? q.done(this) : ['Good.', 'That\'s it.', 'Yes.', 'Got it.'][this.n % 4]; this.light([]);
   }
   go() { if (this.n + 1 >= STEPS.length) { this.end(); return; } this.n++; const f = this.G.sim()?.f[this.G.mine()]; if (f?.pow) f.pow = 1; this.show(); }
   /* the finisher has played, or the last one was skipped */

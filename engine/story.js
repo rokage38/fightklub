@@ -58,7 +58,7 @@ export class Story {
       if (this.talk !== talk) return; const man = NAMES[who] && who !== me || who === 'mo', own = who === 'me' || who === me;
       if (man && !this.quick) { const d = el('div', 'msg dots', `${who === 'mo' ? SHADOW : face(who)}<p><s></s><s></s><s></s></p>`); put(d); await hold(380 + Math.min(620, t.length * 14)); d.remove(); if (this.talk !== talk) return; } else await hold(own ? 520 : 420);
       if (this.talk !== talk) return; const e = own ? el('div', 'msg own', '<p></p>') : man ? el('div', 'msg' + (was === who ? ' same' : ''), `${who === 'mo' ? SHADOW : face(who)}<p></p>`) : el('div', 'note ' + who, '<p></p>'); e.querySelector('p').textContent = t; if (man && was !== who) e.querySelector('p').prepend(el('b', '', NAMES[who] || 'MO')); put(e); was = own ? 'me' : who;
-      if (who === 'pay') { snd.play('bell', .45); this.owed(this.run.n); } else if (who === 'cab') snd.play('block', .7); else if (!this.quick && who !== 'time') snd.play('ui', .5); if (who !== 'time') await hold(who === 'pay' || who === 'cab' ? 700 : 380);
+      if (who === 'pay') { snd.play('paid', .9); this.owed(this.run.n); } else if (who === 'cab') snd.play('block', .7); else if (!this.quick && who !== 'time') snd.play('ui', .5); if (who !== 'time') await hold(who === 'pay' || who === 'cab' ? 700 : 380);
     }
     this.told = talk;
   }

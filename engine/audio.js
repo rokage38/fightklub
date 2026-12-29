@@ -3,7 +3,7 @@ import { LIST, SR, make } from './foley.js';
 import { MUSIC as TUNES } from '../world/world.js';
 import { of } from './cast.js';
 /* the recorded sounds: snd/<name><take>.mp3, and how many takes of each */
-const CLIPS = { alarm: 1, beat: 1, bed: 1, bell: 1, bigswing: 3, block: 4, boom: 2, chain: 2, cheer: 3, clang: 1, clatter: 2, draw: 1, drone: 1, grab: 3, heavy: 6, hey: 4, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, parry: 2, plate: 3, rail: 2, scratch: 2, slam: 4, step: 6, swing: 4, thud: 4, tick: 1, ui: 1 };
+const CLIPS = { alarm: 1, beat: 1, bed: 1, bell: 1, bigswing: 6, burst: 2, buzz: 1, block: 4, boom: 2, chain: 2, cheer: 3, clatter: 2, crunch: 3, draw: 1, drone: 1, epic: 3, grab: 3, heavy: 6, hey: 4, iron: 2, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, paid: 1, parry: 2, plate: 3, quake: 4, rail: 2, ready: 1, right: 1, rush: 2, scratch: 2, slam: 4, smash: 3, snap: 3, step: 6, swing: 7, taken: 1, thud: 4, tick: 1, ui: 1, wrong: 1, 'pw-pun': 1, 'pw-gus': 1, 'pw-yas': 1, 'pw-aram': 1, 'pw-ro': 1, 'pw-bk': 1, 'pw-hass': 1, 'pw-ahmz': 1, 'pw-scribz': 1 };
 /* what somebody says, and when: voice in world/fighters, { start, power, grab, special, end }, each a list of files in snd/ */
 const LINES = of('voice'), said = {}, talk = new Set(Object.values(LINES).filter(Boolean).flatMap(v => Object.values(v).flat())); let quiet = 0;
 let dead = false, ac, crowd2, hits, mouth, under, sfx, room, tune, dip, crowd, on = true, main; const raw = {}, clip = {}, bank = {}, lastTake = {}, lastAt = {}; let crowdAt = -9;
@@ -82,17 +82,19 @@ export function hush(on) { if (!ac || !dip || !!on === hushed) return; hushed = 
 export function duck(v) { if (ac) { tune.gain.setTargetAtTime(v < .5 ? .33 : 1, ac.currentTime, .15); } }
 
 /* how loud, how much of the street you hear, how much the pitch can wander */
-const MIX = { alarm: [.34, .3, 0], tick: [.5, .15, .03], inhale: [.7, .1, 0], exhale: [1, .12, 0], lamp: [.9, .3, .05], drone: [.8, 0, 0], beat: [.9, 0, 0], draw: [.6, .3, 0], clang: [1.1, .4, 0], light: [1.2, .12, .07], heavy: [1.15, .2, .06], block: [1, .1, .08], parry: [1.1, .22, .04], grab: [.85, .08, .08], thud: [.8, .12, .07], slam: [1.3, .25, .05], rail: [1.1, .28, .05], clatter: [1, .3, .06], ko: [1.1, .4, 0], boom: [.7, .35, .04], step: [.16, .05, .15], swing: [.45, .06, .1], bigswing: [.6, .1, .08], bell: [.5, .3, 0], ui: [.4, 0, .02], ooh: [.4, .3, .05], cheer: [.36, .3, .05], hey: [.3, .3, .05], plate: [1.1, .2, .05], chain: [.9, .15, .06], scratch: [.8, 0, .04], lock: [.7, 0, .02] };
-const PEOPLE = { ooh: 1, cheer: 1, hey: 1 }, BIG = { light: .75, heavy: .5, slam: .35, rail: .35, clatter: .3, ko: .1, boom: .4, plate: .35 };
+const MIX = { alarm: [.34, .3, 0], tick: [.5, .15, .03], inhale: [.7, .1, 0], exhale: [1, .12, 0], lamp: [.9, .3, .05], drone: [.8, 0, 0], beat: [.9, 0, 0], draw: [.6, .3, 0], light: [1.2, .12, .07], heavy: [1.15, .2, .06], block: [1, .1, .08], parry: [1.1, .22, .04], grab: [.85, .08, .08], thud: [.8, .12, .07], slam: [1.3, .25, .05], rail: [1.1, .28, .05], clatter: [1, .3, .06], ko: [1.1, .4, 0], boom: [.7, .35, .04], step: [.16, .05, .15], swing: [.45, .06, .1], bigswing: [.6, .1, .08], bell: [.5, .3, 0], ui: [.4, 0, .02], ooh: [.4, .3, .05], cheer: [.36, .3, .05], hey: [.3, .3, .05], plate: [1.1, .2, .05], chain: [.9, .15, .06], scratch: [.8, 0, .04], lock: [.7, 0, .02], crunch: [.95, .3, .06], smash: [.75, .25, .05], quake: [.75, .3, .06], burst: [.8, .35, .05], epic: [1.1, .35, 0], iron: [1, .3, .04], snap: [1.1, .2, .05], rush: [.9, .2, .03], taken: [.9, .3, 0], wrong: [.9, 0, .02], right: [.8, 0, 0], ready: [.7, 0, 0], paid: [.9, 0, 0], buzz: [.8, .3, 0], pw: [.9, .25, 0] };
+const PEOPLE = { ooh: 1, cheer: 1, hey: 1 }, BIG = { light: .75, heavy: .5, slam: .35, rail: .35, clatter: .3, ko: .1, boom: .4, plate: .35, crunch: .35, smash: .4, quake: .35, burst: .35, epic: .1, iron: .4, taken: .4, pw: .45 };
 /* k: which sound, p: how hard, x: where along the street, wait: seconds from now */
 export function play(k, p = 1, x = 0, wait = 0) {
-  if (!ac || !on || !bank[k]?.length) return; const now = ac.currentTime, t = now + wait, [g, wet, wob] = MIX[k];
+  if (!ac || !on || !bank[k]?.length) return; const now = ac.currentTime, t = now + wait, own = k.slice(0, 3) === 'pw-' ? 'pw' : k, [g, wet, wob] = MIX[own];
   if (t - (lastAt[k] ?? -9) < .035) return; if (PEOPLE[k]) { if (t - crowdAt < .7) return; crowdAt = t; } lastAt[k] = t;
   const n = bank[k].length; let i = Math.random() * n | 0; if (n > 1 && i === lastTake[k]) i = (i + 1) % n; lastTake[k] = i;   // never the same take twice running
   const s = ac.createBufferSource(), v = gain(g * p); s.buffer = bank[k][i]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wob; let end = v;
   if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = Math.max(-.6, Math.min(.6, (x || 0) / 6)); v.connect(end); } s.connect(v); end.connect(sfx); if (wet) { const w = gain(wet, room); end.connect(w); } s.start(t);
-  if (BIG[k] && !hushed) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[k], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
+  if (BIG[own] && !hushed) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[own], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
 }
+/* a full bar going on: everybody has their own */
+export const surge = (id, x) => play(bank['pw-' + id]?.length ? 'pw-' + id : 'burst', 1, x);
 /* one of his lines, unless somebody is still talking. The music steps back while he says it */
 export const speaks = (id, when) => LINES[id]?.[when]?.length || 0;
 export function voice(id, when, wait = .14) {
