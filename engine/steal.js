@@ -2,7 +2,7 @@
 
    TOGETHER. Two blows that would land within SAME ticks of each other both land. Nobody steals anything by punching back. The stronger one staggers the other for longer and the faster one is over it sooner, so who gets to start is decided by who they are and by what they threw.
 
-   THE FACE-OFF. Whoever is in a chain can stop it, once in a chain, from its FROMth blow on: guard, freshly, just as a blow lands. The fight stands still and both pick in secret, HIT, GUARD or THROW.
+   THE FACE-OFF. Whoever is in a chain can stop it, once in a chain, from its FROMth blow on: guard, freshly, just as a blow lands (or C, the one button that does nothing else: SPACE, or STEAL on a phone). The fight stands still and both pick in secret, HIT, GUARD or THROW.
    Hit beats throw, throw beats guard, guard beats hit. The same twice: two hits go to the faster one, two throws to the stronger one, two guards push them apart, and so does a dead heat.
    If the one who called it wins, the chain is over and theirs begins at one. If not, it goes on, and the next blow of it is a hard one.
    In a Rumble only those two stand still (lock), for less long, and anybody may hit them out of it.
@@ -55,7 +55,7 @@ export function call(s, c, a) {
 export function facing(s, P, u) {
   const two = [s.f[P.by], s.f[P.of]]; P.t++;
   if (!P.done) {
-    two.forEach((f, i) => { const v = u[i], away = v.block || v.x * s.side(f) < -.2 ? 1 : 0, k = v.L || v.H ? 'H' : v.G ? 'G' : away && !P.was[i] ? 'B' : ''; P.was[i] = away; if (k && !P.pick[i] && P.t > 6) { P.pick[i] = k; s.emit('picked', { i: f.i }); } });
+    two.forEach((f, i) => { const v = u[i], away = v.block || v.x * s.side(f) < -.2 ? 1 : 0, k = v.L || v.H ? 'H' : v.G ? 'G' : v.C || away && !P.was[i] ? 'B' : ''; P.was[i] = away; if (k && !P.pick[i] && P.t > 6) { P.pick[i] = k; s.emit('picked', { i: f.i }); } });
     if (P.t < P.wait && !(P.pick[0] && P.pick[1] && P.t >= (s.rumble ? 20 : LEAST))) return false;
     P.done = P.t; P.w = judge(P.pick[0], P.pick[1], two[0], two[1]); two.forEach((f, i) => { if (P.pick[i]) f.picks = (f.picks + P.pick[i]).slice(-3); }); s.emit('faced', { i: P.w > 0 ? P.by : P.w < 0 ? P.of : undefined, x: (two[0].x + two[1].x) / 2, by: P.by, of: P.of, pick: [...P.pick], w: P.w, same: P.pick[0] === P.pick[1] ? 1 : 0 }); return false;
   }

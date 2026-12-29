@@ -15,7 +15,7 @@ import { of } from './cast.js';
 import * as steal from './steal.js';
 export const EDGE = 3.9, NEAR = .74, INTRO = 130;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
-export const NONE = () => ({ x: 0, y: 0, block: 0, L: 0, H: 0, G: 0, S: 0, X: 0 });
+export const NONE = () => ({ x: 0, y: 0, block: 0, L: 0, H: 0, G: 0, S: 0, X: 0, C: 0 });
 const AIR = new Set(['air', 'airkick']);
 /* how long a blow takes, in 60ths: until it lands, and after that until he may do anything else. By name, or by the kind given in tools/moves.py */
 const QUICK = { jab: [5, 8], cross: [7, 11], low: [6, 9], kick: [12, 17], sweep: [11, 18], lunge: [16, 17], coal: [17, 17], light: [6, 9], mid: [9, 13], heavy: [13, 17], roll: [3, 6] };      // roll: one of a run of punches that come straight on top of each other
@@ -153,7 +153,7 @@ export class Sim {
     if (u.S) f.toS = 0; else if (u.X) f.toS = 1; if (this.plus && u.S && f.pw >= 100 && !f.pow && f.hp > 0 && this.held(f)) this.burst(f);
     if (way !== f.way) { if (way && way === f.tap && this.t - f.tapT < 15) f.dash = 13 * way; if (way) { f.tap = way; f.tapT = this.t; } f.way = way; } if (u.dash) f.dash = 13;
     /* fresh: how long ago he put his guard up. Tapping it over and over does not count: it has to have been down for a moment. A 2 is a guard that asks for no parry, for the computer */
-    const away = u.block || way < 0, tap = away && !f.held && u.block !== 2 && f.let > 10; if (!this.stop) { f.fresh++; f.let = f.held ? 0 : f.let + 1; } if (away && !f.held) { f.fresh = u.block !== 2 && f.let > 10 ? 0 : 99; f.let = 0; } f.held = away ? 1 : 0; steal.tapped(this, f, tap);
+    const away = u.block || way < 0, tap = away && !f.held && u.block !== 2 && f.let > 10; if (!this.stop) { f.fresh++; f.let = f.held ? 0 : f.let + 1; } if (away && !f.held) { f.fresh = u.block !== 2 && f.let > 10 ? 0 : 99; f.let = 0; } f.held = away ? 1 : 0; steal.tapped(this, f, tap || u.C);
     /* holding back is the guard: he walks away while nothing is coming, and stands and covers up as soon as something is. Crouching and holding back is always a guard */
     f.gd = u.block || (way < 0 && (u.y < -.3 || !f.dash && this.coming(f)) ? 1 : 0);
     /* POWER is kept in mind until he is free to use it: pressed in the middle of a blow, in the air or while being hit it still comes */ if (u.S || u.X && !this.toss) f.buf.S = f.pw >= 100 && !f.pow ? 48 : 13; if (!this.stop) for (const k of 'LHGS') if (k !== 'S' || f.pw < 100 || !this.toss && !STUCK.has(f.mv)) f.buf[k] = Math.max(0, f.buf[k] - (u[k] ? 0 : 1)); f.lag += (f.hp - f.lag) * .05;
