@@ -48,12 +48,12 @@ export const caught = (s, f, g) => g.guess === 'c' && f.combo >= FROM - 1 && !f.
 /* c stops the chain of a */
 export function call(s, c, a) {
   const both = [c, a]; c.guess = 'x'; const P = { by: c.i, of: a.i, t: 0, pick: ['', ''], was: [1, 1], wait: s.rumble ? LEN8 : LEN, done: 0, w: 0, at: s.t, n: a.combo };
-  for (const q of both) { q.up = q.air = q.push = q.shove = q.vy = q.bounce = q.bang = 0; clear(q); s.go(q, 'face'); q.landed = 1; } c.d = a.x < c.x ? -1 : 1; a.d = -c.d; s.stop = 0;
+  for (const q of both) { q.air = q.push = q.shove = q.vy = q.bounce = q.bang = 0; clear(q); s.go(q, 'face'); q.landed = 1; } c.d = a.x < c.x ? -1 : 1; a.d = -c.d; s.stop = 0;
   if (s.rumble) c.lock = a.lock = P; else s.face = P; s.emit('face', { i: c.i, by: a.i, x: (c.x + a.x) / 2, y: 1.35, n: a.combo });
 }
 /* one tick of it. u: what each of the two is pressing, the one who called it first. True when it is over */
 export function facing(s, P, u) {
-  const two = [s.f[P.by], s.f[P.of]]; P.t++;
+  const two = [s.f[P.by], s.f[P.of]]; P.t++; /* caught in the air: he comes down on to his feet, he isn't put there */ for (const f of two) if (f.up) f.up = Math.max(0, f.up - cl(f.up * .3, .05, .3));
   if (!P.done) {
     two.forEach((f, i) => { const v = u[i], away = v.block || v.x * s.side(f) < -.2 ? 1 : 0, k = v.L || v.H ? 'H' : v.G ? 'G' : v.C || away && !P.was[i] ? 'B' : ''; P.was[i] = away; if (k && !P.pick[i] && P.t > 6) { P.pick[i] = k; s.emit('picked', { i: f.i }); } });
     if (P.t < P.wait && !(P.pick[0] && P.pick[1] && P.t >= (s.rumble ? 20 : LEAST))) return false;
@@ -63,9 +63,9 @@ export function facing(s, P, u) {
 }
 export function off(s, P) { s.face = null; for (const f of s.f) if (f.lock === P) f.lock = null; }
 /* somebody else has hit one of them out of it */
-export function broken(s, P) { const two = [s.f[P.by], s.f[P.of]], out = two.some(f => f.mv !== 'face' || f.out || !f.on); if (out) { off(s, P); for (const f of two) { clear(f); if (f.mv === 'face') s.go(f, 'idle'); } const f = two[1]; f.combo = f.sum = f.own = 0; f.ch = ''; } return out; }
+export function broken(s, P) { const two = [s.f[P.by], s.f[P.of]], out = two.some(f => f.mv !== 'face' || f.out || !f.on); if (out) { off(s, P); for (const f of two) { clear(f); if (f.mv === 'face') { f.up = 0; s.go(f, 'idle'); } } const f = two[1]; f.combo = f.sum = f.own = 0; f.ch = ''; } return out; }
 function settle(s, P, [c, a]) {
-  off(s, P); const w = P.w > 0 ? c : a, l = P.w > 0 ? a : c, k = P.pick[P.w > 0 ? 0 : 1]; for (const f of [c, a]) { clear(f); f.inv = 0; }
+  off(s, P); const w = P.w > 0 ? c : a, l = P.w > 0 ? a : c, k = P.pick[P.w > 0 ? 0 : 1]; for (const f of [c, a]) { clear(f); f.inv = f.up = 0; }
   if (!P.w) { for (const f of [c, a]) { reel(s, f, 22); f.push = -f.d * 6; f.combo = f.sum = f.own = 0; f.ch = ''; } s.stop = 6; s.emit('shoved', { x: (c.x + a.x) / 2 }); return; }
   /* whoever called it starts from nothing. Whoever's chain it was goes on, with everything open to him again but no more health in it than there was */
   if (w === c) { a.combo = a.sum = a.own = a.hard = 0; a.ch = ''; c.combo = c.sum = c.own = c.hard = 0; c.ch = ''; a.guess = ''; s.gain(c, 12); } else { a.ch = ''; a.hard = 1; a.hitT = s.t; }

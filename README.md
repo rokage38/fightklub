@@ -92,13 +92,14 @@ Somebody's own track for their ending: `sh tools/anthem.sh song.mp3 bk 63.5` cut
     node tools/rounds.mjs
     node tools/smooth.mjs
     node tools/sides.mjs
+    node tools/ratings.mjs
     node tools/online.mjs
 
 Each ends with PASS or FAIL, but for `rounds.mjs`, which says how long a round lasts and who wins how often. `LONG` in `engine/sim.js` sets the length.
 
 ## Grabs, a full meter and the finisher
 
-All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. PRACTICE on the title has a short lesson for each.
+All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAINING on the title has a short lesson for each.
 
 - A full meter has two buttons. POWER (I) powers up, throws harder and breaks out. SPECIAL (O) is only ever the special. In `sim.js` they are `S` and `X`, and neither looks at which way he is pointed.
 - `engine/call.js`: the finisher, a code of arrows. Each fighter's is `call` in `world/fighters/`, out of U D L R.
@@ -119,9 +120,22 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. PRAC
 - In a Rumble only those two stand still (`f.lock`), and a blow from anybody else ends it. One against one the whole fight stops (`s.face`).
 - What the other one picked is never drawn before the event `faced`. Online that waits until it is certain.
 
-## Practice
+## Training
 
-`engine/school.js`. `STEPS` is the list of lessons: what to say, which buttons light up (`on`), how many times, what the other fighter does meanwhile, and how it knows it was done. `PARTS` are the four chapters on the menu. It changes no rule of the fight. What has been done is kept on the phone (`fkschool`).
+`engine/gym.js` is the screen and `engine/school.js` what happens once something on it is pressed. `STEPS` is the list of basic lessons: what to say, which buttons light up (`on`), how many times, what the other fighter does meanwhile, and how it knows it was done. `PARTS` are the four chapters. What has been done is kept on the device (`fkschool`).
+
+Every named combo of a fighter is a lesson by itself, made out of `combos` in `world/fighters` and `world/skills.js`, so a new one needs nothing here. The first time it is shown (`play`), and SHOW ME does it again. Three times landed and it is learnt. Both endings can be practised the same way. It changes no rule of the fight.
+
+## Ratings and skill sets
+
+`engine/rating.js` has the rules, `engine/locker.js` how it looks, `world/skills.js` everything there is to open, `node tools/ratings.mjs` the test.
+
+- Each fighter goes from 60 to 99 on each device, by fighting (`WORTH`) and by learning in training. At 99 he hits 10% harder (`BOOST`). It is kept in `fkrate`.
+- What a fighter could always do is open from the start. A rating opens four new combos, two power-ups and five skill sets. A new combo only works in a fight once it has been learnt in training.
+- What somebody goes into a fight with is a kit: rating, power-up, skill set, finisher, combos. `wear()` puts kits on by changing the tables the fight reads, so it has to be called before a round, with the same kits on every device. `tidy()` throws out anything that hasn't been earned.
+- Online each side tells the other what it has, and the host's `start` (or line-up, in a Rumble) carries the kits both wear. RATINGS COUNT switches the extra strength off for everybody, and so does RATINGS MAKE YOU STRONGER in the Rumble's settings.
+- The computer always comes as he is. Two players at one keyboard get their skill sets and not the extra strength.
+- After changing a power-up or a skill set: `node tools/ratings.mjs 5 ro` says what each of them does to how often he wins. Within about 10 either way is fine.
 
 ## Playing online
 
@@ -151,7 +165,7 @@ What is in that folder goes on the `gh-pages` branch.
 
 ## Where a finisher ends
 
-The fight stays in the place its film ends in, and the next round is there too. `ENDS` in `world/worlds.js` says which picture in `img/ends/`, its colours and what the ground is made of. `place`, `mid`, `lay` and `locked` on the ending say where the loser is in it. `tools/arms.py` takes a figure out of a drawn shot and puts moving arms on one; `tools/fill.py` paints over the hole.
+The fight stays in the place its film ends in, and the next round is there too. `ENDS` in `world/worlds.js` says which picture in `img/ends/`, its colours and what the ground is made of. `place`, `mid`, `lay` and `locked` on the ending say where the loser is in it. `tools/arms.py` takes a figure out of a drawn shot and puts moving arms on one; `tools/fill.py` paints over the hole. Films shot whole, with a black figure for the loser (Mo, Gus), go through `tools/reel.py` and then `python3 tools/stand.py film <id>`, which takes the figure out and notes where the real one stands. What has to stay in front of them, like Gus's burning ball, is cut out as a layer of its own. The uncleaned source films are not in here: keep them out of `img/reels/` when publishing.
 
 ## Full-screen shots
 `engine/reel.js` cuts one fighter's filmed shots together with whoever they are fighting: the stare-down before the first bell, the special, and the winner walking out of the smoke. When a special lands (`scene()` in `engine/sim.js`) the fight stands still, the shots from `engine/scenes.js` play on the fight's own clock, and it goes on where the last shot left them: on the floor in a crater, or falling out of a wrecked car (`Wreck` in `engine/scenery.js`). A blocked special shows nothing, and the finishers are left alone. `img/reels/<id>-n|a|v.reel` holds the drawings (n: stare-down, a: what they do, v: what is done to them). No file, no shot: the fight goes on without it.
