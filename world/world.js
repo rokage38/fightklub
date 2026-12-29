@@ -33,14 +33,14 @@ export const FIGHTERS = [
   hass,
   ahmz,
   scribz,
-  aliab,      // hidden until Ro says go: then take hidden out of world/fighters/aliab.js, and ALI AB out of SPECIAL
+  aliab,
   guard,      // hidden: nobody can pick him, and he only comes when a fight asks for him
 ];
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED. Somebody with no fighter yet is added on the end of ROWS */
 const LOCKED = [];
-/* a name each and nothing else, until they are drawn */
-const SPECIAL = [['strapz', 'STRAPZ'], ['adnan', 'ADNAN'], ['netanyahu', 'NETANYAHU'], ['wishah', 'WISHAH'], ['aliab', 'ALI AB']];
-export const ROWS = [['', FIGHTERS.filter(f => !f.hidden).map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)], ['SPECIAL CHARACTERS', SPECIAL]];
+/* an id is somebody who can be picked, a pair is a name and nothing else until they are drawn. aliab and aliwhite are two different people */
+const SPECIAL = ['aliab', ['strapz', 'STRAPZ'], ['adnan', 'ADNAN'], ['netanyahu', 'NETANYAHU'], ['wishah', 'WISHAH'], ['aliwhite', 'ALI']];
+export const ROWS = [['', FIGHTERS.filter(f => !f.hidden && !SPECIAL.includes(f.id)).map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)], ['SPECIAL CHARACTERS', SPECIAL]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
 

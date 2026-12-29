@@ -1,6 +1,5 @@
 /* Ali AB. Not the other Ali. Drawn, see art/aliab.json. Black tuxedo, two fingers on the temple, and has worked out what you are about to do before you have. Every blow is straight, exact and only as hard as it needs to be */
 export default {
-  hidden: 1,      // not to be picked yet, see world/world.js
   id: 'aliab', name: 'ALI AB', role: 'ONE STEP AHEAD', tall: 1.751, stats: [4, 3, 3],
   /* what to know about them, in the moves list */
   good: 'Straight, quick and exact. With the power on, every kick is your own last move, but harder.', bad: 'No weight behind it. Get in close and keep hitting.',

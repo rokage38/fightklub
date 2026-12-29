@@ -12,7 +12,7 @@ const BASE = {
 /* everybody's own strings, on top of those: combos in world/fighters */
 const OWN = of('combos'), BORN = { ...OWN };
 /* a move nobody has drawn for him yet: the nearest he has */
-const LIKE = { sweep: 'kick', low: 'cross', lunge: 'kick', hook: 'cross', over: 'kick', spin: 'kick', elbow: 'cross', knee: 'kick', palm: 'cross', shove: 'kick', rise: 'kick', scoop: 'cross', push: 'kick', whip: 'kick', long: 'cross', teep: 'kick', round: 'kick', mid: 'kick', high: 'kick', axe: 'kick', charge: 'kick', upper: 'kick', hammer: 'kick', spear: 'cross', slash: 'cross', flash: 'kick', slam: 'kick', burst: 'kick', heel: 'kick', heli: 'kick', heli2: 'kick', flick: 'jab', snap: 'cross', rip: 'jab' };
+export const LIKE = { sweep: 'kick', low: 'cross', lunge: 'kick', hook: 'cross', over: 'kick', spin: 'kick', elbow: 'cross', knee: 'kick', palm: 'cross', shove: 'kick', rise: 'kick', scoop: 'cross', push: 'kick', whip: 'kick', long: 'cross', teep: 'kick', round: 'kick', mid: 'kick', high: 'kick', axe: 'kick', charge: 'kick', upper: 'kick', hammer: 'kick', spear: 'cross', slash: 'cross', flash: 'kick', slam: 'kick', burst: 'kick', heel: 'kick', heli: 'kick', heli2: 'kick', flick: 'jab', snap: 'cross', rip: 'jab' };
 const all = Object.fromEntries(Object.keys(OWN).map(id => [id, { ...BASE, ...OWN[id] }])), plain = s => s.replace(/f/g, '');
 /* str: the string so far. pre: which way he is pressing. b: the button. Returns the next blow, or nothing.
    Holding towards him all the way through is forgiven: if there is nothing with the direction in it, the same string without it will do */
@@ -29,7 +29,7 @@ export function learnt(id, extra, steps = {}) {
   all[id] = { ...BASE, ...OWN[id] }; next = {};
 }
 /* the named ones, for the list on the pause screen */
-/* born: only the ones he always had */
-export const named = (id, born) => Object.entries((born ? BORN : OWN)[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' ')]);
+/* born: only the ones he always had. [name, presses, the last move, what it does to them] */
+export const named = (id, born) => Object.entries((born ? BORN : OWN)[id] || {}).filter(([, v]) => v[1]?.name && !v[1].same).map(([k, v]) => [v[1].name, k.split(' '), v[0], v[1].end]);
 /* is this string on its way to a name */
 export const leads = (id, str) => Object.entries(OWN[id] || {}).some(([k, v]) => v[1]?.name && k.startsWith(str + ' '));
