@@ -56,7 +56,7 @@ if (build && 'serviceWorker' in navigator) (async () => {
 })();
 
 /* ---- on to the home screen ----
-   On a phone this comes up by itself once, on the first visit, and stays behind a button on the title after that. Android hands over its own question, so there it is one press. An iPhone has none, so it gets the steps.
+   On a phone this comes up by itself once, on the first visit, and stays behind a button on the title after that. Android hands over its own question, so there it is one press. An iPhone has none and opens no menu of Safari's for a page (its share sheet, asked for from here, is said to leave the home screen out), so it gets the steps, for the Safari it has, and an arrow to where they start.
    On a computer it comes up once as well, wherever the browser can do it: one press in Chrome and Edge, two steps in Safari on a Mac.
    Inside a chat app's own browser neither works, and the way on is out to Safari or Chrome first */
 const UA = navigator.userAgent, ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, ios = /iPhone|iPad|iPod/.test(UA) || ipad, android = /Android/.test(UA), phone = ios || android, dock = !phone && /Macintosh/.test(UA) && /Version\/(\d+)/.exec(UA)?.[1] >= 17 && !/Chrome|Firefox|Edg/.test(UA);
@@ -65,14 +65,17 @@ const seen = { get: () => { try { return localStorage[KEEP]; } catch { } }, set:
 const DOTS = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" role="img" aria-label="three dots"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></svg>', UPDOTS = DOTS.replace('<svg', '<svg style="transform:rotate(90deg)"');
 const SHARE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" role="img" aria-label="Share"><path d="M8 9H5v12h14V9h-3M12 15V2.5M7.5 6.5 12 2l4.5 4.5"/></svg>';
 let ask = null;
-const get = el('button', '', 'GET THE APP'); get.id = 'getapp'; get.hidden = !phone && !dock || inApp;
-const how = el('div', 'over'); how.id = 'how'; how.hidden = true; how.setAttribute('role', 'dialog'); how.setAttribute('aria-label', `Put ${GAME} on your phone`); body.append(get, how);
+const V = +(/Version\/(\d+)/.exec(UA)?.[1] || 0), chr = /CriOS/.test(UA), low = ios && !ipad && !chr && !boxed && V >= 15;      // which Safari, and whether what has to be pressed is at the bottom of the screen
+const get = el('button', '', ios ? 'ADD TO HOME SCREEN' : 'GET THE APP'); get.id = 'getapp'; get.hidden = !phone && !dock || inApp;
+const how = el('div', 'over'); how.id = 'how'; how.hidden = true; how.setAttribute('role', 'dialog'); how.setAttribute('aria-label', `Put ${GAME} on your phone`); if (!upd.isConnected) body.append(get); else upd.after(get); body.append(how);
 const steps = () => boxed ? [`Tap ${ios ? DOTS : UPDOTS} or the menu at the edge of this screen`, `Tap <b>Open in ${browser}</b><small>It may say Open in browser.</small>`, `Then add it to your home screen from there`]
-  : ios ? [`Tap Share ${SHARE}<small>Not showing? Tap ${DOTS} first.</small>`, 'Tap <b>Add to Home Screen</b><small>Scroll down to find it. Not there? Open this page in Safari.</small>', `Tap <b>Add</b>, then open ${GAME} from its icon`]
+  : ios && chr ? [`Tap Share ${SHARE} next to the address, up here`, 'Tap <b>Add to Home Screen</b><small>Scroll down to find it, or tap More.</small>', `Tap <b>Add</b>, then open ${GAME} from its icon`]
+  : ios && V >= 26 ? [`Tap ${DOTS} in the corner of Safari, then <b>Share</b> ${SHARE}`, 'Tap <b>Add to Home Screen</b><small>Not there? Tap <b>More</b> first.</small>', `Tap <b>Add</b>, then open ${GAME} from its icon`]
+  : ios ? [`Tap Share ${SHARE} in Safari`, 'Tap <b>Add to Home Screen</b><small>Scroll down to find it.</small>', `Tap <b>Add</b>, then open ${GAME} from its icon`]
   : dock ? [`Click Share ${SHARE} at the top of Safari`, 'Click <b>Add to Dock</b>', `Open ${GAME} from its icon`]
   : [`Tap ${UPDOTS} in your browser`, 'Tap <b>Add to Home screen</b><small>It may say Install app.</small>', `Open ${GAME} from its icon`];
 function fill() {
-  how.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="112" height="112"><div><h2>${boxed ? `OPEN IT IN ${browser.toUpperCase()}` : `PUT IT ON YOUR ${phone ? 'PHONE' : dock ? 'MAC' : 'COMPUTER'}`}</h2><p>${boxed ? 'You are inside another app. Get out of it to play full screen.' : 'Full screen, faster to open, and no browser in the way.'}</p></div></div>${ask ? '' : `<ol>${steps().map(s => `<li><div>${s}</div></li>`).join('')}</ol>`}<div class="row">${ask ? '<button class="go1" data-do="add">ADD THE GAME</button>' : boxed ? '<button class="go1" data-do="copy">COPY THE LINK</button>' : ''}<button class="opt" data-do="shut">${ask || boxed ? 'Play here instead' : 'Close and play here'}</button></div>`;
+  how.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="112" height="112"><div><h2>${boxed ? `OPEN IT IN ${browser.toUpperCase()}` : `PUT IT ON YOUR ${phone ? 'PHONE' : dock ? 'MAC' : 'COMPUTER'}`}</h2><p>${boxed ? 'You are inside another app. Get out of it to play full screen.' : ios ? 'Apple doesn\'t let a button do this for you. Three taps and it\'s done.' : 'Full screen, faster to open, and no browser in the way.'}</p></div></div>${ask ? '' : `<ol>${steps().map(s => `<li><div>${s}</div></li>`).join('')}</ol>`}<div class="row">${ask ? '<button class="go1" data-do="add">ADD THE GAME</button>' : boxed ? '<button class="go1" data-do="copy">COPY THE LINK</button>' : ''}<button class="opt" data-do="shut">${ask || boxed ? 'Play here instead' : 'Close and play here'}</button></div>${low ? `<i class="dn${V >= 26 ? ' r' : ''}" aria-hidden="true">${V >= 26 ? DOTS : SHARE}<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3.4"><path d="M12 2v18M4 13l8 8 8-8"/></svg></i>` : ''}`;
 }
 function open() { fill(); how.hidden = false; seen.set(); how.querySelector('.row button').focus({ preventScroll: true }); }
 const shut = () => { how.hidden = true; };
