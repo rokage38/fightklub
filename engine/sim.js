@@ -295,7 +295,7 @@ export class Sim {
     g.hp = Math.max(1, g.hp - dmg * (MIGHT[f.id] || 1) * LONG.HURT); this.gain(g, dmg * 1.1); f.hits += L.length; f.combo += L.length; f.sum += dmg; f.hitT = this.t;
     /* where they come down again: a good step apart, both well inside */
     const mid = cl((f.x + g.x) / 2, -EDGE + 1.7, EDGE - 1.7); f.x = mid - f.d * 1.15; g.x = mid + f.d * 1.15; f.push = g.push = f.up = g.up = f.air = g.air = g.vy = g.bounce = g.wall = 0; g.d = -f.d; g.guess = ''; g.ch = ''; f.ch = '';
-    for (const q of [f, g]) { for (const k of 'LHGS') q.buf[k] = 0; q.que = []; q.dash = 0; } this.go(f, 'idle'); f.inv = 14; const m = this.art[g.id].moves.down; this.go(g, 'down', car ? m.land - 2 : m.land); if (car) { /* out of the dent in the side of it, and down on to the road */ g.up = .5; g.air = 9; g.inv = 40; } else g.said = 1; g.x0 = g.x; f.x0 = f.x;
+    for (const q of [f, g]) { for (const k of 'LHGS') q.buf[k] = 0; q.que = []; q.dash = 0; } this.go(f, 'idle'); f.inv = 14; const m = this.art[g.id].moves.down; this.go(g, 'down', car ? m.land - 2 : m.lie); /* he has been seen to land: he is lying there */ if (car) { /* out of the dent in the side of it, and down on to the road */ g.up = .5; g.air = 9; g.inv = 40; } else g.said = 1; g.x0 = g.x; f.x0 = f.x;
     this.emit('landed', { x: g.x, i: g.i, by: f.i, d: f.d, car }); this.emit('combo', { i: f.i, n: f.combo, dmg: f.sum, name: SPECIAL[f.id].name, whole: 1 }); f.combo = f.own = 0;      // that was all of it: nothing to follow or to steal
   }
   run(f, g, m, i) {

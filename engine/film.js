@@ -87,7 +87,7 @@ export class Film {
     /* right through the floor he stands on, and what is left of it */
     else if (e === 'through') { flash(); snd.play('slam', 1.2, x); snd.play('boom', 1.1, x); snd.play('clatter', 1, x, .1); fx.burst('heavy', x, .15, z, 2.6, 0); fx.floor(x, Z, 3.4); this.shake = .22; this.hold = 5; this.k.ruin?.pit(x); }
     /* what the last of the drawings left behind: the hole they are lying in, and smoke that takes its time */
-    else if (e === 'pit') fx.crater(x, Z, 1.25 * y);
+    else if (e === 'pit') fx.crater(x, Z, 1.25 * y, !!this.F.reel);
     else if (e === 'haze') fx.bank(x, Z);
     else if (e === 'back') { snd.play('slam', 1.1, x); snd.play('boom', 1, x); this.shake = .1; }
     else if (e === 'breath') { snd.duck(.15); snd.play('hey', .8, x, .1); }

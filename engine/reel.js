@@ -69,7 +69,7 @@ export class Reel {
   }
   drop() { this.pre?.bmp.forEach(b => b?.close?.()); this.pre = null; }
   /* the fight itself says how far along it is (ticks): both sides of a line see the same drawing, and it stands still when the fight does */
-  at(t) { if (!this.on) return false; this.t = Math.max(.001, t); return this.step(0); }
+  at(t) { if (!this.on) return false; this.t = Math.max(.001, this.t, t);   /* never back, not even by a hair: waiting for a friend's line would show the last picture twice */ return this.step(0); }
   size() { const r = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, 1400 / (Math.max(innerWidth, innerHeight) * r)); this.cv.width = innerWidth * r * k | 0; this.cv.height = innerHeight * r * k | 0; }
   ask() {
     const pair = this.cuts.some(q => q.with), go = (c, i) => { c.asked = i + 1; createImageBitmap(c.P.f[c.first + i]).then(b => { if (this.on && this.cuts.includes(c)) c.bmp[i] = b; else b.close(); }).catch(() => {}); };
@@ -123,4 +123,4 @@ export const nose = (a, b) => [{ id: a, part: 'n', shot: 'nose', for: 80, rate: 
 /* the match is won: out of the smoke */
 export const last = w => [{ id: w, part: 'a', shot: 'win', for: 128, push: .04 }];
 /* what each shot sounds like: [name, how loud, seconds after it starts] */
-export const HEARD = { stomp: [['slam', 1, .3], ['boom', 1, .3]], rush: [['bigswing', 1, 0], ['step', 3, .1], ['step', 3, .28]], fist: [['bigswing', 1.2, 0], ['boom', 1, .3]], dive: [['bigswing', .8, 0], ['bigswing', 1.1, .25]], hit: [['heavy', 1.1, 0], ['ooh', 1, .05]], sky: [['swing', 1, 0], ['bigswing', .7, .1]], car: [['slam', 1.1, .15], ['clang', .9, .17], ['clatter', 1, .3]], crater: [['boom', 1.1, 0], ['slam', 1.1, 0], ['clatter', .8, .25], ['cheer', 1, .3]], nose: [['drone', 1, 0]], win: [['drone', 1.2, 0], ['cheer', 1, .9]] };
+export const HEARD = { stomp: [['slam', 1, .3], ['boom', 1, .3]], rush: [['bigswing', 1, 0], ['step', 3, .1], ['step', 3, .28]], fist: [['bigswing', 1.2, 0]], ball: [['thud', 1.5, .13], ['bigswing', .8, .16]], dive: [['bigswing', .8, .1]], hit: [['heavy', 1.1, 0], ['boom', .9, 0], ['ooh', 1, .05]], sky: [['bigswing', .6, .08]], car: [['slam', 1.1, .15], ['clang', .9, .17], ['clatter', 1, .3]], crater: [['boom', 1.1, 0], ['slam', 1.1, 0], ['clatter', .8, .25], ['cheer', 1, .3]], nose: [['drone', 1, 0]], win: [['drone', 1.2, 0], ['cheer', 1, .9]] };
