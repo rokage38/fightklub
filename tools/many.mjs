@@ -6,6 +6,8 @@ import { Host, Guest } from '../engine/many.js';
 import { keep, mark, unpack } from '../engine/net.js';
 import { sides } from '../engine/rules.js';
 import { NAMES } from '../engine/sim.js';
+/* everybody there ever was, now that the last two are a fight of their own, and whether it is over: the ending has been set off, or it has ended without one */
+const all8 = s => s.old || s.f, done = s => s.phase === 'over' || s.phase === 'fin';
 const N = +process.argv[2] || 10, IDS = Object.keys(NAMES).filter(id => id !== 'mo'), art = {}; for (const id of IDS) art[id] = JSON.parse(readFileSync(new URL(`../art/${id}.json`, import.meta.url)));
 /* one way in ms, how uneven, how much gets lost, how far apart packets are, when it goes dead and for how long */
 const LINES = [[30, 25, .02, 0], [220, 110, .03, 40], [90, 60, .1, 33], [40, 20, .01, 0, 15000, 9000], [120, 40, .02, 33], [25, 10, 0, 0], [60, 30, .02, 0]];
@@ -18,13 +20,13 @@ for (let k = 0; k < N; k++) {
     const [one, jit, loss, gap, dead = 1e9, long = 0] = LINES[(i - 1 + k) % LINES.length], up = [], down = [], off = () => now > dead && now < dead + long, last = [-99, -99], put = (w, q, b, fresh) => { if (off() || !fresh && now - last[q] < gap - .5) return; last[q] = now; if (rnd() > loss) w.push([now + one + rnd() * jit, b.slice(0)]); };
     const g = new Guest(make(), { me: i, all: line.length, n: k, hear: e => heard[i].push(e.k), send: (b, f) => put(up, 0, b, f) }); H.seat(i, b => put(down, 1, b)); G.push({ g, up, down, off, acc: 0, waits: 0, i });
   }
-  let end = 0; const hands = (s, i) => { if (!s.f[i]) return brain[i].constructor && { x: 0, y: 0, block: 0, L: 0, H: 0, G: 0, S: 0 }; if (s.f[i].out) return { x: (s.t >> 6) + i & 1 ? 1 : -1, y: 0, block: 0, L: rnd() < .1 ? 1 : 0, H: 0, G: 0, S: 0, X: 0 }; const o = Object.create(s); o.rnd = rnd; return brain[i].think(o); }; const top = [];
+  let end = 0; const hands = (s, i) => { const f = all8(s)[i]; if (!f) return brain[i].constructor && { x: 0, y: 0, block: 0, L: 0, H: 0, G: 0, S: 0 }; if (f.out) return { x: (s.t >> 6) + i & 1 ? 1 : -1, y: 0, block: 0, L: rnd() < .1 ? 1 : 0, H: 0, G: 0, S: 0, X: 0 }; const o = Object.create(s); o.rnd = rnd; return brain[i].think(o); }; const top = [];
   for (now = 0; now < 60000 * 6 && end < 400; now += 1000 / 60) {
-    H.step(() => hands(H.sim, 0)); if (H.sim.phase === 'over') end++;
+    H.step(() => hands(H.sim, 0)); if (done(H.sim)) end++;
     for (const q of G) { const arrive = (w, f) => { for (let j = w.length - 1; j >= 0; j--) if (w[j][0] <= now) { const [[, b]] = w.splice(j, 1); f(b); } }; arrive(q.up, b => H.take(q.i, b)); arrive(q.down, b => q.g.take(b)); if (q.off()) continue; q.acc += q.g.rate * (1 + q.i * .0007); while (q.acc >= 1) { q.acc--; if (!q.g.step(() => hands(q.g.sim, q.i))) { q.acc = 0; break; } } }
   }
   const T = Math.floor((Math.min(...G.map(q => q.g.sure)) - 1) / 1), all0 = G.map(q => mark(q.g.old[T] || {f: []})), fresh = make(); for (let t = 0; t < T; t++) { fresh.step(Array.from(H.log[t], unpack)); fresh.ev = []; } const real = mark(keep(fresh));
-  const ok = H.sim.phase === 'over' && all0.every(m => m === real) && G.every(q => !q.g.split && heard[q.i].includes('over')); if (!ok) { bad++; console.log('FAILED', k, H.sim.phase, T, real, all0, G.map(q => [q.g.split, q.g.t, q.g.got, q.g.sure, heard[q.i].includes('over')])); } all = Math.imul(all ^ real, 16777619) >>> 0;
+  const ok = done(H.sim) && all0.every(m => m === real) && G.every(q => !q.g.split && heard[q.i].some(e => e === 'over' || e === 'fin')); if (!ok) { bad++; console.log('FAILED', k, H.sim.phase, T, real, all0, G.map(q => [q.g.split, q.g.t, q.g.got, q.g.sure, heard[q.i].some(e => e === 'over' || e === 'fin')])); } all = Math.imul(all ^ real, 16777619) >>> 0;
   console.log(`${men} players, ${(H.t / 60).toFixed(0)} s:`, G.map(q => `${LINES[(q.i - 1 + k) % LINES.length][0]} ms late: went back ${q.g.stats.undone}, ${q.g.stats.deepest} at most, stood still ${(q.g.stats.waits / 60).toFixed(1)} s, own buttons ${q.g.delay}`).join(' | '));
 }
 console.log(bad ? `${bad} FAILED` : 'PASS', all); process.exit(bad ? 1 : 0);

@@ -20,7 +20,7 @@ export async function prepare() {
 /* the music. from and to: the loop inside the file, in seconds. The file runs on a little at both ends, so it is never trimmed. first: where it comes in the first time, if that is not the top */
 const song = {}; let want = null, now = null;
 /* fetch a tune before it is needed, so it is there for the bell */
-export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; return get(TUNES[name].file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
+export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; /* unpacked, a song is twenty megabytes, so the ones that are over are let go */ for (const k in song) if (k !== name && k !== 'menu' && k !== want && k !== now?.name && song[k] !== 1) delete song[k]; return get(TUNES[name].file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
 /* which tune should be on: a name from TUNES, or anything else for none. It fades over, and starts from the top each time */
 export function score(name) {
   want = TUNES[name] ? name : null; if (!ac || now?.name === want) return; if (now) { now.v.gain.setTargetAtTime(0, ac.currentTime, .22); now.s.stop(ac.currentTime + 1.6); now = null; } if (!want) return;
