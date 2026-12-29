@@ -75,7 +75,7 @@ export default {
     /* the way it is played when the drawings are here (img/reels/scribz-f.reel): he dances round everything they throw, and his palms land on every clap in the song, two by two. The last one goes into their chest */
     drawn: {
       len: 890, calm: 0, vr: null,
-      part: 'g', stand: { ring: { pose: 'hit', size: 92, turn: [0, .25] }, whirl: { pose: 'hit', size: 128, turn: [0, 12.6] }, push: { pose: 'fold', size: 1.25, wash: 'rgba(120,220,180,.06)' }, fly: { pose: 'fold', size: 1.3, turn: [.35, 1.3], pick: [.5, 1], wash: 'rgba(120,220,180,.08)' } },
+      part: 'gk', holes: { dodge: 'arm', dance: 'arm' }, stand: { ring: { pose: 'hit', size: 92, turn: [0, .25] }, whirl: { pose: 'hit', size: 128, turn: [0, 12.6] }, push: { pose: 'fold', size: 1.25, wash: 'rgba(120,220,180,.06)' }, fly: { pose: 'fold', size: 1.3, turn: [.35, 1.3], pick: [.5, 1], wash: 'rgba(120,220,180,.08)' } },
       /* he claps it straight at you, and it is their face that gets it, on every clap in the song. The last one sends them through a mountain */
       reel: { to: 721, cuts: [
         ['dodge', 106, 'g', {}],
