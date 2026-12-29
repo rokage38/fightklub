@@ -32,6 +32,8 @@ export class Party {
   /* something one of them did, to all the others */
   yell(e, from) { if (this.host) { for (const m of this.men) if (m.k && m !== from && m.on && m.at === undefined) m.link?.send({ m: 'y', e }); } else this.link?.send({ m: 'y', e }); }
   up() { const m = this.mine; if (!m) return; m.up = m.up ? 0 : 1; if (this.host) this.room(); else this.link?.send({ m: 'up', on: m.up }); this.show(); }
+  /* once it is over: who wants to go again. Whoever hosts it says when */
+  vote() { const m = this.mine; if (!m || this.host || m.v) return; m.v = 1; this.link?.send({ m: 'vote', on: 1 }); this.show(); }
   /* what is said in the lobby about it */
   hear(m) {
     const me = this.here()?.id; if (m.t === 'rum') { if (this.other(m)) return; if (!this.host) { this.near = { id: m.id, who: String(m.face), n: m.n | 0, at: Date.now() }; /* there are eight of them to fetch, so it starts before he has even pressed JOIN */ this.ahead([String(m.face), ...CAST]); this.show(); } return; }
@@ -48,7 +50,7 @@ export class Party {
   free(who, m) { return CAST.includes(who) && !this.men.some(q => q !== m && q.who === who); }
   said(m, q) {
     if (q.m === 'stale') { this.word = 'THERE IS A NEW VERSION. CLOSE THIS AND TAP UPDATE, SO THE OTHERS CAN GET IN'; this.show(); return; } if (q.m === 'hello') { if (q.v !== BUILD) { m.link.send({ m: 'old' }); return; } if (!m.who) { const w = this.faces[m.k]; m.who = w && this.free(w, m) ? w : this.free(q.who, m) ? q.who : CAST.find(w => this.free(w, m)); } this.room(); if (this.line && this.line.keys.includes(m.k)) m.link.send(this.lineFor(m)); else if (q.n) m.link.send({ m: 'back' }); }
-    else if (q.m === 'face') { if (this.free(q.who, m)) m.who = q.who; this.room(); } else if (q.m === 'y') { this.ring.yard?.got(q.e); this.yell(q.e, m); } else if (q.m === 'up') { m.up = q.on ? 1 : 0; this.room(); } else if (q.m === 'load') { m.load = q.p; if (q.p >= 100 && q.n === this.line?.n) this.seat(m); this.show(); } else if (q.m === 'bye') this.drop(m);
+    else if (q.m === 'face') { if (this.free(q.who, m)) m.who = q.who; this.room(); } else if (q.m === 'y') { this.ring.yard?.got(q.e); this.yell(q.e, m); } else if (q.m === 'vote') { m.v = q.on ? 1 : 0; this.room(); } else if (q.m === 'up') { m.up = q.on ? 1 : 0; this.room(); } else if (q.m === 'load') { m.load = q.p; if (q.p >= 100 && q.n === this.line?.n) this.seat(m); this.show(); } else if (q.m === 'bye') this.drop(m);
   }
   get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, fillTo(this.rules, this.men.filter(q => q.who).length)); }
   /* how it is set up: the host's own choice, or what he has told us */
@@ -57,11 +59,11 @@ export class Party {
   /* which side somebody is on as things stand now, for the street. -1: there are no sides */
   team(who, x) { const t = this.rules.teams; return this.rules.mode === 'king' || !t ? -1 : t === 'two' ? x < 0 ? 0 : 1 : this.men.filter(q => q.who).findIndex(q => q.who === who) >> 1; }
   /* everybody's list, to everybody */
-  room() { if (!this.host) return; const men = this.men.filter(q => q.who).map(({ k, who, up }) => ({ k, who, up: up || 0 })); for (const m of this.men) if (m.on) m.link?.send({ m: 'room', men, you: m.k, fill: this.fill, rules: this.rules, place: this.ring.G.opt.place, busy: !!this.net, points: this.points, champ: this.champ }); this.show(); this.ahead([...men.map(q => q.who), ...this.fill]); }
+  room() { if (!this.host) return; const men = this.men.filter(q => q.who).map(({ k, who, up, v }) => ({ k, who, up: up || 0, v: v || 0 })); for (const m of this.men) if (m.on) m.link?.send({ m: 'room', men, you: m.k, fill: this.fill, rules: this.rules, place: this.ring.G.opt.place, busy: !!this.net, points: this.points, champ: this.champ }); this.show(); this.ahead([...men.map(q => q.who), ...this.fill]); }
   lineFor(m) { return { ...this.line, m: 'line', me: this.line.keys.indexOf(m.k) }; }
   /* off they go. The next time the ones who came in last go first, so nobody always has to wait */
   start() {
-    if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)), r = this.rules, king = r.mode === 'king', pair = new Map(men.map((q, i) => [q, i >> 1])); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = m.up = 0; }
+    if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)), r = this.rules, king = r.mode === 'king', pair = new Map(men.map((q, i) => [q, i >> 1])); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = m.up = m.v = 0; }
     const rest = this.fill, all = men.length + rest.length, S = king || !r.teams ? null : r.teams === 'pairs' ? [...men.map(q => pair.get(q)), ...rest.map((_, i) => men.length + i >> 1)] : sides('two', men.map((q, i) => this.ring.yard?.where(q.who) ?? (i % 2 ? 1 : -1)), all), place = r.place === 'any' ? PLACES[Math.random() * PLACES.length | 0].id : this.ring.G.opt.place;
     this.line = { n: (this.line?.n || 0) + 1, line: [...men.map(q => q.who), ...rest], rules: r, sides: S, people: men.map((_, i) => i), keys: men.map(q => q.k), seed: Math.random() * 1e9 | 0, place, king: men.find(q => q.k === this.champ)?.who || '' }; for (const m of men) if (m.k) m.link.send(this.lineFor(m)); this.net = null; this.play({ ...this.line, me: this.line.keys.indexOf(0) });
   }

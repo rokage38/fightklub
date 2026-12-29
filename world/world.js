@@ -8,8 +8,8 @@ import bk from './fighters/bk.js';
 import scribz from './fighters/scribz.js';
 import aram from './fighters/aram.js';
 import hass from './fighters/hass.js';
+import mo from './fighters/mo.js';
 import ro from './fighters/ro.js';
-import { standin } from './fighters/standin.js';
 
 export const GAME = {
   id: 'fightklub',                    // where settings are kept in the browser. Don't change it: everyone's settings would start again
@@ -24,7 +24,7 @@ export const FIGHTERS = [
   pun,
   gus,
   yas,
-  standin({ id: 'mo', might: 1.06, name: 'MO', code: 'LGHLL', power: { name: 'GUARD BREAKER', secs: 7, through: 1, dmg: 1.12, colour: '#ffc04a' } }),
+  mo,
   aram,
   ro,
   bk,
@@ -33,7 +33,7 @@ export const FIGHTERS = [
   scribz,
 ];
 /* the select screen's rows: [heading, ids]. [id, 'NAME'] is shown locked: with their face if they are drawn, as a shadow if they are only a name so far. To unlock somebody take them out of LOCKED. Somebody with no fighter yet is added on the end of ROWS */
-const LOCKED = ['mo'];
+const LOCKED = [];
 export const ROWS = [['', FIGHTERS.map(f => LOCKED.includes(f.id) ? [f.id, f.name] : f.id)]];
 /* who you start with, and against whom */
 export const START = ['ro', 'pun'];
@@ -49,7 +49,7 @@ export const PLACES = [
 
 /* Music: files in snd/. from and to are the loop inside the file in seconds, g is how loud. menu plays on the menus. The files run on a little at both ends: don't trim them */
 /* somebody's own track, for the ending they do. By fighter, or by fighter and which ending if they have two ('ro+1'). file: in snd/, made with tools/anthem.sh. drop: seconds into that file where it kicks in, which is put on the big hit (HITS in engine/anthems.js), or which second goes with which blow if the ending has a song of its own (song in world/fighters). g: how loud */
-export const ANTHEMS = { bk: { file: 'own-bk', drop: 12, g: .8 }, ahmz: { file: 'own-ahmz', drop: 4.096, g: .8 }, yas: { file: 'own-yas', drop: 2.127, g: .8 }, scribz: { file: 'own-scribz', drop: 3.115, g: .8 }, ro: { file: 'own-ro2', drop: 10.824, g: .8 } };
+export const ANTHEMS = { bk: { file: 'own-bk', drop: 12, g: .8 }, ahmz: { file: 'own-ahmz', drop: 4.096, g: .8 }, yas: { file: 'own-yas', drop: 2.127, g: .8 }, scribz: { file: 'own-scribz', drop: 3.115, g: .8 }, ro: { file: 'own-ro2', drop: 10.824, g: .8 }, mo: { file: 'own-mo', drop: 16.67, g: .8 } };
 /* what everybody walks out to before a Rumble. each: seconds for every one of them, two beats. drop: where the beat drops, which is when the bell goes */
 export const WALK = { file: 'own-walk', drop: 6.76, each: .845, g: .8 };
 export const MUSIC = { menu: { file: 'music-menu', from: .25, to: 68.8214, g: .5 }, fight: { file: 'music-fight', from: .25, to: 34.5357, g: .27 }, whip: { file: 'music-whip', from: .25, to: 60.894, g: .22 }, fire: { file: 'music-fire', from: .25, to: 48.7671, g: .22 }, dior: { file: 'music-dior', from: .25, to: 40.8133, g: .22 }, mobb: { file: 'music-mobb', from: .25, to: 40.7847, g: .22 } };
