@@ -106,6 +106,7 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 - `engine/grabs.js`: throws by direction. Their names are `grabs` in `world/fighters/`.
 - `engine/beam.js`: the light from the sky.
 - A Rumble with friends: `engine/party.js` gets everybody together, `engine/many.js` keeps their devices in step. Whoever opened it plays the real one and never waits. `node tools/many.mjs` tests it over bad lines.
+- Each device has a name of its own (`fkdev`, kept on it), so whoever loads the page again, or whose phone dies, gets back their own place, points and fight. Somebody silent for 20 seconds in the street is taken out of the list (`DEAD` in `party.js`). Two Rumbles opened at the same moment become one.
 - The street everybody waits in before it: `engine/yard.js`. Each device plays its own fighter and says where they are; hits, throws and the ball are sent separately and always arrive. Nothing in it counts, so it never has to match to the centimetre.
 - What the host can change (`engine/rules.js`): the list there makes the settings screen, and `engine/rumble.js` plays by it. King of the street is in there too. `node tools/rules.mjs` plays every kind to the end, and `node tools/many.mjs 6 rules` plays them over bad lines.
 - `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.

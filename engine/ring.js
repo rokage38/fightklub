@@ -138,7 +138,7 @@ export class Ring {
   /* what it was worth: everybody he threw out, and coming first. Once each time */
   earned(place) { this.paid = this.run; const { G } = this, me = this.me(), id = me?.id || G.opt.who, win = place === 1, g = G.locker.cards ? (win && (G.locker.r.did(id, 's'), G.locker.r.win(id)), { id, won: win }) : G.locker.r.add(id, G.brawl(me?.outs || 0, place === 1)); this.party.kitted(); return g; }
   /* everybody who has said they want another one, over the button */
-  polls() { const { G } = this, P = this.party; if (!P.on || G.state !== 'won') return; const { $ } = G, b = $('#again'), up = P.men.filter(m => m.v), others = P.men.length - 1, me = P.mine; G.voted(Object.fromEntries(up.map(m => [m.who, 'again'])), me?.who); if (P.host) b.textContent = up.length && others ? `GO AGAIN: ${up.length} OF ${others} READY` : 'GO AGAIN'; else { b.textContent = me?.v ? `WAITING FOR ${P.name}` : 'GO AGAIN'; b.classList.toggle('wait', !!me?.v); } }
+  polls() { const { G } = this, P = this.party; if (!P.on || G.state !== 'won') return; const { $ } = G, b = $('#again'), up = P.present.filter(m => m.v), others = P.present.length - 1, me = P.mine; G.voted(Object.fromEntries(up.map(m => [m.who, 'again'])), me?.who); if (P.host) b.textContent = up.length && others ? `GO AGAIN: ${up.length} OF ${others} READY` : 'GO AGAIN'; else { b.textContent = me?.v ? `WAITING FOR ${P.name}` : 'GO AGAIN'; b.classList.toggle('wait', !!me?.v); } }
   scores() { const { $, NAMES, state } = this.G, l = this.party.score; if (l && state === 'won') $('#won p').textContent = 'POINTS SO FAR: ' + l.map(([w, n]) => `${NAMES[w]} ${n}`).join(', '); }
   /* everybody in the picture on a wide screen; on an upright phone the player and whoever is near */
   camera(dt) {
