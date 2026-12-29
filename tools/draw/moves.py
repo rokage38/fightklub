@@ -334,6 +334,11 @@ MOVES = {
   'dust': dict(clip='m', list=[43, 46, 50, 56, 60, *two(62, 110)], fps=12),                                                # dusts his hands off 64 to 80, turns 84, strolls off 92
   'drop': dict(clip='b', list=[27, 29, 31, 33, 35, 37, 39, 41], fps=12),                                                   # the bike on its own: hits the ground 29 and lies there from 41
  }},
+ # running, and rolling away backwards (clip V, on the spot: the game moves him). merge.py puts them in with the rest
+ 'ro-run': {'clips': {'v': dict(dir='ipV', one=1, **ROI)}, 'moves': {
+  'run': dict(clip='v', list=list(range(26, 37)), fps=22, loop=1),                                                        # left and right: 37 is 26 again
+  'tuck': dict(clip='v', list=list(range(77, 97)), fps=38),                                                               # sits back 78, over his shoulders 82 to 88, feet down 90, up 95
+ }},
  # the four ways he takes a blow (clip H, the same words for everybody): to the belly, to the jaw, from underneath, to the leg. Pictures with streaks of light in them are left out. merge.py puts them in with the rest
  'pun-hits': {'clips': {'h': dict(dir='punH', one=1, **PUNS)}, 'moves': reacts([10, 14, 18, 20, 24, 26, 28, 30, 32], [44, 46, 48, 50, 52, 54, 56, 58], [70, 72, 74, 76, 78, 80, 82, 84], [96, 98, 100, 102, 104, 106, 108, 110, 112])},
  'gus-hits': {'clips': {'h': dict(dir='gusH', one=1, **GUSS)}, 'moves': reacts([10, 14, 16, 18, 20, 24, 26, 28, 30, 32], [46, 48, 50, 52, 54, 56, 58, 60, 62], [70, 72, 74, 76, 78, 80, 82, 84], [96, 98, 100, 104, 106, 108, 110, 112])},

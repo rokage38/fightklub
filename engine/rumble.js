@@ -13,7 +13,7 @@ const cl = (v, a, b) => v < a ? a : v > b ? b : v, sgn = v => v < 0 ? -1 : 1;
 export const MOST = 8, EVERY = 12 * 60, LINE = .36, BACK = -.62, FRONT = .5, OVER = 20, GRIP = 34, NEARLY = 1.5, HANG = 330, PULL = .075, CLING = 3, BACKUP = 24, OUTSIDE = .56, PRIZE = 15, REST = 45, SECOND = 20, FRESH = .75, LEAST = 25;
 /* the last two. SOON: ticks between the last one going out and the two of them facing up, when nobody can touch anybody. STARE: how long they look at each other first */
 const SOON = 80, STARE = 150;
-const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land']), LOOSE = new Set(['hit', 'down', 'air', 'airkick', 'roll']);
+const FREE = new Set(['idle', 'walk', 'back', 'block', 'crouch', 'land']), LOOSE = new Set(['hit', 'down', 'air', 'airkick', 'roll', 'tuck']);
 /* king of the street, one against one: the health each of them comes in with, and what whoever stays gets back. Nobody should have to watch for long */
 export const BOUT = 60, STAY = 22;
 /* where they stand to begin with: from the middle outwards, and with a lot of them in two rows */
