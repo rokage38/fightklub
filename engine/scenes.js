@@ -24,4 +24,7 @@ export const story = (w, v, n, tint) => w === 'mo' ? drive(v, n) : (n % 2 ? [
 ]).flatMap(c => !BALL.has(w) ? [c] : c[1] === 'hit' ? [] : c[1] === 'sky' ? [[c[0], c[1], c[2], { ...c[3], struck: 1, from: .16 }]] : [c]).reduce((L, c) => L.concat([c]), [BALL.has(w) ? ['a', 'fist', 40, { rate: 1.75, push: .1, burst: 1.3, heard: 'ball' }] : ['a', 'fist', 20, { from: ARM[w]?.[0] || 0, to: ARM[w]?.[1] || .5, time: [[0, 0], [1, 1]], push: .16, burst: .5 }]]).map(([part, shot, ticks, o]) => ({ id: part === 'a' ? w : v, part, shot, for: ticks, tint: part === 'v' ? tint : null, by1: w, ...o, ...OWN[`${part === 'a' ? w : v} ${shot}`] }));
 /* what they were slammed into last, so the fight can go on from there: a car (every other time) or the ground */
 export const into = (n, w) => w !== 'mo' && n % 2 ? 'car' : 'ground';
+/* who has been filmed landing a special and being hit by one (parts a and v). A special with anybody else in it stays in the fight, blow by blow, instead of standing still for pictures that don't exist. It is a list, not a look at what has arrived, because two devices in one fight have to agree. tools/films.mjs checks it against the files */
+export const FILMED = new Set(['ro', 'pun', 'gus', 'yas', 'aram', 'bk', 'hass', 'ahmz', 'scribz', 'mo']);
+export const shot = (w, v) => FILMED.has(w) && FILMED.has(v);
 export const long = (w, v, n) => LEAD + story(w, v, n).reduce((a, c) => a + c.for, 0);

@@ -90,6 +90,7 @@ When a round ends on an ending, that song goes on under the next round, and the 
 
     node tools/defence.mjs
     node tools/specials.mjs
+- `node tools/films.mjs`: who has been filmed for the specials. FILMED in engine/scenes.js has to match the files in img/reels: put a fighter on it when his parts a and v are in. A special with anybody else in it is fought blow by blow, online too. Online, the films are fetched before the bell (up to half a minute) and an ending waits up to eight seconds for its film. A fight that won't load sends both back after 75 seconds (STUCK in engine/online.js).
     node tools/combos.mjs
     node tools/chains.mjs
     node tools/steal.mjs
