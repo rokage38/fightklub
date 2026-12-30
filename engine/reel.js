@@ -34,11 +34,15 @@ export function pack(id, part) {
     const n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), L = JSON.parse(await b.slice(4, 4 + n).text()); let at = 4 + n; o.f = L.sizes.map(s => { const q = b.slice(at, at + s, 'image/webp'); at += s; return q; }); Object.assign(o, { w: L.w, h: L.h, fps: L.fps, shots: L.shots, at: L.at, top: L.top, tall: L.tall, ready: true });
   }).catch(() => { packs.delete(k); }); return o;
 }
+/* still on its way: worth a moment's wait */
+export const coming = (id, part) => { const p = packs.get(`${id}-${part}`); return !!p && !p.ready; };
 export class Reel {
   /* cv: a canvas over the game. hear(cut): a new shot has started */
   constructor(cv, hear) { this.cv = cv; this.g = cv.getContext('2d', { alpha: true }); this.hear = hear; this.on = false; this.calm = matchMedia('(prefers-reduced-motion:reduce)'); }
   /* by1, on a cut: whoever lands it. One after another, so that a friend's line isn't filled while the fight is on */
   async warm(ids, parts = 'avh') { for (const part of parts) for (const id of new Set(ids)) { if (part === 'h') await fist(id).wait; const p = pack(id, part).wait; if (part !== 'n') await p; } }
+  /* several at once, in this order, and told how much of it is here. What is here already is not fetched again, and what failed is */
+  async bring(list, told) { let i = 0, n = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (i < list.length) { const [id, part] = list[i++]; if (part === 'h') await fist(id).wait; await pack(id, part).wait; told?.(++n / list.length); } })); }
   has(id, part, shot) { return !!packs.get(`${id}-${part}`)?.shots?.[shot]; }
   /* A finisher is filmed once and has to fit anybody, so the other man was only ever a shadow in it. tools/stand.py has taken the shadow out (part g) and says where he was in every drawing (at: [x, y, how he lies, box]), and here whoever it really is goes in his place, in poses of his own (part s).
      c.stand: { pose, size: how tall he would be standing up, in the film's pixels, or under 9 a multiple of the shadow, lie: 1 and he is turned the way the shadow lay, turn: [from, to] on top of that, pick: [from, to] of the pose's pictures, x, y: a nudge in heights of his, flip: he looks the other way, wash: a colour of the place on him }. What is in front of him in the film (the ball Gus has shot at him, top) goes over him again */
