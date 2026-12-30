@@ -30,6 +30,8 @@ export default {
     ev: [[50, 'breath'], [138, 'whip', .4], [162, 'blast', 1.2, 1.3], [196, 'crash', 3, 0], [230, 'cheer', 0]],
     shots: [[0, .9, [.7, 1.1, 3.7, 0], [.55, 1.2, 3.2, .01], [.6, 1.08], [.4, 1.2], 36], [128, .8, [.6, .8, 3.8, -.04], [1.4, .7, 4.4, 0], [.7, 1.1], [1.6, .8], 38]],
     drawn: {
+      /* Around the World, every cut on a beat: the singing comes in as his arm leaves (3.35), nothing while he sees to his glasses (8.04), and a new line of the song on the blow (12) */
+      song: { beats: [[0, 0], [170, 2.603], [286, 4.582], [326, 5.077], [410, 6.561], [494, 8.045], [664, 11.013], [720, 12.002], [762, 12.992], [846, 14.476], [902, 15.465], [1000, 16.949], [1040, 17.939], [1180, 19.917]] },
       len: 1180, mid: .5, calm: 0, vr: null,
       part: 'g', holes: {}, stand: { come: { pose: 'idle', from: 't', size: 700, y: .13, wash: 'rgba(20,24,50,.12)' }, blow: { pose: 'hit', size: 780, y: .3, pick: [0, .7], turn: [.05, -.2], wash: 'rgba(20,24,50,.12)' } },
       reel: { to: 1000, cuts: [
@@ -48,9 +50,9 @@ export default {
       ].map(([shot, ticks, { v, ...o }]) => ({ part: v || 'g', by: v ? 'v' : 0, shot, for: ticks, push: .02, ...o })) },
       a: [[0, 'idle', 0, .8], [1040, 'roar', 0, .7]], v: [[0, 'down', 'lie', 0]],
       ax: [[0, -.1, 0], [1180, -.1, 0]], vx: [[0, 1.6, 0], [1180, 1.6, 0]],
-      ev: [[6, 'breath'], [60, 'draw'], [104, 'deep', 'ring', .8], [150, 'whip', 0], [196, 'swoosh', 0], [204, 'whip', 1], [208, 'gust', 0, 1], [288, 'touch', 1], [326, 'swoosh', 0], [366, 'whip', 0], [412, 'swoosh', 0], [440, 'deep', 'ring', 1], [474, 'whip', 0],
-        [496, 'quiet'], [496, 'hush', .1], [560, 'touch', 0], [604, 'beat'], [634, 'beat'], [652, 'beat'], [664, 'deep', 'suck', 1.1], [676, 'beat'],
-        [720, 'hush', 1], [720, 'doom', 1, 1.3], [722, 'crash', 1, 1], [762, 'through', 1], [776, 'coins', 0], [796, 'coins', 1], [812, 'coins', 2], [846, 'swoosh', 1], [902, 'slam', 1.6], [904, 'crash', 1.6, 1], [1004, 'whip', 0], [1012, 'touch', 0], [1040, 'roar'], [1060, 'cheer', 0]],
+      ev: [[6, 'breath'], [150, 'whip', 0], [196, 'swoosh', 0], [204, 'whip', 1], [208, 'gust', 0, 1], [326, 'swoosh', 0], [366, 'whip', 0], [412, 'swoosh', 0], [474, 'whip', 0],
+        [496, 'quiet'], [496, 'hush', .1], [604, 'beat'], [634, 'beat'], [652, 'beat'], [664, 'deep', 'suck', 1.1], [676, 'beat'],
+        [720, 'hush', 1], [720, 'doom', 1, 1.3], [722, 'crash', 1, 1], [762, 'through', 1], [846, 'swoosh', 1], [902, 'slam', 1.6], [904, 'crash', 1.6, 1], [1004, 'whip', 0], [1040, 'roar'], [1060, 'cheer', 0]],
       shots: [[0, 1, [.7, 1.1, 3.7, 0], [.6, 1.12, 3.3, .01], [.52, 1.08], [.5, 1.1], 36], [1000, .9, [.8, .6, 4.3, .02], [.4, .9, 3.6, 0], [.7, .8], [.3, 1.0], 38]],
     },
   },
