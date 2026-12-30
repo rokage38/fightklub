@@ -9,7 +9,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]; REELS = ROOT / 'img/reels'; IDS = 'pun gus yas aram ro bk hass ahmz scribz mo'.split()
 PLATES = Path('/mnt/project-files/friends-fighter/reels/plates')      # a drawing of the same place without him, for where no other drawing shows it
 # where in the clip of somebody going down they are off their feet
-FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4], mo=[2, 3, 4, 5])
+FLY = dict(pun=[3, 4, 5], gus=[1, 3, 4, 5], yas=[1, 2, 3, 4], aram=[2, 3, 4, 5], ro=[3, 4, 6, 7], bk=[2, 3, 4, 5], hass=[3, 4, 5, 6], ahmz=[2, 3, 4, 5], scribz=[1, 2, 3, 4], mo=[2, 3, 4, 5], aliab=[2, 3, 4, 5])
 def read(p):
     b = p.read_bytes(); n = struct.unpack('<I', b[:4])[0]; L = json.loads(b[4:4 + n]); at = 4 + n; F = []
     for s in L['sizes']: F.append(b[at:at + s]); at += s

@@ -37,5 +37,28 @@ export default {
       [410, 1, [.75, 1.22, 4.4, 0], [.75, 1.22, 4.4, 0], [.78, 1.0], [.78, 1.0], 32],
       [800, .85, [1.0, 1.3, 3.2, .02], [.7, 1.4, 2.2, 0], [.5, 1.2], [.3, 1.32], 34],
     ],
+    /* the way it is played when the drawings are here (img/reels/aliab-g.reel, out of five filmed shots: tools/hackfilm.py). Two fingers on the temple and the street goes out, he comes through the glass, takes the health bar down off the screen and hits them with it, stops the clock, clicks his fingers, and pulls whoever it is to pieces. Then the game goes, as above: after is how much later than up there */
+    drawn: (after => ({
+      len: 1010 + after, part: 'g', holes: {},
+      stand: {
+        wind: { from: 't', pose: 'idle', feet: 1, size: 1, wash: 'rgba(12,30,34,.34)' }, ribs: { pose: 'fold', feet: 1, size: 1, wash: 'rgba(14,40,34,.3)' }, jaw: { pose: 'hit', feet: 1, size: 1, wash: 'rgba(14,34,40,.32)' }, drive: { pose: 'lie', size: 380, wash: 'rgba(10,44,26,.46)' },
+        still: { pose: 'fly', pick: [.3, .3], size: 400, wash: 'rgba(70,44,10,.4)' }, ten: { pose: 'hit', every: 5, size: 400, wash: 'rgba(90,58,10,.34)' }, gone: { pose: 'fly', size: 1.25, turn: [0, 5], wash: 'rgba(60,36,8,.5)' }, cubes: { from: 't', pose: 'idle', feet: 1, size: 1, wash: 'rgba(20,18,20,.36)' },
+      },
+      reel: { to: 945, cuts: [
+        ['code', 182, { push: .04 }], ['glass', 172, { quake: [[0, .09], [.12, .02], [.5, .004], [1, 0]], struck: 1 }],
+        ['wind', 25, {}], ['ribs', 56, { cx: .58, struck: 1, time: [[0, 0], [.18, .08], [1, 1]], quake: [[0, .08], [.3, .01], [1, 0]] }], ['jaw', 78, { cx: .6, struck: 1, time: [[0, 0], [.13, .06], [1, 1]], quake: [[0, .08], [.25, .01], [1, 0]] }], ['drive', 50, { cx: .55, struck: 1, time: [[0, 0], [1, 1]], quake: [[0, .12], [.5, .05], [1, .01]], lines: [[0, .6], [.3, 0], [1, 0]] }],
+        ['still', 62, { time: [[0, 0], [1, 1]] }], ['ten', 110, { cx: .66, time: [[0, 0], [1, 1]], quake: [[0, .01], [.1, .03], [1, .06]] }], ['gone', 38, { cx: .66, quake: [[0, .1], [.5, .02], [1, 0]] }], ['cubes', 172, { time: [[0, 0], [1, 1]], quake: [[0, .004], [.55, .008], [.62, .05], [1, .004]] }],
+      ].map(([shot, ticks, o]) => ({ part: 'g', by: 0, shot, for: ticks, push: .02, ...o })) },      // cx: where a phone held upright looks, half the picture is all it shows
+      a: [[0, 'idle', 0, .5], [800 + after, 'toss', 21, .5], [866 + after, 'toss', 24, .2], [950 + after, 'toss', 27, .7], [990 + after, 'idle', 0, 1]],
+      ax: [[0, 0, 0], [1010 + after, 0, 0]], vx: [[0, 1.45, 0], [1010 + after, 1.45, 0]],
+      hack: { name: [940, 942], gone: [940, 942], fall: 700, stick: 948, tear: 951, dark: 486 + after, type: 590 + after, back: 800 + after, say: 'TANGENTS MALWARE ACTIVATED', lines: [['FIGHTER *', 'DELETED'], ['HEALTH BARS', 'DELETED'], ['CLOCK', 'DELETED'], ['WINNER', '*']] },
+      ev: [[4, 'snd', 'drone', 1], [10, 'snd', 'buzz', .4], [60, 'beat'], [78, 'snd', 'lock', .6], [84, 'snd', 'scratch', .5], [110, 'beat'], [132, 'snd', 'rush', .7], [150, 'beat'], [166, 'snd', 'ui', 1.2],
+        [183, 'crash', 1, 0], [184, 'snd', 'smash', 1.3], [186, 'snd', 'boom', .8], [210, 'snd', 'clatter', .8], [252, 'snd', 'clatter', .6], [276, 'step', 0], [334, 'snd', 'bigswing', .8], [350, 'chain'],
+        [366, 'swoosh', 0], [380, 'snd', 'boom', .6], [420, 'swoosh', 0], [436, 'snd', 'crunch', .9], [496, 'swoosh', 0], [514, 'doom', 1, 1], [518, 'snd', 'quake', .9], [530, 'snd', 'clatter', 1], [560, 'hush', .1],
+        [566, 'deep', 'suck', 1], [618, 'snd', 'snap', 1.6], ...[630, 637, 650, 660, 675, 685, 700, 710, 720, 730].map((t, i) => [t, 'snd', i % 2 ? 'light' : 'heavy', .7 + i * .05]), [736, 'doom', 1, 1],
+        [774, 'snd', 'grab', 1.2], [776, 'snd', 'drone', 1], [780, 'snd', 'quake', .5], [840, 'snd', 'scratch', .5], [878, 'snd', 'burst', 1.1], [880, 'snd', 'boom', 1], [930, 'snd', 'buzz', .7], [948, 'stuck', .05], [952, 'off'],
+        ...[[588, 'on'], [589, 'stuck', .01], [590, 'snd', 'tick', 2], [600, 'snd', 'tick', 2], [610, 'snd', 'tick', 2], [620, 'snd', 'tick', 2], [630, 'snd', 'tick', 2], [640, 'snd', 'boom', .8], [656, 'snd', 'ui', 1.4], [671, 'snd', 'ui', 1.4], [686, 'snd', 'ui', 1.4], [701, 'snd', 'right', 1], [800, 'on'], [801, 'snd', 'lamp', 1.2], [860, 'tap', .2], [890, 'tap', .2], [940, 'roar']].map(([t, ...e]) => [t + after, ...e])],
+      shots: [[0, 1, [.75, 1.22, 4.4, 0], [.75, 1.22, 4.4, 0], [.78, 1.0], [.78, 1.0], 32], [800 + after, .85, [1.0, 1.3, 3.2, .02], [.7, 1.4, 2.2, 0], [.5, 1.2], [.3, 1.32], 34]],
+    }))(504),
   },
 };
