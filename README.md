@@ -63,7 +63,7 @@ A stand-in's colours and height (`cm`) are in `world/standins.json`. After chang
 
 Pun, Gus, Yas, Ahmz, BK, Scribz, Aram, Hass and Wishah were cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and (a new fighter needs a line in `POSE` there; somebody in a long coat also needs one in `TURN` in `swing.py`), and `grips.py` marks where people can hold him.
 
-To make somebody more muscular without new clips, run the cut pictures through `bulk.py` and pack from the folder it writes, `swing.py` first. Ahmz is done that way, at 9.
+To make somebody more muscular without new clips, run the cut pictures through `bulk.py` and pack from the folder it writes, `swing.py` first. Look at every picture afterwards: it can swell a face. Ahmz is not done that way any more: `tools/draw/ahmz.py` makes his pictures, with his head set right. Never pack him from the clips again, that brings the wrong head back.
 To give somebody more moves later without packing everything again, make an entry with only the new ones (see `ro-low` in `moves.py`), `pack.py` it, then `merge.py <id> <id>-low` and `tools/joins.py <id>`.
 
 ## Adding an arena
