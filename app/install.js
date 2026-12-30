@@ -9,26 +9,40 @@ const note = el('button', '', ''); note.id = 'note'; note.hidden = true; body.ap
 function say(text, act, ms) { clearTimeout(noteT); note.textContent = text; note.onclick = act || (() => { note.hidden = true; }); note.hidden = false; if (ms) noteT = setTimeout(() => { note.hidden = true; }, ms); }
 
 /* ---- new builds ----
-   Opening the game always gets the newest one. This is for a game left open: it starts again by itself on the title and when the phone is picked up on a menu, offers it on the other menus, and never touches a fight */
+   Opening the game always gets the newest one. This is for a game left open: it starts again by itself on the bare title and when the phone is picked up on a menu, and everywhere else it is offered, on top of whatever is on the screen. In a fight nothing happens by itself */
 const at = () => body.classList.contains('play') || body.classList.contains('film') ? 'fight' : document.querySelector('#story:not([hidden])') ? 'pick' : body.dataset.at || 'loading', menu = () => ['title', 'pick', 'map'].includes(at());
+/* bare: the title with nothing opened over it. fighting: there is a fight to lose by leaving, and that goes for one that is paused */
+const bare = () => at() === 'title' && ![...document.querySelectorAll('[role=dialog],.over')].some(e => e.getClientRects().length), started = () => !document.getElementById('load'), fighting = () => at() === 'fight' && document.getElementById('won').hidden || !document.getElementById('pause').hidden;
 let looked = 0, fresh = null;
 function again(id) { if (mem.get(KEEP) === id) return false; mem.set(KEEP, id); location.reload(); return true; }      // once for each build, so it can't go round and round
 async function look(auto, soon) {
   if (!build || !soon && Date.now() - looked < 20000) return; looked = Date.now();
   try { await newest(); } catch { return; }
-  if (!fresh || !menu() || busy || (auto || at() === 'title') && again(fresh)) return; upd.textContent = 'UPDATE NOW'; upd.classList.add('new'); if (at() !== 'title') say('NEW VERSION. TAP TO UPDATE', take);
+  if (!fresh || busy || (auto && menu() || bare()) && again(fresh)) return; upd.textContent = 'UPDATE NOW'; upd.classList.add('new'); offer();
 }
 /* asks the site. The answer is when the newest build went up, and fresh is its name if this is not it */
 async function newest() { const r = await fetch('build.json?' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error(r.status); const b = await r.json(); fresh = b.id && b.id !== build ? b.id : null; return new Date(r.headers.get('last-modified') || NaN); }
+
+/* ---- the offer: on top of every screen once there is a newer build ----
+   Wide, it has the two buttons. Small, it is one word at the edge, and pressing it makes it wide. On a menu it comes up wide, and LATER makes it small. In a fight it starts small, away from the thumbs, and always takes two presses: one stray tap must never drop somebody out of a fight with a friend. It is out of sight while a film runs or arrows have to be pressed (app.css) */
+const box = el('div', '', '<button class="o-s">UPDATE</button><div class="o-w"><b role="status"></b><button class="o-y">UPDATE NOW</button><button class="o-n">LATER</button></div>'); box.id = 'offer'; box.hidden = true; body.append(box);
+const said = box.querySelector('b'), yes = box.querySelector('.o-y'), nay = box.querySelector('.o-n'); let wide = null, was = null, state = '';
+function offer() {
+  if (!busy && !fresh || !started()) { box.hidden = true; return; } const f = fighting(); if (f !== was) { was = f; wide = f ? false : wide === false && later === fresh ? false : true; }
+  const text = busy ? state || 'UPDATING...' : state || (f ? 'UPDATING LEAVES THIS FIGHT' : 'NEW VERSION'); if (said.textContent !== text) said.textContent = text; box.classList.toggle('wide', !!(wide || busy)); box.classList.toggle('busy', !!busy); box.classList.toggle('fight', at() === 'fight'); box.classList.toggle('plain', text === 'NEW VERSION'); if (box.hidden) { box.hidden = false; note.hidden = true; }
+}
+let later = null; box.querySelector('.o-s').onclick = () => { wide = true; offer(); }; nay.onclick = () => { wide = false; state = ''; if (!fighting()) later = fresh; offer(); }; yes.onclick = () => take();
+/* the title starts the game on any key, and a fight reads the keys too: a press on this is only for this */
+box.addEventListener('click', () => document.activeElement?.blur()); for (const k of ['pointerdown', 'pointerup', 'touchstart']) box.addEventListener(k, e => e.stopPropagation(), { passive: true });
 
 /* ---- the update button on the title: for whoever wants to know, or whose line was too slow for it to happen by itself ---- */
 const upd = el('button', '', 'UPDATE'), PLAIN = 'UPDATE'; upd.id = 'upd'; upd.hidden = !build; document.getElementById('prac')?.after(upd); let busy = 0, updT;
 function show(text, ms) { clearTimeout(updT); upd.textContent = text; if (ms) updT = setTimeout(() => { upd.textContent = PLAIN; }, ms); }
 /* gets the whole of the new build first, however long it takes, and only then starts again */
 async function take() {
-  if (busy) return; busy = 1; show('UPDATING...'); if (at() !== 'title') say('UPDATING...'); const sw = navigator.serviceWorker, c = sw?.controller;
-  const ok = !c || await new Promise(done => { const hear = e => { const m = e.data?.game; if (m?.share) show(`UPDATING ${m.share}%`); if (m === 'taken' || m === 'not taken') { sw.removeEventListener('message', hear); done(m === 'taken'); } }; sw.addEventListener('message', hear); c.postMessage({ game: { take: 1 } }); setTimeout(done, 130000, false); });
-  if (ok) location.reload(); else { busy = 0; show('TRY AGAIN', 6000); if (at() !== 'title') say('NO LUCK. TAP TO TRY AGAIN', take); }
+  if (busy) return; busy = 1; state = ''; show('UPDATING...'); offer(); const sw = navigator.serviceWorker, c = sw?.controller;
+  const ok = !c || await new Promise(done => { const hear = e => { const m = e.data?.game; if (m?.share) { state = `UPDATING ${m.share}%`; show(state); offer(); } if (m === 'taken' || m === 'not taken') { sw.removeEventListener('message', hear); done(m === 'taken'); } }; sw.addEventListener('message', hear); c.postMessage({ game: { take: 1 } }); setTimeout(done, 130000, false); });
+  if (ok) location.reload(); else { busy = 0; show('TRY AGAIN', 6000); state = 'NO LUCK. TRY AGAIN'; wide = true; offer(); }
 }
 upd.onclick = async () => {
   if (busy) return; show('CHECKING...'); let when; try { when = await newest(); } catch { return show('NO INTERNET', 4000); }
@@ -37,9 +51,11 @@ upd.onclick = async () => {
 };
 /* it came on to a new build since the last time it was open here: say so, once */
 if (build) try { const k = KEEP + ':build', was = localStorage[k]; localStorage[k] = build; if (was && was !== build) (async () => { while (document.getElementById('load') || !body.dataset.at) await new Promise(r => setTimeout(r, 200)); if (menu()) say('UPDATED TO THE NEWEST VERSION', null, 5000); })(); } catch { }
-new MutationObserver(() => { if (menu()) look(false); else note.hidden = true; }).observe(body, { attributes: true, attributeFilter: ['data-at', 'class'] });
-setInterval(() => { if (!document.hidden && menu()) look(false); }, 60000);      // left standing on a menu
-let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (menu()) look(Date.now() - left > 60000, true); });
+new MutationObserver(() => { if (menu()) look(false); else note.hidden = true; offer(); }).observe(body, { attributes: true, attributeFilter: ['data-at', 'class'] });
+for (const id of ['won', 'pause']) new MutationObserver(offer).observe(document.getElementById(id), { attributes: true, attributeFilter: ['hidden'] });
+addEventListener('oldgame', () => look(false, true));      // a friend turned out to have a newer one (online.js, party.js)
+setInterval(() => { if (!document.hidden && started()) look(false); }, 60000);      // whatever is on the screen
+let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (started()) look(Date.now() - left > 60000, true); });
 
 /* ---- saving ---- */
 if (build && 'serviceWorker' in navigator) (async () => {

@@ -4,10 +4,12 @@ import { BLUE } from './demolish.js';
 import { mono } from './mono.js';
 /* small: the phone's set of pictures, SMALL times the size (tools/pack.py). step: told how much has arrived, 0 to 1 */
 export const PPM = 360, SMALL = .5625;
+/* a file, asked for again if the line breaks, and not waited for longer than a minute at a time */
+const pull = async (u, n = 0) => { try { const r = await fetch(u, { signal: AbortSignal.timeout?.(60000) }); if (!r.ok) throw Object.assign(Error('No ' + u), { none: r.status === 404 }); return await r.blob(); } catch (e) { if (e.none || n > 1) throw e; await new Promise(r => setTimeout(r, 600 * (n + 1))); return pull(u, n + 1); } };
 export async function loadArt(id, base, small = false, step, late = false, fit = 1) {
-  const r = await fetch(new URL(`${id}.json`, base)); if (!r.ok) throw Error('No drawings for ' + id); const j = await r.json();
+  const j = JSON.parse(await (await pull(new URL(`${id}.json`, base))).text());
   if (small) { j.ppm *= SMALL; for (const s of j.spots) for (let i = 1; i < 7; i++) s[i] *= SMALL; }
-  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const r = await fetch(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)); if (!r.ok) throw Error('No picture ' + id + k); const b = await r.blob(), t = late ? b : await sheet(b, fit); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
+  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const b = await pull(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)), t = late ? b : await sheet(b, fit); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
   j.id = id; if (j.big) j.still = new URL(`${id}-big.webp`, base).href; return j;
 }
 /* A sheet goes to the graphics card once, while the bar is filling, and stays there. Drawing a man is then only a matter of pointing at another part of it.

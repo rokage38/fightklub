@@ -7,7 +7,7 @@ import { dive, due as kickDue, roll, setUp, shoot } from './shot.js';
 import { doing, left, sitting } from './chains.js';
 import { leads, route, ways } from './combos.js';
 import { THROW, even, hold, pace, picture, spin } from './grip.js';
-import { into, long } from './scenes.js';
+import { into, long, shot } from './scenes.js';
 import { AGAIN, CODE, EARLY, HOLD, LATE, MISSES, SPECIAL, SPOT, due } from './specials.js';
 import { RUN, READ, SHOVE, TAKES, lands, lays, thrown } from './grabs.js';
 import { ALT, ARROWS, CALL, CALL2, OPEN_AT, SILENCE, TIME, WEAK } from './call.js';
@@ -363,7 +363,7 @@ export class Sim {
     if (m.tips) { const j = backAt(m, gap); if (reachOf(m, j) < R) R = reachOf(m, j); }
     if (gap < R && !m.throws || scoop) g.shove = (R - gap) * f.d;
     if (guard) { g.hp = Math.max(1, g.hp - (H ? 2 : .5) * LONG.HURT); this.gain(g, H ? 4 : 1.5); this.gain(f, 1); g.push = f.d * (H ? 5 * far(g) : 2.6); if (down) { g.stun = H ? 20 : 11; g.p = this.m(g).hold; } else this.go(g, 'jolt'); this.stop = H ? 5 : 3; this.emit('block', { x: meet, y, h: H, i: g.i }); return; }
-    if (S === 1 && this.cine) { this.scene(f, g); return; }
+    if (S === 1 && this.cine) { if (shot(f.id)) { this.scene(f, g); return; } /* fought blow by blow, it hurts as much as one with pictures */ f.spx *= CINE; }
     if (steal.together(this, f, g, m)) return;
     const counter = this.att(g) && !g.landed, more = g.mv === 'hit' || loft || scoop;
     if (more && steal.caught(this, f, g)) { steal.call(this, g, f); return; }
