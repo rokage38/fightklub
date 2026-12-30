@@ -34,7 +34,7 @@ const far = f => even((MASS[f.id] || 1) ** -1.5), high = f => even((MASS[f.id] |
 const MADE = of('made');
 const HEAVY = new Set(['kick', 'lunge', 'sweep', 'airkick', 'heavy']), PACE = 1.18;     // PACE: how much quicker everybody walks than he was drawn
 /* defence, all in 60ths. ESCAPE: how long he has to press throw himself once he is held, and how long if he was caught out of a blow. PARRY: how fresh a guard has to be. OPEN: how long a parried man is left standing there. LIE: how long he may stay down */
-const AFTER = 3;      // once he has opened a man up with his hands (pry, stick), what follows takes as little as if this many blows of the chain had landed already
+const AFTER = 5;      // once he has opened a man up with his hands (pry, stick), what follows takes as little as if this many blows of the chain had landed already
 const ESCAPE = 20, CAUGHT = 12, PARRY = 8, OPEN = 34, LIE = 45; export const ROLL = 24;
 const SPRINT = 4.5, TUCK = 32, SAFE = 17, AWAY = 2.1;      // running, metres a second. The back roll: how many ticks it takes, how many of them nothing can touch him, and how far it goes
 /* how long a round lasts. HURT: everything that takes health, against what the moves say. FILL: how fast the meter fills. About 70 seconds a round with the computer on both sides */
@@ -309,7 +309,7 @@ export class Sim {
   /* ---- a special: see specials.js. sp: which of its blows is out, counted from one ---- */
   special(f) {
     const n = f.landed && this.foe(f).mv === 'hit' ? 1 : 0; f.pw = 0; this.emit('special', { i: f.i, x: f.x, name: SPECIAL[f.id].name }); this.stop = 34; if (!n) { f.combo = f.sum = 0; } f.spx = n ? .75 : 1;
-    const h = n ? f.hitting : 0; this.next(f, 0); f.hitting = h; f.inv = 12;
+    const h = n ? f.hitting : 0; this.next(f, 0); f.hitting = h; f.inv = SPECIAL[f.id].inv || 12;
   }
   next(f, n) { const [mv, mod] = SPECIAL[f.id].by[n], h = f.hitting; this.blow(f, mv, 'S', mod); f.hitting = n ? h : 0; f.sp = n + 1; }
   /* it has landed, and there are drawings of what happens next (scenes.js): the fight stands still under them, and goes on with the other one on the floor. With cine off, in the Rumble and where the drawings haven't arrived, he does all of its blows here instead */
