@@ -3,7 +3,7 @@
    A kick out of the middle of it ends it on the floor. ROLL[n] is punch number n + 3.
    x: every blow of a chain takes less than the one before (sim.js), and a long run of small ones would come to nothing. This gives it back, so that each of these takes the same */
 const ROLL = ['rollA', 'rollB', 'rollC', 'rollD', 'rollA', 'rollB', 'rollC', 'rollD'], L = n => Array(n).fill('L').join(' '), even = (n, k) => Math.round(k / Math.max(.12, 1 - .13 * (n - 1)) * 100) / 100;
-const rolling = Object.fromEntries(ROLL.flatMap((mv, i) => [[L(i + 3), [mv, { x: even(i + 3, .62), ...(i % 3 < 2 ? { auto: 1 } : {}), ...(i % 3 ? {} : { rush: 1 }) }]], [L(i + 3) + ' H', ['kick', { end: 'floor', x: even(i + 4, .7), name: 'OUT THE DOOR', ...(i !== 2 ? { same: 1 } : {}) }]]]));
+const rolling = Object.fromEntries(ROLL.flatMap((mv, i) => [[L(i + 3), [mv, { x: even(i + 3, .8), ...(i % 3 < 2 ? { auto: 1 } : {}), ...(i % 3 ? {} : { rush: 1 }) }]], [L(i + 3) + ' H', ['kick', { end: 'floor', x: even(i + 4, .7), name: 'OUT THE DOOR', ...(i !== 2 ? { same: 1 } : {}) }]]]));
 /* when each punch of ONE INCH lands and how high: slower than you would think to begin with, and by the end too fast to count */
 const BLOWS = []; for (let t = 29, n = 0, gap = 13; t < 205; t += gap, n++) { BLOWS.push([Math.round(t), 1.38 + .07 * ((n * 5) % 4) / 3]); gap = Math.max(4.2, gap * .9); }
 export default {
@@ -16,7 +16,8 @@ export default {
   lift: { pics: [['knee', 1], ['knee', 2], ['knee', 2], ['knee', 3], ['knee', 2], ['knee', 7], ['knee', 8]], then: ['knee', { from: 2, at: 'mid', dmg: 6, name: 'MY TURN' }], rest: 55 },
   /* roll: with it on, the first light punch goes straight into the rolling punch */
   power: { name: 'I WANT TEN', secs: 7, speed: 1.35, dmg: 1.2, colour: '#7fb8ff', pose: 'roar', roll: ['rollA', L(3)] },
-  special: { name: 'CHAIN REACTION', by: [['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['rollC', { dmg: 2 }], ['rollD', { dmg: 2 }], ['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['hook', { dmg: 4, rate: 1.2 }], ['kick', { dmg: 11, end: 'floor' }]] },
+  /* inv: his arm is the shortest and he has to run in for it, so he can't be kicked out of it for the first 20 ticks instead of 12 */
+  special: { name: 'CHAIN REACTION', inv: 20, by: [['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['rollC', { dmg: 2 }], ['rollD', { dmg: 2 }], ['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['hook', { dmg: 4, rate: 1.2 }], ['kick', { dmg: 11, end: 'floor' }]] },
   code: 'GLHLL',
   /* two endings, so two codes: the first arrow picks one */
   call: 'LLDURU', call2: 'RRLRLR',
