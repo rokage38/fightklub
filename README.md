@@ -5,7 +5,7 @@ A fighting game about a circle of friends, played in the browser. The name lives
 - `world/` is what makes it this game: the name, the fighters, the arenas. Start with `world/world.js`.
 - `engine/` is the fight itself: rules, camera, drawing, sound, menus. It names nobody.
 - `art/` holds the drawings, `snd/` the sounds, `img/` the arenas: the street behind, the people, the vehicles and a picture for the select screen.
-- `app/` makes it installable on a phone, and brings a new version on. UPDATE on the title asks for one by hand.
+- `app/` makes it installable on a phone, and brings a new version on. Once there is a newer one, UPDATE comes up over every screen: small in a fight, where it takes two presses. UPDATE on the title asks by hand.
 - `tools/` holds the tests, the stand-in maker and the publish step.
 
 To play it on a computer: `python3 -m http.server` in this folder, then open http://localhost:8000

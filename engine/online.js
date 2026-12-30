@@ -178,7 +178,7 @@ export class Online {
     else if (m.m === 'bye') { if (this.g.state() === 'won') { this.gone = true; this.his1 = 'home'; this.tally(); clearTimeout(this.bye1); this.bye1 = setTimeout(() => { if (this.gone) { this.quit(true); this.panel('left'); } }, 6000); } else { this.quit(true); this.panel('left'); } }
   }
   /* one of them has an older game. Loading the page again gets the newest, and the two find each other again by themselves. Once: after that it is up to them */
-  renew() { if (tab('renew') === BUILD) { this.quit(true); this.panel('old'); return; } tab('renew', BUILD); location.reload(); }
+  renew() { if (tab('renew') === BUILD) { this.quit(true); this.panel('old'); dispatchEvent(new Event('oldgame')); return; } tab('renew', BUILD); location.reload(); }
   /* both can't be the same man. If both reach for him at once, the host has him */
   theirs(id) { const { opt, lobby } = this.g; if (!CAST.includes(id)) return; if (id === opt.who) { if (this.host) { this.pick(); return; } opt.who = CAST.find(k => k !== id && k !== opt.foe); this.pick(); } opt.foe = id; lobby.fill(); }
   /* ---- a word about the line, in the corner ---- */
