@@ -1,6 +1,7 @@
 /* For an ending that breaks into the game itself (world/fighters/aliab.js). The one he is fighting is deleted a block at a time, the bars and the clock come off the wall, the picture sticks and tears, everything is black and silent for a moment, and then it says who did it.
    All of it is worked out from which frame of the film it is, so skipping, a slow phone and the next round all come out right. The only thing it remembers is the last picture before it stuck.
    What it breaks are copies: the real bars are underneath the whole time (.film hides them), so there is nothing to mend afterwards.
+   When there is a filmed part in front of it (drawn), it only starts once that is over.
    hack: { name: [from, to] his name and his bar go wrong, gone: [from, to] he is deleted, fall: the bars let go, stick: the picture stops, tear: it comes apart, dark: nothing at all, type: the words, back: the street again, say: the words, lines } */
 import { NAMES } from './sim.js';
 const $ = q => document.querySelector(q), cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, rnd = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -25,7 +26,7 @@ export class Hack {
   stop() { if (!this.film) return; const f = this.film; this.film = null; this.box.hidden = true; this.bars.replaceChildren(); document.body.classList.remove('hacked', 'blank'); f.k.cards.forEach(c => c.lose(0)); this.snd.cut(1); this.snd.hush(0); }
   /* before the picture is drawn: how much of him is left */
   before(film) {
-    if (!film?.F.hack) { this.stop(); return; } if (this.film !== film) { this.stop(); this.start(film); }
+    if (!film?.F.hack || film.reeling) { this.stop(); return; } if (this.film !== film) { this.stop(); this.start(film); }
     const H = film.F.hack, t = film.t, [a, b] = H.gone, k = cl((t - a) / (b - a)), c = film.k.cards[film.v.i]; c.lose(t < H.name[0] + 14 ? 0 : k >= 1 ? 1 : k > 0 ? .12 + k * .9 : .03 + .09 * rnd(t / 5 | 0), t / 4 | 0, film.k.art[film.v.id].ppm); if (k > .55) c.sh.visible = false; if (k >= 1) c.m.visible = false;
   }
   /* and once it is: what lies over it */
