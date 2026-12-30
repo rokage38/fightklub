@@ -90,12 +90,12 @@ let lamps = null, ruin = null, film = null; const hack = new Hack(gl.domElement,
 const drama = new Drama({ gl, scene, cam, cards, wide: small ? 2048 : 3072, Z, arena: () => scenery().filter(o => !rails.r.some(r => r.g === o)), plain: () => here().tint, near: f => !sim.rumble || f.i === ring.mine, tall: () => tall, ground: (a, b) => fx.ground(a, b), rails: on => { if (!on) for (const d of [-1, 1]) rails.open(d); }, high: f => (art[f.id]?.tall || 1.8) * (cards[f.i]?.grow || 1) });
 
 /* full-screen shots, cut together from whoever is fighting whoever. While one is on, the film behind it waits */
-const cine = new Reel($('#reel'), c => { for (const [n, k, t] of [...HEARD[c.heard || c.shot] || [], ...c.struck ? HEARD.hit : []]) snd.play(n, k, 0, t); });
+const cine = new Reel($('#reel'), c => { if (!film?.whole) for (const [n, k, t] of [...HEARD[c.heard || c.shot] || [], ...c.struck ? HEARD.hit : []]) snd.play(n, k, 0, t); });
 /* a special has landed (sim.show): what he does to them, in full. The fight's own clock turns the pages, so it can't run ahead of it or behind. If the drawings aren't here there are the ones in drama.js */
 const cut = (i, n) => { const f = sim.f[i]; return scenes(f.id, sim.f[other(i)].id, n, WORLDS[f.id]?.tint); }; let acted = null;
 function acting() {
   const S = sim?.show; if (!S || film) { if (acted) { acted = null; cine.stop(); body.classList.remove('scene'); } return false; } const line = net?.s || ring.net; if (S.t < LEAD || line?.firm && !line.firm(S)) return false;
-  const k = `${sim.seed} ${S.by} ${S.n}`; if (acted !== k) { acted = k; body.classList.add('scene'); const f = sim.f[S.by]; if (!cine.play(cut(S.by, S.n))) { drama.look(f, f.d, POWERS[f.id].colour); struck({ i: other(S.by), by: S.by, x: sim.f[other(S.by)].x, y: 1.2, d: f.d }); } }
+  /* which special this is, from when it landed. Never from sim.seed: that moves every time the computer thinks, and each time the film would begin again with nothing to show */ const k = `${S.at} ${S.by} ${S.n}`; if (acted !== k) { acted = k; body.classList.add('scene'); const f = sim.f[S.by]; if (!cine.play(cut(S.by, S.n))) { drama.look(f, f.d, POWERS[f.id].colour); struck({ i: other(S.by), by: S.by, x: sim.f[other(S.by)].x, y: 1.2, d: f.d }); } }
   if (!cine.on) return false; cine.at(S.t - LEAD + acc); return true;
 }
 /* ratings (rating.js, locker.js). gear: what the two of them have on. The computer comes as he is, two players at one keyboard leave the extra strength out of it, and online it is what the host said for both */
@@ -170,7 +170,7 @@ let sayT; function say(t, ms = 900, cls = '') { if (ring?.quiet) return; const b
 const mode = () => sim?.duel ? 'cpu' : opt.mode, press = (i, k) => { const e = edge[sim?.rumble || i < 0 ? 0 : i]; if (e) e[k] = 1; }, dq = [[], []], dial = (i, k) => { if (code && dq[i]?.length < 8) dq[i].push(k); };
 const A1 = { KeyW: 'U', KeyS: 'D', KeyA: 'L', KeyD: 'R' }, A2 = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' };
 /* an ending can be cut short, but not by a man still hammering his buttons */
-const skip = () => { if (entering) { press(mine(), 'L'); return; } if (cine.on && (cine.tail || film && !film.F.reel)) { cine.skip(); return; } if (state === 'play' && film && !film.done && film.beat > 30) film.t = Math.max(film.t, film.F.len - 60); }; $('#skip').onclick = skip;
+const skip = () => { if (entering) { press(mine(), 'L'); return; } if (cine.on && (cine.tail || film && !film.F.reel)) { cine.skip(); return; } if (state === 'play' && film && !film.done && film.beat > 30) { film.t = Math.max(film.t, film.F.len - 60); if (film.whole) { snd.film(null); snd.play('cheer', 1); film.whole = false; } } }; $('#skip').onclick = skip;
 addEventListener('keydown', e => {
   if (e.repeat || !$('#room').hidden) return; held[e.code] = 1; const c = e.code;
   if (ring.menu(c, e)) return;
@@ -304,8 +304,8 @@ function rematch() { if (ring.on) { ring.go(); return; } match = { wins: [0, 0],
 function rollFilm() {
   const w = sim.f[sim.win]; $('#ask').textContent = ''; say('', 0); $('#big').className = ''; body.classList.remove('dial'); code = null; body.classList.add('film'); slow = 1; slowT = 0; shake = zoom = 0; aura.forEach(m => { m.visible = false; }); night.visible = false; night.material.opacity = 0;
   const E = ending(w.id, sim.foe(w).id, sim.alt), him = sim.foe(w).id, K = E.drawn?.holes, pages = E.drawn?.reel.cuts.map(c => ({ ...c, ...K && !c.by && c.shot in K && c.part !== 'a' ? { part: 'k', fill: K[c.shot] } : null, by1: w.id, foe: him, stand: c.by === 'v' ? null : c.stand || E.drawn.stand?.[c.shot], id: c.by === 'v' ? him : w.id, tint: c.by === 'v' ? WORLDS[w.id]?.tint : null })), drawn = !!pages?.every(c => cine.has(c.id, c.part, c.shot) && (!c.stand || cine.has(him, c.stand.from || 's', c.stand.pose))) && cine.play(pages);
-  const A = anthemOf(w.id, sim.alt), cut = version(E, drawn, true).beats && version(E, drawn, true), song = A && snd.anthem(A, cut ? A.drop - cut.beats[0][1] : HITS[keyOf(w.id, sim.alt)]); match.song = song ? A : null;
-  thrown.still(); wreck.still(); film = new Film(w, sim.foe(w), { alt: sim.alt, song, drawn, clock: snd.heard, art, lights: ending(w.id, sim.foe(w).id, sim.alt).dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd, say, Z, ruin, week, vault, cell, props, cannon, motor, third, rails, wreck, spot: (a, b) => drama.stay && drama.worlds.spot(a, b), snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); snd.play('ko', 1);
+  const A = anthemOf(w.id, sim.alt), cut = version(E, drawn, true).beats && version(E, drawn, true), song = A && snd.anthem(A, cut ? A.drop - cut.beats[0][1] : HITS[keyOf(w.id, sim.alt)]), whole = !!cut && song && !!A.film && snd.film(A.film); match.song = song ? A : null;
+  thrown.still(); wreck.still(); film = new Film(w, sim.foe(w), { alt: sim.alt, song, drawn, clock: snd.heard, art, lights: ending(w.id, sim.foe(w).id, sim.alt).dark && (lamps ||= new Lights(scene)), cards, both, arms, still, glow, tape, fx, snd: whole ? { ...snd, play() {}, deep() {} } : snd, say, Z, ruin, week, vault, cell, props, cannon, motor, third, rails, wreck, spot: (a, b) => drama.stay && drama.worlds.spot(a, b), snap: () => ruin?.snap(gl, scene, cam, scene.children.filter(o => !shared.has(o) && !o.userData.arena)), flash: () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; } }); film.whole = whole; if (!whole) snd.play('ko', 1);
 }
 /* one blow straight after another: he comes out of the first and winds up for the next without a jump, on the pictures that lie between the two (tools/joins.py). How long it takes is up to sim.js */
 const back = Array(9).fill(0), faced = [1, -1, 1, 1, 1, 1, 1, 1, 1];      // how far he still has to turn back to face the other man
