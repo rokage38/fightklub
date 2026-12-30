@@ -6,7 +6,7 @@ import { code, word } from './meet.js';
 import { Guest, Host } from './many.js';
 import { CAST } from './lobby.js';
 import { NAMES } from './sim.js';
-import { fillTo, line, sides, tidy } from './rules.js';
+import { fillTo, halves, line, split, tidy } from './rules.js';
 import { PLACES } from '../world/world.js';
 /* DEAD: how long somebody who has dropped out keeps their place. device: the same after the page has been loaded again, so whoever comes back is known to be the same man */
 const DEAD = 20000, device = () => { try { return localStorage.fkdev ||= word(); } catch { return word(); } }, DEV = device();
@@ -63,20 +63,20 @@ export class Party {
   /* the same phone as somebody who is in already: that is him coming back, before anybody noticed he had gone. He gets his place, his face and his points back, and the fight he was in */
   same(m, dev) { if (!dev) return; m.dev = dev; const g = this.men.find(q => q !== m && q.k && q.dev === dev), w = this.was1?.[dev]; if (!g) { if (w && !m.who && !this.men.some(q => q !== m && q.k === w.k)) { m.k = w.k; if (this.free(w.who, m)) m.who = w.who; } return; } m.k = g.k; m.who = g.who; this.men = this.men.filter(q => q !== m).map(q => q === g ? m : q); g.link?.send({ m: 'twice' }); setTimeout(() => g.link?.close(), 400); }
   /* the one on the screen has been won already */
-  get done1() { return !!this.net && ['over', 'fin'].includes(this.net.sim.phase); }
+  get done1() { return !!this.net && this.net.sim.ended; }
   get fill() { return this.spare.filter(w => !this.men.some(q => q.who === w)).slice(0, fillTo(this.rules, this.men.filter(q => q.who).length)); }
   /* how it is set up: the host's own choice, or what he has told us */
   get rules() { return this.role === 'guest' ? this.rules1 || tidy() : tidy(this.ring.G.opt.rules); }
   said2() { return this.on ? line(this.rules) : ''; }
   /* which side somebody is on as things stand now, for the street. -1: there are no sides */
-  team(who, x) { const t = this.rules.teams; return this.rules.mode === 'king' || !t ? -1 : t === 'two' ? x < 0 ? 0 : 1 : this.men.filter(q => q.who).findIndex(q => q.who === who) >> 1; }
+  team(who, x) { const r = this.rules; return halves(r) ? x < 0 ? 0 : 1 : r.mode !== 'rumble' || r.teams !== 'pairs' ? -1 : this.men.filter(q => q.who).findIndex(q => q.who === who) >> 1; }
   /* everybody's list, to everybody */
   room() { if (!this.host) return; const men = this.men.filter(q => q.who).map(({ k, who, up, v, on }) => ({ k, who, up: up || 0, v: v || 0, gone: on ? 0 : 1 })); for (const m of this.men) if (m.on) m.link?.send({ m: 'room', men, you: m.k, fill: this.fill, rules: this.rules, place: this.ring.G.opt.place, busy: !!this.net, points: this.points, champ: this.champ }); this.show(); this.ahead([...men.map(q => q.who), ...this.fill]); }
   lineFor(m) { return { ...this.line, m: 'line', me: this.line.keys.indexOf(m.k) }; }
   /* off they go. The next time the ones who came in last go first, so nobody always has to wait */
   start() {
-    if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)), r = this.rules, king = r.mode === 'king', pair = new Map(men.map((q, i) => [q, i >> 1])); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = m.up = m.v = 0; }
-    const rest = this.fill, all = men.length + rest.length, S = king || !r.teams ? null : r.teams === 'pairs' ? [...men.map(q => pair.get(q)), ...rest.map((_, i) => men.length + i >> 1)] : sides('two', men.map((q, i) => this.ring.yard?.where(q.who) ?? (i % 2 ? 1 : -1)), all), place = r.place === 'any' ? PLACES[Math.random() * PLACES.length | 0].id : this.ring.G.opt.place;
+    if (!this.host || this.ring.loading) return; const men = this.men.filter(q => q.who && (q.on || !q.k)), r = this.rules, pair = new Map(men.map((q, i) => [q, i >> 1])); if (this.line) men.reverse(); this.men = [...men, ...this.men.filter(q => !men.includes(q))]; for (const m of men) { m.at = undefined; m.ready = !m.k; m.load = m.up = m.v = 0; }
+    const rest = this.fill, all = men.length + rest.length, S = r.mode === 'rumble' && r.teams === 'pairs' ? [...men.map(q => pair.get(q)), ...rest.map((_, i) => men.length + i >> 1)] : split(r, men.map((q, i) => this.ring.yard?.where(q.who) ?? (i % 2 ? 1 : -1)), all), place = r.place === 'any' ? PLACES[Math.random() * PLACES.length | 0].id : this.ring.G.opt.place;
     this.line = { n: (this.line?.n || 0) + 1, line: [...men.map(q => q.who), ...rest], rules: r, sides: S, people: men.map((_, i) => i), keys: men.map(q => q.k), kits: men.map(q => q.k ? q.kits?.find(k => k?.id === q.who) : this.ring.G.locker.kit(q.who)).filter(Boolean), seed: Math.random() * 1e9 | 0, place, king: men.find(q => q.k === this.champ)?.who || '' }; for (const m of men) if (m.k) m.link.send(this.lineFor(m)); this.net = null; this.going = 1; this.play({ ...this.line, me: this.line.keys.indexOf(0) });
   }
   seat(m) { m.ready = true; const at = this.line.keys.indexOf(m.k); if (this.net && at >= 0 && m.at === undefined) { this.net.seat(at, b => m.link.fast(b)); m.at = at; } this.show(); }
@@ -100,7 +100,7 @@ export class Party {
     const now = Date.now(), slept = this.nap(); if (this.role !== 'guest' || this.you === undefined) { this.gone = 0; return; }
     if (slept || document.hidden) { this.bossAt = now; if (this.net) this.net.fresh = performance.now(); if (this.lost) this.lost = now; this.gone = 0; return; }
     if (this.lost && !this.link?.live && !this.moved && this.you !== undefined && now - this.lost > 12000 && now - this.bossAt < 5000) { this.lost = now; this.link?.close(); this.link = null; this.here()?.say('rjoin', { to: this.bossId, k: this.you, dev: DEV }); return; }
-    const dumb = this.net && !this.moved ? performance.now() - this.net.fresh > QUIET : !this.link?.live && this.lost && now - this.lost > QUIET; if (!this.bye && !(dumb && now - this.bossAt > QUIET + 500)) { this.gone = 0; return; }
+    const dumb = this.net && !this.moved ? performance.now() - this.net.fresh > (/* a slow phone has everything to put up in the first moments, and that is not the same as being gone */ this.net.got < 300 ? QUIET * 2.2 : QUIET) : !this.link?.live && this.lost && now - this.lost > QUIET; if (!this.bye && !(dumb && now - this.bossAt > QUIET + 500)) { this.gone = 0; return; }
     this.gone ||= now; if (this.taking || now - this.gone < Math.max(0, this.heirs.indexOf(this.you)) * 3500) return; this.taking = true; (this.here()?.alive() || Promise.resolve(false)).then(ok => { this.taking = false; if (ok && this.gone && this.role === 'guest') this.inherit(); });
   }
   /* they have said so themselves */
@@ -138,8 +138,8 @@ export class Party {
     if (this.host) { const t0 = Date.now(); while (this.host && this.line?.n === l.n && Date.now() - t0 < SLOWEST && this.men.some(q => l.keys.includes(q.k) && q.on && !q.ready)) { this.ring.waiting(this.men.filter(q => l.keys.includes(q.k) && q.on && !q.ready).map(q => `${NAMES[q.who]} ${q.load || 0}%`)); await wait(200); } if (!this.host || this.line?.n !== l.n) return; this.net = new Host(sim, { me: l.me, brains, n: l.n, hear }); for (const m of this.men) if (m.k && m.ready) this.seat(m); }
     else { this.net = new Guest(sim, { me: l.me, all: l.line.length, n: l.n, hear, again: make, send: (b, f) => this.link?.fast(b, f) }); this.done = l.n; this.link?.send({ m: 'load', p: 100, n: l.n }); } this.ring.begin();
   }
-  /* it is over: a point for everybody you threw out, and three for being the last one. Whoever won the last one wears the crown, and is worth two more */
-  over(sim) { if (!this.host) return; const F = sim.old || sim.f, w = sim.f[sim.win], won = sim.old ? w.seat : sim.win; this.line.keys.forEach((k, i) => { const f = F[i]; if (f) this.points[k] = (this.points[k] || 0) + f.outs + (won === i || sim.mates(f, w) ? 3 : 0) + (F.some(g => g.id === this.king && (g.out || g.gone) && g.from === i && g !== f) ? 2 : 0); }); this.champ = this.line.keys[won]; this.score = this.men.filter(q => q.who).map(q => [q.who, this.points[q.k] || 0]).sort((a, b) => b[1] - a[1]); for (const m of this.men) if (m.on && m.k) m.link.send({ m: 'end', score: this.score, points: this.points, champ: this.champ }); this.ring.scores(); }
+  /* it is over: a point for everybody you threw out (in a tournament, every fight you won and every one you called right), and three for being the last one. Whoever won the last one wears the crown, and is worth two more */
+  over(sim) { if (!this.host) return; const F = sim.old || sim.f, won = sim.cup ? sim.cup.champ : sim.old ? sim.f[sim.win].seat : sim.win, w = F[won]; this.line.keys.forEach((k, i) => { const f = F[i]; if (f) this.points[k] = (this.points[k] || 0) + f.outs + (f.right || 0) + (won === i || sim.mates(f, w) ? 3 : 0) + (F.some(g => g.id === this.king && (g.out || g.gone) && g.from === i && g !== f) ? 2 : 0); }); this.champ = this.line.keys[won]; this.score = this.men.filter(q => q.who).map(q => [q.who, this.points[q.k] || 0]).sort((a, b) => b[1] - a[1]); for (const m of this.men) if (m.on && m.k) m.link.send({ m: 'end', score: this.score, points: this.points, champ: this.champ }); this.ring.scores(); }
   /* back to picking, together */
   /* the host has changed something about it */
   ruled() { if (this.host) this.room(); this.show(); }

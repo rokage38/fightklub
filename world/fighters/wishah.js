@@ -1,6 +1,6 @@
-/* Wishah. Drawn, see art/wishah.json. An architect, and made of rubber: his hands and feet go out to wherever you are and come back like a tape measure. Nobody is out of reach, but what has gone out has to come back in, and that is when to get him. Still locked: hidden here, a name on the special characters row in world.js */
+/* Wishah. Drawn, see art/wishah.json. An architect, and made of rubber: his hands and feet go out to wherever you are and come back like a tape measure. Nobody is out of reach, but what has gone out has to come back in, and that is when to get him. */
 export default {
-  id: 'wishah', name: 'WISHAH', role: 'ON SITE', tall: 1.801, stats: [3, 3, 5], hidden: 1,
+  id: 'wishah', name: 'WISHAH', role: 'ON SITE', tall: 1.801, stats: [3, 3, 5],
   good: 'Reaches you from right across the street, and grabs from there too.', bad: 'Miss, and it all has to come back in. Get close and stay there.',
   weight: 1, mass: .92, might: .52, bare: 1.7, stride: 1,
   /* both arms out as far as they go, humming like a ruler on the edge of a desk */

@@ -111,6 +111,10 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 - Each device has a name of its own (`fkdev`, kept on it), so whoever loads the page again, or whose phone dies, gets back their own place, points and fight. Somebody silent for 20 seconds in the street is taken out of the list (`DEAD` in `party.js`). Two Rumbles opened at the same moment become one.
 - The street everybody waits in before it: `engine/yard.js`. Each device plays its own fighter and says where they are; hits, throws and the ball are sent separately and always arrive. Nothing in it counts, so it never has to match to the centimetre.
 - What the host can change (`engine/rules.js`): the list there makes the settings screen, and `engine/rumble.js` plays by it. King of the street is in there too. `node tools/rules.mjs` plays every kind to the end, and `node tools/many.mjs 6 rules` plays them over bad lines.
+- The four games: GROUP FIGHT on the title opens the screen to choose on (`engine/modes.js`, used for the settings as well). To add one, give it an entry in `MODES`, a picture in `PICS`, its three lines in `HOW` and a value for `mode` in `rules.js`.
+- Tag teams (`engine/tag.js`): one of each side in the street, the others behind the rails at their own end. SPACE swaps, only from your own end; whoever waits gets health back. Every number is in `TAG`.
+- The tournament (`engine/cup.js`, drawn by `engine/draw.js`): a bracket of four or eight. `f` is only the two who are fighting, `old` is everybody, and it is an ordinary fight in between. Two computers against each other are never shown. `sim.ended` says whether all of it is over; `phase` alone is only this fight.
+- `node tools/many.mjs 4 tag` and `node tools/many.mjs 4 cup` play those two over bad lines, `node tools/rules.mjs 3 tag` and `3 cup` play them right through.
 - `node tools/next.mjs` tests its rules. `PLUS=1` in front of `online.mjs`, `rounds.mjs` or `smooth.mjs` runs that one with the new rules on.
 
 ## Stealing a chain
