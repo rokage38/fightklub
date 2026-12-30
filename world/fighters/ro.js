@@ -16,6 +16,7 @@ export default {
   lift: { pics: [['knee', 1], ['knee', 2], ['knee', 2], ['knee', 3], ['knee', 2], ['knee', 7], ['knee', 8]], then: ['knee', { from: 2, at: 'mid', dmg: 6, name: 'MY TURN' }], rest: 55 },
   /* roll: with it on, the first light punch goes straight into the rolling punch */
   power: { name: 'I WANT TEN', secs: 7, speed: 1.35, dmg: 1.2, colour: '#7fb8ff', pose: 'roar', roll: ['rollA', L(3)] },
+  /* inv: his arm is the shortest and he has to run in for it, so he can't be kicked out of it for the first 20 ticks instead of 12 */
   special: { name: 'CHAIN REACTION', inv: 20, by: [['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['rollC', { dmg: 2 }], ['rollD', { dmg: 2 }], ['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['hook', { dmg: 4, rate: 1.2 }], ['kick', { dmg: 11, end: 'floor' }]] },
   /* no drawings of their own: put together from his guard, his throw and the rolling punch.
      trap, forward and punch: one hand slaps the guard down, the other is through it in the same beat. pry: how long before it opens a guard again. pried: how much of the blow is left when it had to
