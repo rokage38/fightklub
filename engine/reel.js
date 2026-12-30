@@ -22,7 +22,7 @@ function shards(W, H, x, y) {
   return { lines, bits };
 }
 /* what everybody is wearing, for the places in a film where he was only ever a black shape: tools/arms.py has left a hole there, and one of these shows through it */
-const DRESS = { pun: ['#d9a283', '#ece4d4', '#7cc0a5'], gus: ['#cf9a72', '#dcd4c2', '#565d69'], yas: ['#cd9676', '#3a3a47', '#34343f'], aram: ['#d6a27e', '#393944', '#32323d', '#393944'], ro: ['#dfa46a', '#eef0f3', '#33333b'], bk: ['#b98063', '#b0b2be', '#34343d', '#aeb0bd'], hass: ['#c48c66', '#d3202e', '#33566a'], ahmz: ['#c78f63', '#66714a', '#c78f63'], scribz: ['#eab295', '#6b7647', '#33333b', '#6f7a49'], mo: ['#d79a72', '#efe6e2', '#2c2a30'] };
+const DRESS = { pun: ['#d9a283', '#ece4d4', '#7cc0a5'], gus: ['#cf9a72', '#dcd4c2', '#565d69'], yas: ['#cd9676', '#3a3a47', '#34343f'], aram: ['#d6a27e', '#393944', '#32323d', '#393944'], ro: ['#dfa46a', '#eef0f3', '#33333b'], bk: ['#b98063', '#b0b2be', '#34343d', '#aeb0bd'], hass: ['#c48c66', '#d3202e', '#33566a'], ahmz: ['#c78f63', '#66714a', '#c78f63'], scribz: ['#eab295', '#6b7647', '#33333b', '#6f7a49'], mo: ['#d79a72', '#efe6e2', '#2c2a30'], wishah: ['#e0a880', '#ece9e4', '#8d8f96'] };
 /* the arm that lands the blow, whoever's it is (tools/arms.py). Pun's is green by the time he does it */
 const fists = new Map(), HAND = { pun: 'pun2' }, fist = id => {
   if (fists.has(id)) return fists.get(id); const o = { wait: null, c: null }; fists.set(id, o);

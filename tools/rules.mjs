@@ -12,7 +12,7 @@ const SETS = [['plain', {}, 8], ['two lives', { lives: 2 }, 8], ['three lives', 
 const how = {}; const only = process.argv[3]; for (const [name, set, size, us = 0] of SETS) {
   if (only && !name.startsWith(only)) continue; const T = []; for (let n = 0; n < N; n++) {
     const rules = { ...base, ...set }, line = []; for (let k = 0; k < size; k++) line.push(IDS.filter(q => !line.includes(q))[(n * 7 + k * 5) % (IDS.length - k)]); const S = split(rules, rules.mode === 'tag' ? line.map((_, i) => (n + i * 3) % 5 - 2) : [-3, 2, 1], size), s = new Rumble(art, n * 97 + size, line, { start: size, people: line.map((_, i) => i).slice(0, us), rules, sides: S }), B = line.map((_, i) => new Rumbler(i, .5)), outs = {}; let t = 0, most = 0, sudden = 0, fights = 0, swaps = 0;
-    for (; t < 60 * 60 * 25 && !done(s); t++) {
+    for (; t < 60 * 60 * 30 && !done(s); t++) {
       s.step(all8(s).map((f, i) => B[i].think(s))); most = Math.max(most, s.left().length); for (const e of s.ev) { if (e.k === 'out') outs[e.i] = (outs[e.i] || 0) + 1; if (e.k === 'sudden') sudden++; if (e.k === 'duel') fights++; if (e.k === 'tagged') swaps++; if (e.k === 'hit' && e.by !== undefined && e.by !== e.i) ok(!s.mates(s.f[e.by], s.f[e.i]), `${name}: ${s.f[e.by].id} hit their own side`); } s.ev = [];
       for (const f of s.men()) { ok(Number.isFinite(f.x + f.up + f.z + f.hp + f.p) && (s.duel || f.hp > 0) && f.hp <= 100, `${name}: ${f.id} numbers ${f.mv}`); if (!f.out && !f.enter && !f.grip && !f.hang && !f.bench) ok(Math.abs(f.x) < EDGE + .9, `${name}: ${f.id} at ${f.x}`); }
     }

@@ -7,6 +7,7 @@ from PIL import Image
 POSE = {'pun': dict(reel=0, hang=1, pull=5, drag=3, curl=5, bounce=9, settle=10), 'ahmz': dict(reel=0, hang=1, pull=5, drag=1, curl=5, bounce=8, settle=11), 'gus': dict(reel=0, hang=1, pull=5, drag=2, curl=5, bounce=9, settle=12), 'yas': dict(reel=0, hang=1, pull=5, drag=2, curl=5, bounce=9, settle=12), 'bk': dict(reel=0, hang=1, pull=5, drag=2, curl=5, bounce=9, settle=12), 'scribz': dict(reel=0, hang=1, pull=5, drag=1, curl=4, bounce=7, settle=10),
         'aram': dict(reel=1, hang=2, pull=5, drag=2, curl=5, bounce=8, settle=10), 'hass': dict(reel=0, hang=1, pull=5, drag=3, curl=6, bounce=9, settle=11),
         'mo': dict(reel=0, hang=1, pull=5, drag=2, curl=5, bounce=7, settle=10),
+        'wishah': dict(reel=0, hang=1, pull=5, drag=2, curl=5, bounce=7, settle=10),
         'aliab': dict(reel=0, hang=1, pull=5, drag=2, curl=5, bounce=7, settle=11),
         'guard': dict(reel=0, hang=1, pull=5, drag=2, curl=7, bounce=8, settle=11),
         'ro': dict(reel=0, hang=1, pull=5, drag=3, curl=6, bounce=8, settle=11)}

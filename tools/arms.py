@@ -22,7 +22,7 @@ def cutout(im, P, soft=1):
 ARM = [(0, 239), (60, 239), (110, 239), (168, 233), (205, 240), (300, 235), (380, 229), (440, 224), (490, 220), (518, 219), (540, 227), (556, 246), (563, 284), (574, 330), (582, 380), (587, 424), (581, 440), (560, 452), (538, 463), (536, 484), (524, 502), (498, 509), (470, 516), (450, 512), (438, 497), (441, 480), (412, 475), (385, 477), (340, 473), (300, 463), (268, 448), (245, 432), (226, 418), (212, 412), (160, 413), (105, 416), (50, 423), (0, 436)]
 WRAP = [(312, 230), (330, 221), (362, 214), (400, 219), (440, 226), (466, 210), (500, 185), (540, 172), (600, 166), (660, 170), (720, 176), (758, 180), (800, 160), (828, 148), (836, 126), (890, 100), (940, 66), (985, 46), (1010, 40), (1012, 200), (1008, 330), (980, 280), (948, 236), (918, 262), (880, 280), (820, 300), (775, 325), (730, 358), (700, 380), (672, 388), (610, 398), (540, 404), (470, 412), (430, 408), (395, 410), (368, 405), (345, 398), (340, 372), (326, 345), (314, 318), (316, 290), (310, 258)]
 # skin as it is lit in their own films, and what they wear on the arm: colour, shade, what it is
-SKIN = dict(pun='#dd9f7c', gus='#cf9a72', yas='#cd9676', aram='#d6a27e', ro='#dfa46a', bk='#b98063', hass='#c48c66', scribz='#eab295', mo='#d79a72')
+SKIN = dict(pun='#dd9f7c', gus='#cf9a72', yas='#cd9676', aram='#d6a27e', ro='#dfa46a', bk='#b98063', hass='#c48c66', scribz='#eab295', mo='#d79a72', wishah='#e0a880')
 SLEEVE = dict(bk=('#aeb0bd', '#7e8094', 'puffer'), aram=('#2b2a31', '#1b1a21', 'specks'), scribz=('#6f7348', '#4c5033', 'parka'))
 def hx(c): return np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float)
 W, H, X0, TOP, FIST = 1040, 580, 12, 170, 240      # the picture of an arm: fist on the left, X0 in; the knuckles from TOP to TOP + FIST
@@ -71,7 +71,7 @@ def hit(i):
         z = np.zeros_like(d); h = b - t; z[max(0, t - 26):b + round(h * .42), max(0, x - 6):x + round(h * 1.25)] = 1; z[max(0, t - 80):b + round(h * .1), x + round(h * 1.1):] = 1; m = cv2.dilate(d & z, np.ones((dict(ahmz=25, mo=37).get(i, 13),) * 2, 'uint8')) & cv2.dilate(z, np.ones((3, 3), 'uint8')); m[:, :max(0, x - 5)] = 0
         c = cv2.inpaint(cv2.resize(a, (560, 315), interpolation=cv2.INTER_AREA), cv2.resize(m, (560, 315), interpolation=cv2.INTER_NEAREST), 4, cv2.INPAINT_TELEA); c = cv2.resize(c, (1120, 630), interpolation=cv2.INTER_CUBIC) if i != 'mo' else behind(); s2 = cv2.GaussianBlur(m.astype('float32'), (0, 0), 1.5)[..., None]; out.append(webp((a * (1 - s2) + c * s2).astype('uint8'), 70)); at.append([x, t, b] if i != 'mo' else [x - 18, t - 12, b])
     write(REELS / f'{i}-h.reel', dict(w=1120, h=630, fps=L['fps'], shots=dict(hit=[0, n]), at=dict(hit=at)), out)
-HEAD = dict(pun=(57, 92, 47), gus=(57, 93, 43), yas=(54, 87, 43), aram=(52, 92, 43), ro=(22, 56, 41), bk=(62, 104, 42), hass=(58, 93, 43), ahmz=(50, 84, 43), scribz=(57, 96, 47), mo=(60, 94, 47), aliab=(49, 84, 43))      # left, right and chin of him, standing, at .42
+HEAD = dict(pun=(57, 92, 47), gus=(57, 93, 43), yas=(54, 87, 43), aram=(52, 92, 43), ro=(22, 56, 41), bk=(62, 104, 42), hass=(58, 93, 43), ahmz=(50, 84, 43), scribz=(57, 96, 47), mo=(60, 94, 47), wishah=(51, 106, 50), aliab=(49, 84, 43))      # left, right and chin of him, standing, at .42
 def more(i):
     import json; from stand import ROOT, lean; j = json.loads((ROOT / f'art/{i}.json').read_text()); M = j['moves']; F, at, shots = [], [], {}; w = M['walk']['f']
     def pic(n): a, x, y, W, H, *_ = j['spots'][n]; return np.array(Image.open(ROOT / f'art/{i}-{a}.webp').convert('RGBA').crop((x, y, x + W, y + H)))
