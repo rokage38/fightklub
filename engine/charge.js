@@ -30,7 +30,7 @@ export class ChargeOff extends FaceOff {
   }
   /* it is over and the blow is on its way: he stays in the picture the charge ended on until the fight has caught up with it */
   on(f, s) {
-    const a = this.after; if (!a || a.i !== f.i) return null; const A = this.G.art[f.id], M = A.moves, m = M[f.mv]; if (s.t - a.t > 40) return this.after = null;
+    const a = this.after; if (!a || a.i !== f.i) return null; const A = this.G.art[f.id], M = A.moves, m = s.m(f); if (s.t - a.t > 40) return this.after = null;
     if (a.k === 'H' && f.mv === 'cross' && f.p < m.hit[0]) return { n: m.f[m.hit[0] - 1] }; if (a.k === 'G' && /^toss/.test(f.mv) && f.p < this.reach(f.id)) return { n: m.f[this.reach(f.id)] }; if (a.k === 'B' && f.mv === 'idle' && f.since < 14) return { n: M.block.f[M.block.hold] }; if (a.k === 'H' && f.mv === 'cross') this.G.landed(f); this.after = null; return null;
   }
   reach(id) { return this.run[id]?.art?.reach || 0; }
