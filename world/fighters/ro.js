@@ -10,13 +10,21 @@ export default {
   id: 'ro', name: 'RO', role: 'THE GRANDMASTER', tall: 1.714, stats: [3, 5, 3],
   /* how long his blows take, and how hard he is to knock about. 1 is the middle */
   /* what to know about them, in the moves list */
-  good: 'Hits hard, and lifts a leg out of the way of low kicks. Kick low twice and the second one lands.', bad: 'Short arms, and has to get close.',
+  good: 'Forward and punch slaps a guard down. Back and punch turns a hit away and hits back, if you time it.', bad: 'Short arms. Duck his slap, and when his hands go out for nothing, hit him. Kick low twice and the second one lands.',
   weight: .95, mass: .95, might: .85,
   /* a kick at the legs meets the one he is standing on, and the other is up out of the way */
   lift: { pics: [['knee', 1], ['knee', 2], ['knee', 2], ['knee', 3], ['knee', 2], ['knee', 7], ['knee', 8]], then: ['knee', { from: 2, at: 'mid', dmg: 6, name: 'MY TURN' }], rest: 55 },
   /* roll: with it on, the first light punch goes straight into the rolling punch */
   power: { name: 'I WANT TEN', secs: 7, speed: 1.35, dmg: 1.2, colour: '#7fb8ff', pose: 'roar', roll: ['rollA', L(3)] },
   special: { name: 'CHAIN REACTION', by: [['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['rollC', { dmg: 2 }], ['rollD', { dmg: 2 }], ['rollA', { dmg: 2 }], ['rollB', { dmg: 2 }], ['hook', { dmg: 4, rate: 1.2 }], ['kick', { dmg: 11, end: 'floor' }]] },
+  /* no drawings of their own: put together from his guard, his throw and the rolling punch.
+     trap, forward and punch: one hand slaps the guard down, the other is through it in the same beat. pry: how long before it opens a guard again. pried: how much of the blow is left when it had to
+     stick, back and punch: both hands out, feeling for an arm. feel: the ticks in which a blow at his head or body is turned away, and reply comes out by itself. After that he is open for the rest of it */
+  made: {
+    trap: { pics: [['jab', 0], ['block', 0], ['block', 0], ['rollC', 1], ['rollC', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 6, step: 1.8, tip: .766, hit: [3, 4], chain: 6, kind: 'mid', pry: 90, pried: .6 } },
+    stick: { pics: [['toss', 1], ['toss', 2], ['hook', 0], ['hook', 1], ['toss', 2], ['toss', 0], ['block', 6], ['block', 5], ['block', 6], ['jab', 0]], move: { fps: 14, feel: [3, 13] } },
+    reply: { pics: [['block', 0], ['toss', 5], ['rollA', 1], ['rollA', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 5, step: 1.8, tip: .75, hit: [2, 3], chain: 5, kind: 'mid' } },
+  },
   code: 'GLHLL',
   /* two endings, so two codes: the first arrow picks one */
   call: 'LLDURU', call2: 'RRLRLR',
