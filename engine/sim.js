@@ -371,7 +371,7 @@ export class Sim {
     /* pry: he slaps the guard down and hits him with the other hand, in one go. Once in so many ticks: the next one is only a punch */
     const pried = guard && m.pry && this.t - f.pried >= m.pry; if (pried) { guard = false; f.pried = this.t; this.emit('pry', { x: meet, y, i: f.i }); }
     if (guard) { g.hp = Math.max(1, g.hp - (H ? 2 : .5) * LONG.HURT); this.gain(g, H ? 4 : 1.5); this.gain(f, 1); g.push = f.d * (H ? 5 * far(g) : 2.6); if (down) { g.stun = H ? 20 : 11; g.p = this.m(g).hold; } else this.go(g, 'jolt'); this.stop = H ? 5 : 3; this.emit('block', { x: meet, y, h: H, i: g.i }); return; }
-    if (S === 1 && this.cine && shot(f.id, g.id)) { this.scene(f, g); return; }
+    if (S === 1 && this.cine) { if (shot(f.id)) { this.scene(f, g); return; } /* fought blow by blow, it hurts as much as one with pictures */ f.spx *= CINE; }
     if (steal.together(this, f, g, m)) return;
     const counter = this.att(g) && !g.landed || g.mv === 'stick', more = g.mv === 'hit' || loft || scoop;
     if (more && steal.caught(this, f, g)) { steal.call(this, g, f); return; }
