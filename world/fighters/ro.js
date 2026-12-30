@@ -10,7 +10,7 @@ export default {
   id: 'ro', name: 'RO', role: 'THE GRANDMASTER', tall: 1.714, stats: [3, 5, 3],
   /* how long his blows take, and how hard he is to knock about. 1 is the middle */
   /* what to know about them, in the moves list */
-  good: 'Forward and punch slaps a guard down. Back and punch turns a hit away and hits back, if you time it.', bad: 'Short arms. Duck his slap, and when his hands go out for nothing, hit him. Kick low twice and the second one lands.',
+  good: 'Forward and punch slaps a guard down. Back and punch turns a hit away and hits back, if you time it.', bad: 'Short arms. Duck the slap, and when both hands go out for nothing, get a hit in. Kick low twice and the second one lands.',
   weight: .95, mass: .95, might: .82,
   /* a kick at the legs meets the one he is standing on, and the other is up out of the way */
   lift: { pics: [['knee', 1], ['knee', 2], ['knee', 2], ['knee', 3], ['knee', 2], ['knee', 7], ['knee', 8]], then: ['knee', { from: 2, at: 'mid', dmg: 6, name: 'MY TURN' }], rest: 55 },
