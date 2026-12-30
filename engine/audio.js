@@ -1,6 +1,6 @@
 /* Plays the recorded sounds in snd/, from the right place in the arena, with a room around them. The music is in world/world.js. */
 import { LIST, SR, make } from './foley.js';
-import { MUSIC as TUNES } from '../world/world.js';
+import { LOOPS, MUSIC as TUNES } from '../world/world.js';
 import { of } from './cast.js';
 /* the recorded sounds: snd/<name><take>.mp3, and how many takes of each */
 const CLIPS = { alarm: 1, beat: 1, bed: 1, bell: 1, bigswing: 6, burst: 2, buzz: 1, block: 4, boom: 2, chain: 2, cheer: 3, clatter: 2, crunch: 3, draw: 1, drone: 1, epic: 3, grab: 3, heavy: 6, hey: 4, iron: 2, ko: 3, lamp: 1, light: 5, lock: 1, ooh: 4, paid: 1, parry: 2, plate: 3, quake: 4, rail: 2, ready: 1, right: 1, rush: 2, scratch: 2, slam: 4, smash: 3, snap: 3, step: 6, swing: 7, taken: 1, thud: 4, tick: 1, ui: 1, wrong: 1, 'pw-pun': 1, 'pw-gus': 1, 'pw-yas': 1, 'pw-aram': 1, 'pw-ro': 1, 'pw-bk': 1, 'pw-hass': 1, 'pw-ahmz': 1, 'pw-scribz': 1, 'pw-mo': 1 };
@@ -21,8 +21,9 @@ export async function prepare() {
 const song = {}; let want = null, now = null;
 /* fetch a tune before it is needed, so it is there for the bell */
 export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; /* unpacked, a song is twenty megabytes, so the ones that are over are let go */ for (const k in song) if (k !== name && k !== 'menu' && k !== want && k !== now?.name && song[k] !== 1) delete song[k]; return get(TUNES[name].file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
-/* which tune should be on: a name from TUNES, or anything else for none. It fades over, and starts from the top each time */
-export function score(name) {
+/* which tune should be on: a name from TUNES, or anything else for none. It fades over, and starts from the top each time. A: whose song goes on instead, if somebody's does */
+export function score(name, A = null) {
+  owing = null; if (A && carry(A)) return; owing = A; lift();
   want = TUNES[name] ? name : null; if (!ac || now?.name === want) return; if (now) { now.v.gain.setTargetAtTime(0, ac.currentTime, .22); now.s.stop(ac.currentTime + 1.6); now = null; } if (!want) return;
   const T = TUNES[want]; if (!song[want]) { ahead(want); return; }
   if (song[want] === 1) return; const s = ac.createBufferSource(), v = gain(0, tune); s.buffer = song[want]; s.loop = true; s.loopStart = T.from; s.loopEnd = T.to; s.connect(v); s.start(0, T.first ?? T.from); v.gain.setTargetAtTime(T.g, ac.currentTime, .12); now = { name: want, s, v };
@@ -31,10 +32,40 @@ export function score(name) {
 const own = {}; let hero = null, lines, stay;
 export function bring(A) { if (!ac || own[A.file]) return; own[A.file] = 1; get(A.file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { own[A.file] = b; }).catch(e => { own[A.file] = 0; console.warn('No track', A.file, e); }); }
 export function anthem(A, lead = 0) {
-  if (hero) { const h = hero; hero = null; h.v.gain.cancelScheduledValues(ac.currentTime); h.v.gain.setTargetAtTime(0, ac.currentTime, .5); try { h.s.stop(ac.currentTime + 3); } catch { /* it had finished */ } stay.gain.setTargetAtTime(1, ac.currentTime + .6, .5); }
-  const b = A && own[A.file]; if (!ac || !b || b === 1) return false; const s = ac.createBufferSource(), v = gain(0, lines), late = Math.max(0, lead - A.drop), t = ac.currentTime + late; s.buffer = b; s.connect(v); s.start(t, Math.max(0, A.drop - lead)); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(A.g ?? .8, t + .25);
-  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, g: A.g ?? .8, from: t - Math.max(0, A.drop - lead) }; return true;
+  if (hero) { const h = hero; hero = null; h.v.gain.cancelScheduledValues(ac.currentTime); h.v.gain.setTargetAtTime(0, ac.currentTime, .5); try { h.s.stop(ac.currentTime + 3); } catch { /* it had finished */ } if (!bed) stay.gain.setTargetAtTime(1, ac.currentTime + .6, .5); }
+  const b = A && own[A.file]; if (!ac || !b || b === 1) return false; lift(.08); const s = ac.createBufferSource(), v = gain(0, lines), late = Math.max(0, lead - A.drop), t = ac.currentTime + late; s.buffer = b; s.connect(v); s.start(t, Math.max(0, A.drop - lead)); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(A.g ?? .8, t + .25);
+  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, g: A.g ?? .8, from: t - Math.max(0, A.drop - lead) }; past = { A, from: hero.from, end: hero.from + b.duration }; owing = null; if (looped(A)) hand(); return true;
 }
+/* THE SONG GOES ON. A round that ends on somebody's ending leaves their song playing: it runs into a loop of itself (LOOPS in world/world.js), on the same beat, turned down for the next round. The loop is only fetched once the ending has begun.
+   past: the last song there was, and when it began. bed: the loop that is on. owing: whose should be on as soon as it arrives */
+const rounds = {}, IN = .25, LOUD = .55; let bed = null, past = null, owing = null;
+function looped(A) {
+  const T = LOOPS[A.file]; if (!T || rounds[T.file] === 1) return false; if (rounds[T.file]) return true; for (const k in rounds) if (rounds[k] !== 1) delete rounds[k]; rounds[T.file] = 1;
+  get(T.file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { rounds[T.file] = b; if (hero && past?.A === A) hand(); else if (owing === A) carry(A); }).catch(e => { delete rounds[T.file]; console.warn('No loop', T.file, e); }); return false;
+}
+/* over into the loop while his own track fades out, which it does in its last three seconds */
+function hand() { lay(Math.max(ac.currentTime + .05, past.end - 3), 1.1); }
+let air = null; function lay(t, secs) {
+  const T = LOOPS[past.A.file], b = rounds[T?.file]; if (!b || b === 1) return false; lift(); const L = T.to - IN, one = L / T.beats, p = (((t - past.from + T.off - IN) % L) + L) % L, s = ac.createBufferSource(), v = gain(0), thin = ac.createBiquadFilter(), bus = gain(1, under);
+  s.buffer = b; s.loop = true; s.loopStart = IN; s.loopEnd = T.to; thin.type = 'highpass'; thin.frequency.value = 12; thin.Q.value = .8; s.connect(v); v.connect(thin); thin.connect(bus); s.start(t, IN + p); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(LOUD, t + secs);
+  /* a breath of noise that swells on every beat, silent until an ending is near */
+  if (!air) { air = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = air.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = ac.createBufferSource(), f = ac.createBiquadFilter(), r = gain(0, bus), w = ac.createBuffer(1, Math.round(one * ac.sampleRate), ac.sampleRate), y = w.getChannelData(0), x = air.getChannelData(0); for (let i = 0; i < y.length; i++) { const u = i / y.length; y[i] = x[i % x.length] * u * u * Math.min(1, (1 - u) * 40); }
+  n.buffer = w; n.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .9; n.connect(f); f.connect(r); n.start(t, (((p + IN - T.on) % one) + one) % one);
+  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); bed = { A: past.A, T, s, n, v, thin, f, r, bus, t, k: 0, g: LOUD }; return true;
+}
+function lift(tc = .3) { if (!bed) return; const b = bed, t = ac.currentTime; bed = null; b.v.gain.cancelScheduledValues(t); b.v.gain.setTargetAtTime(0, t, tc); b.r.gain.setTargetAtTime(0, t, tc); for (const s of [b.s, b.n]) s.stop(Math.max(b.t, t) + tc * 6); if (!hero) { stay.gain.cancelScheduledValues(t); stay.gain.setTargetAtTime(1, t, .4); } }
+/* the next round: down to where a fight's music is. False if there is nothing to carry on with yet */
+function carry(A) {
+  if (!ac || past?.A !== A) return false; if (bed?.A !== A || bed.t > ac.currentTime) { if (!lay(ac.currentTime + .02, .25)) return false; bed.v.gain.cancelScheduledValues(0); bed.v.gain.setValueAtTime(0, ac.currentTime); }
+  bed.g = bed.T.g; if (bed.v.gain.cancelAndHoldAtTime) bed.v.gain.cancelAndHoldAtTime(ac.currentTime); else { const g = bed.v.gain.value; bed.v.gain.cancelScheduledValues(ac.currentTime); bed.v.gain.setValueAtTime(g, ac.currentTime); } bed.v.gain.setTargetAtTime(bed.g, ac.currentTime + .02, .5); return true;
+}
+/* k: how near another ending is, 0 to 1. The bass goes out of the song little by little and the air swells on every beat, so that something is missing until it lands. Back to 0 and all of it is there again at once */
+export function tense(k) {
+  if (!bed || bed.g === LOUD || k !== 0 && k !== 1 && Math.abs(k - bed.k) < .04 || k === bed.k) return; const t = ac.currentTime, tc = k < bed.k ? .05 : .5; bed.k = k;
+  bed.thin.frequency.setTargetAtTime(12 * Math.pow(45, k), t, tc); bed.v.gain.setTargetAtTime(bed.g * (1 + .9 * k), t, tc); bed.r.gain.setTargetAtTime(.16 * k * k, t, tc); bed.f.frequency.setTargetAtTime(900 + 3600 * k, t, tc);
+}
+/* for tests */
+export const carrying = () => bed && { file: bed.T.file, k: bed.k, g: bed.v.gain.value, hz: bed.thin.frequency.value, on: ac.currentTime >= bed.t };
 /* that track, turned down for a moment and up again */
 /* made here and not recorded, for the one blow that everything stops for. suck: the air going out of the place. ring: what is left in the ears. drop: the ground */
 export function deep(k, p = 1) {
@@ -83,7 +114,7 @@ function open() {
 export function hype(h) { if (ac) crowd.gain.setTargetAtTime(.07 + h * .16, ac.currentTime, .4); }
 /* everything goes quiet but the hits: just before an ending lands */
 export function hush(on) { if (!ac || !dip || !!on === hushed) return; hushed = !!on; dip.gain.cancelScheduledValues(ac.currentTime); dip.gain.setTargetAtTime(on ? .02 : 1, ac.currentTime, on ? .05 : .02); crowd2.gain.setTargetAtTime(on ? .02 : 1, ac.currentTime, on ? .05 : .02); } let hushed = false;
-export function duck(v) { if (ac) { tune.gain.setTargetAtTime(v < .5 ? .33 : 1, ac.currentTime, .15); } }
+export function duck(v) { if (ac) { bed?.bus.gain.setTargetAtTime(v < .5 ? .5 : 1, ac.currentTime, .15); tune.gain.setTargetAtTime(v < .5 ? .33 : 1, ac.currentTime, .15); } }
 
 /* how loud, how much of the street you hear, how much the pitch can wander */
 const MIX = { alarm: [.34, .3, 0], tick: [.5, .15, .03], inhale: [.7, .1, 0], exhale: [1, .12, 0], lamp: [.9, .3, .05], drone: [.8, 0, 0], beat: [.9, 0, 0], draw: [.6, .3, 0], light: [1.2, .12, .07], heavy: [1.15, .2, .06], block: [1, .1, .08], parry: [1.1, .22, .04], grab: [.85, .08, .08], thud: [.8, .12, .07], slam: [1.3, .25, .05], rail: [1.1, .28, .05], clatter: [1, .3, .06], ko: [1.1, .4, 0], boom: [.7, .35, .04], step: [.16, .05, .15], swing: [.45, .06, .1], bigswing: [.6, .1, .08], bell: [.5, .3, 0], ui: [.4, 0, .02], ooh: [.4, .3, .05], cheer: [.36, .3, .05], hey: [.3, .3, .05], plate: [1.1, .2, .05], chain: [.9, .15, .06], scratch: [.8, 0, .04], lock: [.7, 0, .02], crunch: [.95, .3, .06], smash: [.75, .25, .05], quake: [.75, .3, .06], burst: [.8, .35, .05], epic: [1.1, .35, 0], iron: [1, .3, .04], snap: [1.1, .2, .05], rush: [.9, .2, .03], taken: [.9, .3, 0], wrong: [.9, 0, .02], right: [.8, 0, 0], ready: [.7, 0, 0], paid: [.9, 0, 0], buzz: [.8, .3, 0], pw: [.9, .25, 0] };
