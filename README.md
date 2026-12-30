@@ -63,7 +63,7 @@ A stand-in's colours and height (`cm`) are in `world/standins.json`. After chang
 
 Pun, Gus, Yas, Ahmz, BK, Scribz, Aram, Hass and Wishah were cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and (a new fighter needs a line in `POSE` there; somebody in a long coat also needs one in `TURN` in `swing.py`), and `grips.py` marks where people can hold him.
 
-To make somebody more muscular without new clips, run the cut pictures through `bulk.py` and pack from the folder it writes, `swing.py` first. Look at every picture afterwards: it can swell a face. Ahmz is not done that way any more: `tools/draw/ahmz.py` makes his pictures, with his head set right and carried over his shoulders (`where()` and `carry()`). Never pack him from the clips again, that brings the wrong head back.
+To make somebody more muscular without new clips, run the cut pictures through `bulk.py` and pack from the folder it writes, `swing.py` first. Look at every picture afterwards: it can swell a face. Ahmz is not done that way any more: `tools/draw/ahmz.py` makes his pictures, with his head set right and level on a neck you can see, over lower shoulders (`where()`, `build()`, and `whole()` where an arm is in the way). Never pack him from the clips again, that brings the wrong head back.
 To give somebody more moves later without packing everything again, make an entry with only the new ones (see `ro-low` in `moves.py`), `pack.py` it, then `merge.py <id> <id>-low` and `tools/joins.py <id>`.
 
 ## Adding an arena
@@ -128,6 +128,8 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 - Whoever called it wins: a chain of their own, from one. They lose: the next hit is `HARD`. The same twice: two hits go to the faster one, two throws to the stronger one, two guards push them apart.
 - In a Rumble only those two stand still (`f.lock`), and a blow from anybody else ends it. One against one the whole fight stops (`s.face`).
 - What the other one picked is never drawn before the event `faced`. Online that waits until it is certain.
+
+**`?charge` on the address** is the same face-off without cards: `engine/charge.js` draws the two of them charging at each other in slow motion, and what they pick grows out of that pose. No rule changes and nothing of a pick shows before the reveal is certain. The pictures (`art/charge`) are made by `tools/slowmo.py` out of the ones already there. To make it the normal game: `data-charge` on body in index.html.
 
 ## Training
 
