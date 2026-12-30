@@ -29,8 +29,9 @@ export function score(name) {
 }
 /* somebody's own track (anthems.js). It has a line of its own, so nothing else turns it down, and the arena's music makes way for it. lead: seconds from now until its drop should come. Without one that has arrived, nothing changes */
 const own = {}; let hero = null, lines, stay;
-export function bring(A) { if (!ac || own[A.file]) return; own[A.file] = 1; get(A.file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { own[A.file] = b; }).catch(e => { own[A.file] = 0; console.warn('No track', A.file, e); }); }
+export function bring(A) { if (A.film) bring({ file: A.film }); if (!ac || own[A.file]) return; own[A.file] = 1; get(A.file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { own[A.file] = b; }).catch(e => { own[A.file] = 0; console.warn('No track', A.file, e); }); }
 export function anthem(A, lead = 0) {
+  if (!A) film(null);
   if (hero) { const h = hero; hero = null; h.v.gain.cancelScheduledValues(ac.currentTime); h.v.gain.setTargetAtTime(0, ac.currentTime, .5); try { h.s.stop(ac.currentTime + 3); } catch { /* it had finished */ } stay.gain.setTargetAtTime(1, ac.currentTime + .6, .5); }
   const b = A && own[A.file]; if (!ac || !b || b === 1) return false; const s = ac.createBufferSource(), v = gain(0, lines), late = Math.max(0, lead - A.drop), t = ac.currentTime + late; s.buffer = b; s.connect(v); s.start(t, Math.max(0, A.drop - lead)); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(A.g ?? .8, t + .25);
   stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); s.onended = () => { if (hero?.s === s) anthem(null); }; hero = { s, v, g: A.g ?? .8, from: t - Math.max(0, A.drop - lead) }; return true;
@@ -43,6 +44,8 @@ export function deep(k, p = 1) {
   else if (k === 'ring') tone('sine', 4100, 4050, 2.4, .035 * p);
   else { tone('sine', 118, 27, 1.9, .95 * p); tone('triangle', 62, 24, 1.1, .5 * p); hiss(1.5, 2600, 60, .75 * p); }
 }
+/* a whole ending made as one piece of sound, wide and with its own room in it, in place of the small sounds one by one: snd/<file>, laid against the film from its first frame. Null: off */
+let whole = null; export function film(file) { if (whole) { const w = whole; whole = null; w.v.gain.setTargetAtTime(0, ac.currentTime, .12); try { w.s.stop(ac.currentTime + 1); } catch { /* it had finished */ } } const b = file && own[file]; if (!ac || !b || b === 1) return false; const s = ac.createBufferSource(), v = gain(.8, lines); s.buffer = b; s.connect(v); s.start(); whole = { s, v }; return true; }
 export function lull(q) { if (hero) hero.v.gain.setTargetAtTime(hero.g * q, ac.currentTime, q < 1 ? .06 : .01); }
 /* how many seconds into its file somebody's track is, as it is heard. Before it has begun that is less than nothing */
 export const heard = () => hero && ac.state === 'running' ? ac.currentTime - (ac.outputLatency || 0) - hero.from : null;
