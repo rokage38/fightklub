@@ -95,7 +95,7 @@ const cine = new Reel($('#reel'), c => { for (const [n, k, t] of [...HEARD[c.hea
 const cut = (i, n) => { const f = sim.f[i]; return scenes(f.id, sim.f[other(i)].id, n, WORLDS[f.id]?.tint); }; let acted = null;
 function acting() {
   const S = sim?.show; if (!S || film) { if (acted) { acted = null; cine.stop(); body.classList.remove('scene'); } return false; } const line = net?.s || ring.net; if (S.t < LEAD || line?.firm && !line.firm(S)) return false;
-  const k = `${sim.seed} ${S.by} ${S.n}`; if (acted !== k) { acted = k; body.classList.add('scene'); const f = sim.f[S.by]; if (!cine.play(cut(S.by, S.n))) { drama.look(f, f.d, POWERS[f.id].colour); struck({ i: other(S.by), by: S.by, x: sim.f[other(S.by)].x, y: 1.2, d: f.d }); } }
+  /* which special this is, from when it landed. Never from sim.seed: that moves every time the computer thinks, and each time the film would begin again with nothing to show */ const k = `${S.at} ${S.by} ${S.n}`; if (acted !== k) { acted = k; body.classList.add('scene'); const f = sim.f[S.by]; if (!cine.play(cut(S.by, S.n))) { drama.look(f, f.d, POWERS[f.id].colour); struck({ i: other(S.by), by: S.by, x: sim.f[other(S.by)].x, y: 1.2, d: f.d }); } }
   if (!cine.on) return false; cine.at(S.t - LEAD + acc); return true;
 }
 /* ratings (rating.js, locker.js). gear: what the two of them have on. The computer comes as he is, two players at one keyboard leave the extra strength out of it, and online it is what the host said for both */
