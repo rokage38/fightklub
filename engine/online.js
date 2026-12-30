@@ -30,9 +30,11 @@ const SAYS = {
   joining: ['GETTING YOU IN', '', 0, OUT], asleep: ['WAITING FOR THEM', 'Still trying. The game has to be open on their screen, so if they went back to the chat, tell them to open it again.', 0, OUT], calling: ['CONNECTING', '', 0, OUT], round: ['CONNECTING', 'The quick way is blocked where one of you is. Going another way.', 0, OUT],
   blocked: ['COULDN\'T CONNECT', 'You can both be reached, but the fight won\'t go through. Try the other network, wifi or phone data, on either side.', 0, ['TRY AGAIN', 'retry'], OUT], down: ['NO CONNECTION', 'Couldn\'t reach any of the places players meet. Check your internet, or try the other network, wifi or phone data.', 0, ['TRY AGAIN', 'retry'], OUT], lost: ['LOST THEM', 'The connection dropped. If they come back to the game, so will this.', 0, OUT],
   left: ['THEY\'VE GONE', 'They left the fight.', 0, ['WHO\'S ON', 'open'], OUT], split: ['THE TWO GAMES FELL OUT OF STEP', 'That fight doesn\'t count. Pick again and carry on.', 0, ['CARRY ON', 'shut']],
+  stuck: ['THE FIGHT DIDN\'T LOAD', 'One of you couldn\'t get all of it. Pick again and it carries on from where it got to.', 0, ['CARRY ON', 'shut']],
   old: ['ONE OF YOU HAS AN OLD VERSION', 'Refresh the page on both sides, then call them again.', 0, ['REFRESH', 'reload'], OUT],
 };
-const APART = 8, RING = 45000, HUNG = 9000;
+/* STUCK: this long with nothing new from the other one's loading, and both go back to the fighters instead of waiting for ever */
+const STUCK = 75000, APART = 8, RING = 45000, HUNG = 9000;
 
 export class Online {
   /* game: what main.js lets this do. { opt, lobby, wake, enter, exit, leave, hold, begin, round, state, sim } */
@@ -54,7 +56,8 @@ export class Online {
   suits(l) { if (Array.isArray(l)) for (const q of l) { const k = tidy(q); if (k) this.kits[k.id] = k; } }
   boosted(on, told) { this.boost = on ? 1 : 0; this.g.opt.boost = this.boost; if (!told) this.send({ m: 'boost', on: this.boost }); this.g.lobby.fill(); }
   dressed() { const { opt } = this.g; return { kits: [this.mine2(), this.kits[opt.foe] || tidy({ id: opt.foe })], boost: this.boost }; }
-  reset() { this.k = 0; this.busy = ''; this.ready = this.his = false; this.want = this.hisWant = 0; this.unvote(); this.s = null; }
+  /* run: which try at a fight this is, on this device. What an earlier one was still loading must not count for the next. f: the same on both sides, made by the host, so nothing said about one fight is taken for another */
+  reset() { this.run = (this.run || 0) + 1; this.f = 0; this.myQ = this.hisQ = this.hisAt = 0; this.k = 0; this.busy = ''; this.ready = this.his = false; this.want = this.hisWant = 0; this.unvote(); this.s = null; }
   get host() { return !!this.link?.host; }
   get open() { return !$('#room').hidden; }
   get url() { const u = new URL(location.href); const c = u.searchParams.has('cards'); u.search = ''; u.hash = ''; if (c) u.searchParams.set('cards', ''); u.searchParams.set('room', own('mine')); return u.href; }
@@ -146,13 +149,14 @@ export class Online {
   /* both ready: off they go, in the arena either of them chose last */
   both() { this.g.lobby.fill(); clearTimeout(this.soon); if (this.host && this.ready && this.his) this.soon = setTimeout(() => this.start(), 500); }
   place() { this.send({ m: 'place', place: this.g.opt.place }); }
-  start() { if (!this.on || !this.host || !this.ready || !this.his || this.busy) return; const { opt } = this.g; this.delay = delayFor(this.link.ms); this.worn = this.dressed(); this.send({ m: 'start', who: opt.who, foe: opt.foe, place: opt.place, delay: this.delay, worn: this.worn }); this.fight(); }
-  async fight() { this.busy = 'LOADING'; this.g.lobby.show('pick'); this.unvote(); const ok = await this.g.begin(); if (!ok) { this.busy = ''; if (this.on) this.back(); } }
+  start() { if (!this.on || !this.host || !this.ready || !this.his || this.busy) return; const { opt } = this.g; this.delay = delayFor(this.link.ms); this.worn = this.dressed(); this.f = word(); this.send({ m: 'start', f: this.f, who: opt.who, foe: opt.foe, place: opt.place, delay: this.delay, worn: this.worn }); this.fight(); }
+  async fight() { const run = this.run; this.myQ = this.hisQ = 0; this.hisAt = performance.now(); this.busy = 'LOADING'; this.g.lobby.show('pick'); this.unvote(); const ok = await this.g.begin(); if (!ok && run === this.run) { this.busy = ''; if (this.on) this.stuck(); } }
+  stuck() { this.send({ m: 'back', f: this.f, why: 'load' }); this.back(true); this.panel('stuck'); }
   /* how much of the two fighters is here. 1: all of it, and now it is up to them */
-  load(q) { if (!this.busy) return; this.busy = q < 1 ? `LOADING ${Math.round(q * 100)}%` : `WAITING FOR ${NAMES[this.g.opt.foe]} TO LOAD`; this.g.lobby.word(); }
+  load(q) { if (!this.busy) return; if (q === 1 && this.myQ !== 1) { this.hisAt = performance.now(); this.send({ m: 'load', f: this.f, q: 1 }); } this.myQ = q; this.busy = q < 1 ? `LOADING ${Math.round(q * 100)}%` : `WAITING FOR ${NAMES[this.g.opt.foe]} TO LOAD${this.hisQ ? ` ${Math.round(this.hisQ * 100)}%` : ''}`; this.g.lobby.word(); }
   /* ---- rounds: nobody starts until both are there ---- */
-  next() { this.want++; this.send({ m: 'here', n: this.want }); this.go(); }
-  go() { if (!this.host || !this.want || this.hisWant !== this.want || this.k === this.want) return; this.k = this.want; this.delay = delayFor(this.link.ms); this.send({ m: 'go', n: this.k, delay: this.delay }); const k = this.k; setTimeout(() => { if (this.on && this.k === k) this.g.round(); }, Math.min(300, this.link.ms / 2)); }
+  next() { this.want++; this.send({ m: 'here', f: this.f, n: this.want }); this.go(); }
+  go() { if (!this.host || !this.want || this.hisWant !== this.want || this.k === this.want) return; this.k = this.want; this.delay = delayFor(this.link.ms); this.send({ m: 'go', f: this.f, n: this.k, delay: this.delay }); const k = this.k; setTimeout(() => { if (this.on && this.k === k) this.g.round(); }, Math.min(300, this.link.ms / 2)); }
   session(sim, me, hear) { this.s = new Session(sim, { me, n: this.k, delay: this.delay, send: (p, fresh) => this.link?.fast(p, fresh), hear }); return this.s; }
   /* after a fight: another one, other fighters, or home. Both see what the other one has pressed, and either can still change it. The same twice and off they go; not the same, and after a few seconds it is other fighters, so nobody is left waiting. The host says when, or a late change of mind would send them two ways */
   vote(v) { if (this.gone) { this.quit(true); return; } if (v === 'home') { this.send({ m: 'vote', v, n: this.want }); this.quit(); return; } if (this.mine1 === v) return; this.mine1 = v; this.send({ m: 'vote', v, n: this.want }); this.tally(); }
@@ -163,17 +167,19 @@ export class Online {
   agreed(v, worn) { if (this.host) { this.worn = worn = this.dressed(); this.send({ m: 'both', v, worn }); } else if (worn) this.worn = worn; this.unvote(); if (v === 'again') this.g.rematch(); else { this.reset(); this.g.leave(); } }
   unvote() { clearInterval(this.tick1); clearTimeout(this.bye1); this.tick1 = this.left1 = 0; this.mine1 = this.his1 = ''; this.gone = false; }
   /* back to the fighters, both of them */
-  back(told) { if (!told) this.send({ m: 'back' }); this.reset(); this.g.leave(); }
+  back(told) { if (!told) this.send({ m: 'back', f: this.f }); this.reset(); this.g.leave(); }
   take(m) {
     const { opt, lobby } = this.g;
     if (m.m === 'hello') { if (m.v !== BUILD) { this.renew(); return; } this.suits(m.kits); if (!this.host) this.boost = m.boost ? 1 : 0; this.theirs(m.who); }
     else if (m.m === 'kits') { this.suits(m.l); if (this.g.state() === 'pick') lobby.fill(); } else if (m.m === 'boost') this.boosted(m.on, true);
     else if (m.m === 'pick') this.theirs(m.who);
     else if (m.m === 'ready') { this.his = !!m.on; if (this.his) this.g.nudge(); this.both(); }
-    else if (m.m === 'start' && !this.host) { if (!NAMES[m.who] || !NAMES[m.foe] || m.who === m.foe) return; opt.foe = m.who; opt.who = m.foe; this.worn = m.worn; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.travel(m.place); this.fight(); }
+    else if (m.m === 'start' && !this.host) { if (!NAMES[m.who] || !NAMES[m.foe] || m.who === m.foe) return; opt.foe = m.who; opt.who = m.foe; this.f = m.f; this.worn = m.worn; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.travel(m.place); this.fight(); }
     else if (m.m === 'place') { this.g.travel(m.place); lobby.fill(); }
-    else if (m.m === 'here') { this.hisWant = m.n; this.go(); } else if (m.m === 'go' && !this.host) { this.k = m.n; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.round(); }
-    else if (m.m === 'vote') { if (m.n !== this.want) return; this.his1 = ['again', 'pick', 'home'].includes(m.v) ? m.v : ''; this.g.nudge(); this.tally(); } else if (m.m === 'both' && !this.host) this.agreed(m.v === 'again' ? 'again' : 'pick', m.worn); else if (m.m === 'back') this.back(true);
+    else if (['here', 'go', 'load'].includes(m.m) && m.f !== this.f) return;
+    else if (m.m === 'load') { const q = Math.min(1, Math.max(0, +m.q || 0)); if (q !== this.hisQ) { this.hisQ = q; this.hisAt = performance.now(); if (this.myQ === 1) this.load(1); } }
+    else if (m.m === 'here') { this.hisWant = m.n; /* he is asking again: the word to go never got there */ if (this.host && m.again && this.k === m.n) this.send({ m: 'go', f: this.f, n: this.k, delay: this.delay }); else this.go(); } else if (m.m === 'go' && !this.host) { if (this.k === m.n || this.want !== m.n) return; this.k = m.n; this.delay = Math.max(2, Math.min(MOST, m.delay | 0)); this.g.round(); }
+    else if (m.m === 'vote') { if (m.n !== this.want) return; this.his1 = ['again', 'pick', 'home'].includes(m.v) ? m.v : ''; this.g.nudge(); this.tally(); } else if (m.m === 'both' && !this.host) this.agreed(m.v === 'again' ? 'again' : 'pick', m.worn); else if (m.m === 'back') { if (m.f && m.f !== this.f) return; this.back(true); if (m.why === 'load') this.panel('stuck'); }
     /* gone home from the last screen: that is shown there too, before it closes */
     else if (m.m === 'bye') { if (this.g.state() === 'won') { this.gone = true; this.his1 = 'home'; this.tally(); clearTimeout(this.bye1); this.bye1 = setTimeout(() => { if (this.gone) { this.quit(true); this.panel('left'); } }, 6000); } else { this.quit(true); this.panel('left'); } }
   }
@@ -183,9 +189,14 @@ export class Online {
   theirs(id) { const { opt, lobby } = this.g; if (!CAST.includes(id)) return; if (id === opt.who) { if (this.host) { this.pick(); return; } opt.who = CAST.find(k => k !== id && k !== opt.foe); this.pick(); } opt.foe = id; lobby.fill(); }
   /* ---- a word about the line, in the corner ---- */
   watch() {
-    const e = $('#line2'); e.hidden = !this.on; if (!this.on) return; const s = this.s, sim = this.g.sim(); this.held = s?.stuck && sim?.phase === 'fight' ? (this.held || 0) + 1 : 0;
+    const e = $('#line2'); e.hidden = !this.on; if (!this.on) return; this.waits(); const s = this.s, sim = this.g.sim(); this.held = s?.stuck && sim?.phase === 'fight' ? (this.held || 0) + 1 : 0;
     const waiting = this.held > 2 || this.want > this.k && this.want && this.g.state() === 'play' || this.mine1 && !this.his1; e.textContent = waiting ? 'WAITING FOR ' + NAMES[this.g.opt.foe] : `${Math.round(this.link.ms)} ms${this.link.way === 'relay' ? ', by way of a server' : ', straight'}`; e.classList.toggle('late', !!waiting);
     this.noted(); if (s?.split) { console.warn('Out of step', s.t, s.marks, s.theirs); this.back(); this.panel('split'); }
+  }
+  /* while a fight is loading: once a second how far this side is, and now and then again that it is ready, in case that got lost */
+  waits() {
+    this.beats = (this.beats || 0) + 1; if (!this.f) return; if (this.busy && this.beats % 4 === 0) this.send({ m: 'load', f: this.f, q: this.myQ }); if (this.want > this.k && this.beats % 12 === 0) this.send({ m: 'here', f: this.f, n: this.want, again: 1 });
+    if (this.busy && this.myQ === 1 && this.hisQ < 1 && performance.now() - this.hisAt > STUCK) this.stuck();
   }
   /* how the line did, on the last screen */
   report() { return this.word || ''; }
