@@ -23,6 +23,8 @@ export function route(id, str, pre, b, M) {
 }
 /* what could come next, for the computer */
 let next = {}; export const ways = (id, str) => next[id + str] ||= Object.keys(all[id] || BASE).filter(k => k.startsWith(str + ' ') && k.lastIndexOf(' ') === str.length).map(k => k.slice(str.length + 1));
+/* which blow a string ends on, for whoever wants to show it */
+export const blow = (id, str) => { const T = all[id] || BASE; return (T[str] || T[plain(str)])?.[0]; };
 /* the ones he has learnt on top of his own, all of them at once, or null for none (rating.js). steps: the blows on the way there, where he has nothing yet */
 export function learnt(id, extra, steps = {}) {
   OWN[id] = { ...BORN[id] }; if (extra) for (const k of Object.keys(extra)) { const p = k.split(' '); for (let n = 2; n < p.length; n++) { const q = p.slice(0, n).join(' '); if (!OWN[id][q] && !BASE[q] && steps[q]) OWN[id][q] = steps[q]; } OWN[id][k] = extra[k]; }

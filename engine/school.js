@@ -125,7 +125,7 @@ export class School {
   /* the finisher has played, or the last one was skipped */
   end() {
     const { snd } = this.G, L = this.lesson, n = this.gym.next(!!L); this.light([]); this.box.hidden = false; this.box.className = 'end'; this.on = 'over'; if (!L) snd.play('cheer', 1);
-    this.box.innerHTML = `<b>${L ? L.name : 'THAT\'S THE BASICS'}</b><p>${L ? this.new ? 'Got it.' : 'That\'s it.' : this.G.locker.cards ? 'Now win a fight. Every win gets you a new card to learn.' : 'Now the combos. Every one you learn puts the rating up, and the rating opens new ones.'}</p><div class="row">${n ? `<button class="go1">NEXT: ${n.name}</button>` : ''}${L ? '<button class="opt">AGAIN</button>' : ''}<button class="opt">TRAINING</button></div>`;
+    this.box.innerHTML = `<b>${L ? L.name : 'THAT\'S THE BASICS'}</b><p>${L ? this.new ? 'Got it.' : 'That\'s it.' : this.G.locker.cards ? 'Now win a fight. Every win gets you something new to learn.' : 'Now the combos. Every one you learn puts the rating up, and the rating opens new ones.'}</p><div class="row">${n ? `<button class="go1">NEXT: ${n.name}</button>` : ''}${L ? '<button class="opt">AGAIN</button>' : ''}<button class="opt">TRAINING</button></div>`;
     const B = [...this.box.querySelectorAll('button')], on = (b, f) => { if (b) b.onclick = () => { snd.play('ui'); f(); }; }; if (n) on(B[0], n.go); if (L) on(B.at(-2), () => L.c ? this.drill({ ...L.c, done: true }) : this.finisher([L.name, L.fin])); on(B.at(-1), () => this.G.leave()); B[0].focus();
   }
   /* the round is over. True if it is up to this what comes next */
