@@ -39,7 +39,7 @@ import { FaceOff } from './faceoff.js';
 import { Ring } from './ring.js';
 import { Drama } from './drama.js';
 import { coming, HEARD, Reel, last as winner, nose, triumph, walkon, walks } from './reel.js';
-import { FILMED, LEAD, story as scenes } from './scenes.js';
+import { FILMED, instead, LEAD, story as scenes } from './scenes.js';
 import { WORLDS } from '../world/worlds.js';
 import { pace } from './net.js';
 import { Locker, plate } from './locker.js';
@@ -139,7 +139,7 @@ const filmed = async (ids, told) => {
   await cine.bring(each('stvah'), q => told?.(q * .5)); await cine.bring(ends, q => told?.(.5 + q * .5));
 };
 /* the cuts of the ending that has just been called in, with the other one in it */
-const pagesOf = () => { const w = sim.f[sim.win], him = sim.foe(w).id, E = ending(w.id, him, sim.alt), K = E.drawn?.holes; return E.drawn?.reel.cuts.map(c => ({ ...c, ...K && !c.by && c.shot in K && c.part !== 'a' ? { part: 'k', fill: K[c.shot] } : null, by1: w.id, foe: him, stand: c.by === 'v' ? null : c.stand || E.drawn.stand?.[c.shot], id: c.by === 'v' ? him : w.id, tint: c.by === 'v' ? WORLDS[w.id]?.tint : null })); };
+const pagesOf = () => { const w = sim.f[sim.win], him = sim.foe(w).id, E = ending(w.id, him, sim.alt), K = E.drawn?.holes; return E.drawn?.reel.cuts.map(c => ({ ...c, ...K && !c.by && c.shot in K && c.part !== 'a' ? { part: 'k', fill: K[c.shot] } : null, by1: w.id, foe: him, stand: c.by === 'v' ? null : c.stand || E.drawn.stand?.[c.shot], id: c.by === 'v' ? him : w.id, tint: c.by === 'v' ? WORLDS[w.id]?.tint : null })).map((c, k) => c.by === 'v' && !cine.has(c.id, c.part, c.shot) && !coming(c.id, c.part) ? instead(c, w.id, k) : c); };
 /* on a slow line the film of it can still be on its way: up to eight seconds for it, and then it goes on without */
 const roll1 = async () => { const s = sim, a0 = asked, w = s.f[s.win], P = pagesOf() || [], late = () => P.some(c => coming(c.id, c.part || 'f') || c.stand && coming(c.foe, c.stand.from || 's')); for (let n = 0; n < 40 && late(); n++) { await new Promise(r => setTimeout(r, 200)); if (s !== sim || a0 !== asked) return; } rollFilm(); };
 /* a Rumble that is coming down to its last two: what their endings need, fetched behind the fight. Asked for again it only looks at what is missing */
