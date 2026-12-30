@@ -3,6 +3,7 @@
    part n is the stare-down (nose), small, so that it is there first. Part a is what he does to somebody (stomp, rush, fist, dive, win), part v is what is done to him (hit, sky, car, crater).
    Drawings are unpacked a few ahead and let go again, so a phone never holds more than a handful. No sheet, no shot: the fight goes on without it. */
 /* a phone on its side is wider than the drawings, so the top or the bottom is lost. How far down each shot is held, from the start of it to the end: heads stay in, and the stamp tilts down with the foot */
+import { FILMED } from './scenes.js';
 const HALF = [.5, .5], CY = { nose: [.4, .4], stomp: [0, .35], rush: [0, 0], fist: [.15, .3], dive: [.3, .3], win: [0, 0], hit: [.3, .3], car: [.6, .6] };
 const INK = 6, APART = 75, BLOW = { hit: 1, car: 1, crater: 1 };
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, AHEAD = 9, packs = new Map();
@@ -34,11 +35,15 @@ export function pack(id, part) {
     const n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), L = JSON.parse(await b.slice(4, 4 + n).text()); let at = 4 + n; o.f = L.sizes.map(s => { const q = b.slice(at, at + s, 'image/webp'); at += s; return q; }); Object.assign(o, { w: L.w, h: L.h, fps: L.fps, shots: L.shots, at: L.at, top: L.top, tall: L.tall, ready: true });
   }).catch(() => { packs.delete(k); }); return o;
 }
+/* still on its way: worth a moment's wait */
+export const coming = (id, part) => { const p = packs.get(`${id}-${part}`); return !!p && !p.ready; };
 export class Reel {
   /* cv: a canvas over the game. hear(cut): a new shot has started */
   constructor(cv, hear) { this.cv = cv; this.g = cv.getContext('2d', { alpha: true }); this.hear = hear; this.on = false; this.calm = matchMedia('(prefers-reduced-motion:reduce)'); }
   /* by1, on a cut: whoever lands it. One after another, so that a friend's line isn't filled while the fight is on */
   async warm(ids, parts = 'avh') { for (const part of parts) for (const id of new Set(ids)) { if (part === 'h') await fist(id).wait; const p = pack(id, part).wait; if (part !== 'n') await p; } }
+  /* several at once, in this order, and told how much of it is here. What is here already is not fetched again, and what failed is */
+  async bring(list, told) { let i = 0, n = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (i < list.length) { const [id, part] = list[i++]; if (part === 'h') await fist(id).wait; await pack(id, part).wait; told?.(++n / list.length); } })); }
   has(id, part, shot) { return !!packs.get(`${id}-${part}`)?.shots?.[shot]; }
   /* A finisher is filmed once and has to fit anybody, so the other man was only ever a shadow in it. tools/stand.py has taken the shadow out (part g) and says where he was in every drawing (at: [x, y, how he lies, box]), and here whoever it really is goes in his place, in poses of his own (part s).
      c.stand: { pose, size: how tall he would be standing up, in the film's pixels, or under 9 a multiple of the shadow, lie: 1 and he is turned the way the shadow lay, turn: [from, to] on top of that, pick: [from, to] of the pose's pictures, x, y: a nudge in heights of his, flip: he looks the other way, wash: a colour of the place on him }. What is in front of him in the film (the ball Gus has shot at him, top) goes over him again */
@@ -54,7 +59,7 @@ export class Reel {
   /* his poses, unpacked for as long as the film runs */
   cast() { const M = this.men = new Map(); for (const c of this.cuts) { const v = c.stand?.from || 's', S = c.stand && packs.get(`${c.foe}-${v}`); if (!S?.ready) continue; const [a, n] = S.shots[c.stand.pose]; for (let k = a; k < a + n; k++) { const q = `${c.foe}${v}${k}`; if (M.has(q)) continue; if (this.pre?.man?.[0] === q && this.pre.man[1]) { M.set(q, this.pre.man[1]); this.pre.man = null; continue; } M.set(q, null); createImageBitmap(S.f[k]).then(b => { if (this.men === M) M.set(q, b); else b.close(); }).catch(() => {}); } } }
   /* everything a special between these two could need is here */
-  full(ids) { return ids.every(id => this.has(id, 'a', 'win') && this.has(id, 'v', 'crater') && (id !== 'mo' || ids.every(k => this.has(k, 's', 'lie') && this.has(k, 't', 'idle')))); }
+  full(ids) { return ids.every(id => !FILMED.has(id) || this.has(id, 'a', 'win') && this.has(id, 'v', 'crater') && (id !== 'mo' || ids.every(k => this.has(k, 's', 'lie') && this.has(k, 't', 'idle')))); }
   /* cuts: [{ id, part, shot, for: ticks, from: 0 to 1, rate, flip, push: how much it grows, pull: how much closer it starts, spin: how far the whole picture turns, side: 'l' or 'r' for half a screen }]. For a blow that has to hurt there is more, each as ks() has it: time, look (how close, and where: [u, zoom, across, down]), quake, blur, lines, drain (of colour), dark, bars; cracks: [first tick, last, across, down], and smash: at the end of it the picture itself breaks like glass. Cuts with the same start time ('with') share the screen. Those that haven't arrived are left out */
   play(cuts, end) {
     const L = cuts.filter(c => this.has(c.id, c.part, c.shot)); if (L.length < cuts.length * .6) return false; this.stop(); let t = 0, last = 0;

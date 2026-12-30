@@ -7,7 +7,7 @@ import { dive, due as kickDue, roll, setUp, shoot } from './shot.js';
 import { doing, left, sitting } from './chains.js';
 import { leads, route, ways } from './combos.js';
 import { THROW, even, hold, pace, picture, spin } from './grip.js';
-import { into, long } from './scenes.js';
+import { into, long, shot } from './scenes.js';
 import { AGAIN, CODE, EARLY, HOLD, LATE, MISSES, SPECIAL, SPOT, due } from './specials.js';
 import { RUN, READ, SHOVE, TAKES, lands, lays, thrown } from './grabs.js';
 import { ALT, ARROWS, CALL, CALL2, OPEN_AT, SILENCE, TIME, WEAK } from './call.js';
@@ -304,7 +304,7 @@ export class Sim {
   /* ---- a special: see specials.js. sp: which of its blows is out, counted from one ---- */
   special(f) {
     const n = f.landed && this.foe(f).mv === 'hit' ? 1 : 0; f.pw = 0; this.emit('special', { i: f.i, x: f.x, name: SPECIAL[f.id].name }); this.stop = 34; if (!n) { f.combo = f.sum = 0; } f.spx = n ? .75 : 1;
-    const h = n ? f.hitting : 0; this.next(f, 0); f.hitting = h; f.inv = 12;
+    const h = n ? f.hitting : 0; this.next(f, 0); f.hitting = h; f.inv = SPECIAL[f.id].inv || 12;      // inv: how long nothing can stop him on his way in. 12 for most
   }
   next(f, n) { const [mv, mod] = SPECIAL[f.id].by[n], h = f.hitting; this.blow(f, mv, 'S', mod); f.hitting = n ? h : 0; f.sp = n + 1; }
   /* it has landed, and there are drawings of what happens next (scenes.js): the fight stands still under them, and goes on with the other one on the floor. With cine off, in the Rumble and where the drawings haven't arrived, he does all of its blows here instead */
@@ -363,7 +363,7 @@ export class Sim {
     if (m.tips) { const j = backAt(m, gap); if (reachOf(m, j) < R) R = reachOf(m, j); }
     if (gap < R && !m.throws || scoop) g.shove = (R - gap) * f.d;
     if (guard) { g.hp = Math.max(1, g.hp - (H ? 2 : .5) * LONG.HURT); this.gain(g, H ? 4 : 1.5); this.gain(f, 1); g.push = f.d * (H ? 5 * far(g) : 2.6); if (down) { g.stun = H ? 20 : 11; g.p = this.m(g).hold; } else this.go(g, 'jolt'); this.stop = H ? 5 : 3; this.emit('block', { x: meet, y, h: H, i: g.i }); return; }
-    if (S === 1 && this.cine) { this.scene(f, g); return; }
+    if (S === 1 && this.cine) { if (shot(f.id)) { this.scene(f, g); return; } /* fought blow by blow, it hurts as much as one with pictures */ f.spx *= CINE; }
     if (steal.together(this, f, g, m)) return;
     const counter = this.att(g) && !g.landed, more = g.mv === 'hit' || loft || scoop;
     if (more && steal.caught(this, f, g)) { steal.call(this, g, f); return; }

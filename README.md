@@ -5,7 +5,7 @@ A fighting game about a circle of friends, played in the browser. The name lives
 - `world/` is what makes it this game: the name, the fighters, the arenas. Start with `world/world.js`.
 - `engine/` is the fight itself: rules, camera, drawing, sound, menus. It names nobody.
 - `art/` holds the drawings, `snd/` the sounds, `img/` the arenas: the street behind, the people, the vehicles and a picture for the select screen.
-- `app/` makes it installable on a phone, and brings a new version on. UPDATE on the title asks for one by hand.
+- `app/` makes it installable on a phone, and brings a new version on. Once there is a newer one, UPDATE comes up over every screen: small in a fight, where it takes two presses. UPDATE on the title asks by hand.
 - `tools/` holds the tests, the stand-in maker and the publish step.
 
 To play it on a computer: `python3 -m http.server` in this folder, then open http://localhost:8000
@@ -63,7 +63,7 @@ A stand-in's colours and height (`cm`) are in `world/standins.json`. After chang
 
 Pun, Gus, Yas, Ahmz, BK, Scribz, Aram, Hass and Wishah were cut out of blue screen clips with `tools/draw`: `key.py` takes the blue away, `moves.py` says which pictures of which clip are which move, `swing.py` and `pack.py` write `art/`, and (a new fighter needs a line in `POSE` there; somebody in a long coat also needs one in `TURN` in `swing.py`), and `grips.py` marks where people can hold him.
 
-To make somebody more muscular without new clips, run the cut pictures through `bulk.py` and pack from the folder it writes, `swing.py` first. Look at every picture afterwards: it can swell a face. Ahmz is not done that way any more: `tools/draw/ahmz.py` makes his pictures, with his head set right and carried over his shoulders (`where()` and `carry()`). Never pack him from the clips again, that brings the wrong head back.
+To make somebody more muscular without new clips, run the cut pictures through `bulk.py` and pack from the folder it writes, `swing.py` first. Look at every picture afterwards: it can swell a face. Ahmz is not done that way any more: `tools/draw/ahmz.py` makes his pictures, with his head set right and level on a neck you can see, over lower shoulders (`where()`, `build()`, and `whole()` where an arm is in the way). Never pack him from the clips again, that brings the wrong head back.
 To give somebody more moves later without packing everything again, make an entry with only the new ones (see `ro-low` in `moves.py`), `pack.py` it, then `merge.py <id> <id>-low` and `tools/joins.py <id>`.
 
 ## Adding an arena
@@ -187,5 +187,7 @@ What is in that folder goes on the `gh-pages` branch.
 The fight stays in the place its film ends in, and the next round is there too. `ENDS` in `world/worlds.js` says which picture in `img/ends/`, its colours and what the ground is made of. `place`, `mid`, `lay` and `locked` on the ending say where the loser is in it. `tools/arms.py` takes a figure out of a drawn shot and puts moving arms on one; `tools/fill.py` paints over the hole. Films shot whole, with a black figure for the loser (Mo, Gus, Aram, Pun, Hass), go through `tools/reel.py` and then `python3 tools/stand.py film <id>`, which takes the figure out and notes where the real one stands. What has to stay in front of them, like Gus's burning ball, is cut out as a layer of its own. Where nothing else shows what is behind the figure, `plates` puts in a drawing of the same place without him, and `trace` with `keys` is his outline by hand. The uncleaned source films are not in here: keep them out of `img/reels/` when publishing.
 
 ## Full-screen shots
+`node tools/films.mjs`: who has been filmed for the specials. FILMED in engine/scenes.js has to match the files in img/reels: put a fighter on it when his parts a and v are in. Against somebody who isn't on it, a special or an ending is cut from the attacker's own shots (alone and instead in scenes.js). Their own special is fought blow by blow. Online, the films are fetched before the bell (up to half a minute) and an ending waits up to eight seconds for its film. A fight that won't load sends both back after 75 seconds (STUCK in engine/online.js).
+
 `engine/reel.js` cuts one fighter's filmed shots together with whoever they are fighting: the stare-down before the first bell, the special, and the winner walking out of the smoke. When a special lands (`scene()` in `engine/sim.js`) the fight stands still, the shots from `engine/scenes.js` play on the fight's own clock, and it goes on where the last shot left them: on the floor in a crater, or falling out of a wrecked car (`Wreck` in `engine/scenery.js`). A blocked special shows nothing, and the finishers are left alone. `img/reels/<id>-n|a|v.reel` holds the drawings (n: stare-down, a: what they do, v: what is done to them). No file, no shot: the fight goes on without it.
 For a new fighter: write their lines in `tools/draw/shots.py`, film one 15-second clip, find its cuts with `python3 tools/cuts.py <clip>`, put the times in `tools/reels.sh` and run `sh tools/reels.sh <folder with the clips> <id>`.

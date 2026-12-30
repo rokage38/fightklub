@@ -4,10 +4,12 @@ import { BLUE } from './demolish.js';
 import { mono } from './mono.js';
 /* small: the phone's set of pictures, SMALL times the size (tools/pack.py). step: told how much has arrived, 0 to 1 */
 export const PPM = 360, SMALL = .5625;
+/* a file, asked for again if the line breaks, and not waited for longer than a minute at a time */
+const pull = async (u, n = 0) => { try { const r = await fetch(u, { signal: AbortSignal.timeout?.(60000) }); if (!r.ok) throw Object.assign(Error('No ' + u), { none: r.status === 404 }); return await r.blob(); } catch (e) { if (e.none || n > 1) throw e; await new Promise(r => setTimeout(r, 600 * (n + 1))); return pull(u, n + 1); } };
 export async function loadArt(id, base, small = false, step, late = false, fit = 1) {
-  const r = await fetch(new URL(`${id}.json`, base)); if (!r.ok) throw Error('No drawings for ' + id); const j = await r.json();
+  const j = JSON.parse(await (await pull(new URL(`${id}.json`, base))).text());
   if (small) { j.ppm *= SMALL; for (const s of j.spots) for (let i = 1; i < 7; i++) s[i] *= SMALL; }
-  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const r = await fetch(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)); if (!r.ok) throw Error('No picture ' + id + k); const b = await r.blob(), t = late ? b : await sheet(b, fit); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
+  let n = 0; const got = await Promise.all(Array.from({ length: j.sheets }, async (_, k) => { const b = await pull(new URL(`${small ? 's/' : ''}${id}-${k}.webp`, base)), t = late ? b : await sheet(b, fit); step?.(++n / j.sheets); return t; })); if (late) j.packed = got; else j.tex = got;
   j.id = id; if (j.big) j.still = new URL(`${id}-big.webp`, base).href; return j;
 }
 /* A sheet goes to the graphics card once, while the bar is filling, and stays there. Drawing a man is then only a matter of pointing at another part of it.
@@ -41,6 +43,8 @@ const pane = (shadow, part, name = 'part') => {
   const lo = m.material.userData.lost = { value: new THREE.Vector3(0, 0, 26) }; m.material.onBeforeCompile = s => { s.uniforms.lost = lo; s.uniforms.ink = u; s.uniforms.shade = sh; s.uniforms.rim = ri; s.uniforms.rimc = rc; s.uniforms.shock = SHOCK; s.uniforms.skin = sk; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float ink, rim, shock; uniform vec3 rimc; uniform vec4 shade, skin; uniform vec3 lost; float speck(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); } ${BLUE}\nvoid main() {`).replace('#include <map_fragment>', '#include <map_fragment>\n if (skin.a > .001) { vec3 c = diffuseColor.rgb / max(diffuseColor.a, .02); float q = smoothstep(1.42, 1.85, c.r / max(c.g, .004)) * smoothstep(.02, .06, c.r - c.g); diffuseColor.rgb = mix(diffuseColor.rgb, skin.rgb * (c.r * 1.05 + .02) * diffuseColor.a, q * skin.a); } if (ink > .001) diffuseColor.rgb = mix(diffuseColor.rgb, blueprint(map, vMapUv, vec2(1.6)/vec2(textureSize(map,0)))*diffuseColor.a, ink); diffuseColor.rgb = mix(diffuseColor.rgb, shade.rgb * diffuseColor.a, shade.a); if (abs(rim) > .001) { vec2 px = 1. / vec2(textureSize(map, 0)); float e = clamp(diffuseColor.a - texture2D(map, vMapUv + vec2(4.5 * sign(rim), -3.) * px).a, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, rimc * diffuseColor.a, e * abs(rim)); } if (shock > .5) { vec2 px = 1. / vec2(textureSize(map, 0)); vec3 c = diffuseColor.rgb / max(diffuseColor.a, .02); float l = pow(dot(c, vec3(.3, .59, .11)), .45), n = speck(floor(vMapUv / px / vec2(2., 9.))), k = smoothstep(.5, .56, l + (n - .5) * .34), e = 1. - texture2D(map, vMapUv + vec2(5., 0.) * px).a * texture2D(map, vMapUv - vec2(5., 0.) * px).a * texture2D(map, vMapUv + vec2(0., 5.) * px).a * texture2D(map, vMapUv - vec2(0., 5.) * px).a; k = max(k, e); if (shock > 1.5) k = 1. - k; diffuseColor.rgb = vec3(k) * diffuseColor.a; } if (lost.x > .001) { vec2 b = floor(vMapUv * vec2(textureSize(map, 0)) / lost.z); float q = speck(b), f = speck(b + lost.y); if (q < lost.x - .1) discard; if (q < lost.x) { diffuseColor.rgb = f < .34 ? vec3(1., .03, .62) : f < .67 ? vec3(0., .8, 1.) : f < .85 ? vec3(1.) : vec3(0.); diffuseColor.rgb *= diffuseColor.a; } }'); if (part) part(s); }; if (part) m.material.customProgramCacheKey = () => name; return m;      // alphaTest: his shadow is cut to his shape, not to the card's
 };
 /* hang: a man lying across somebody's hands is held in the middle, and the rest of him gives. How far, in metres at an arm's length */
+/* an ending's sheets are thrown away with the round and unpacked afresh for the next one, so the same picture can be on another sheet by then. Whoever still holds the old one draws nothing */
+const stale = (m, art, n) => m.material.map !== art.tex[art.spots[n][0]];
 function paint(m, art, n, hang = 0) {
   const [a, x, y, w, h, ox, oy] = art.spots[n], t = art.tex[a], p = art.ppm, { w: W, h: H } = t.userData, P = m.geometry.attributes.position, U = m.geometry.attributes.uv, l = ox / p, r = (ox + w) / p, u = -oy / p, d = -(oy + h) / p;
   for (let i = 0; i <= STRIPS; i++) { const k = i / STRIPS, X = l + (r - l) * k, q = hang ? hang * Math.max(0, Math.abs(X) - .16) ** 1.5 * (X < 0 ? 1.15 : .85) : 0, j = i + STRIPS + 1, v = (x + w * k) / W, c = X * (1 - Math.abs(q) * .12); P.setXY(i, c, u - q); P.setXY(j, c, d - q); U.setXY(i, v, y / H); U.setXY(j, v, (y + h) / H); } P.needsUpdate = U.needsUpdate = true;
@@ -56,8 +60,8 @@ export class Card {
   }
   /* n: which picture. from: the one it is leaving, still faintly there for a moment, so a change of move reads as movement */
   show(art, n, from, faint = 0, other = art, hang = 0) {
-    const k = art.id + ':' + n + (hang ? ':' + hang.toFixed(3) : ''); if (k !== this.key) { this.key = k; this.box = paint(this.m, art, n, hang); }
-    const o = this.old; o.visible = faint > 0 && from !== undefined; if (o.visible) { const q = other.id + ':' + from; if (q !== this.was) { this.was = q; paint(o, other, from); } o.material.opacity = faint; o.material.color.copy(this.mat.color); }
+    const k = art.id + ':' + n + (hang ? ':' + hang.toFixed(3) : ''); if (k !== this.key || stale(this.m, art, n)) { this.key = k; this.box = paint(this.m, art, n, hang); }
+    const o = this.old; o.visible = faint > 0 && from !== undefined; if (o.visible) { const q = other.id + ':' + from; if (q !== this.was || stale(o, other, from)) { this.was = q; paint(o, other, from); } o.material.opacity = faint; o.material.color.copy(this.mat.color); }
   }
   /* how much of his other colour he has on, and how much bigger he is with it. W: his power */
   tone(k, W) { this.grow = 1 + ((W?.grow || 1) - 1) * k; for (const m of [this.m, this.old]) { const s = m.material.userData.skin.value; if (W?.skin && k) { TINT.set(W.skin); s.set(TINT.r, TINT.g, TINT.b, k); } else s.w = 0; } }
@@ -88,7 +92,7 @@ export class Front {
   forget() { this.key = ''; }
   /* like: the card he is on. lines: see grip.js */
   show(art, n, like, lines) {
-    this.m.visible = !!lines.length; if (!lines.length) return; const k = art.id + ':' + n, s = art.side || 1; if (k !== this.key) { this.key = k; paint(this.m, art, n); }
+    this.m.visible = !!lines.length; if (!lines.length) return; const k = art.id + ':' + n, s = art.side || 1; if (k !== this.key || stale(this.m, art, n)) { this.key = k; paint(this.m, art, n); }
     for (let i = 0; i < LINES; i++) { const q = lines[i]; this.r.value[i] = q ? q[4] : 0; if (q) this.l.value[i].set(q[0] * s, q[1], q[2] * s, q[3]); }
     this.m.position.copy(like.m.position); this.m.position.z += .02; this.m.rotation.copy(like.m.rotation); this.m.scale.copy(like.m.scale); this.m.material.color.copy(like.mat.color); this.m.material.userData.skin.value.copy(like.mat.userData.skin.value);
   }
