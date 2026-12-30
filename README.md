@@ -146,9 +146,9 @@ Every named combo of a fighter is a lesson by itself, made out of `combos` in `w
 
 ## Cards (being tried out)
 
-Open the game with `?cards` at the end of the address. It takes the place of ratings by fighting, unlocks and learning in training. Without it nothing is different. Win a fight, pick one of three cards, and it is up on the screen in the next one. Do it in real fights (a combo 3 times, a power-up 2 times, 2 rounds won with a skill set) and it is his for good. The rating is only how many he has won, 60 to 99.
+Open the game with `?cards` at the end of the address. It takes the place of ratings by fighting, unlocks and learning in training. Without it nothing is different. Win a fight, pick one of three things to learn, and it is up on the screen in the next one. Do it in real fights (a combo 3 times, a power-up 2 times, 2 rounds won with a skill set) and it is his for good. The rating is only how many he has won, 60 to 99.
 
-- `engine/deck.js` has the rules (`node tools/deck.mjs` is the test), `engine/hand.js` everything on the screen, `art/cards` the pictures (`python3 tools/cards.py`, after a change to somebody's sheets or moves).
+- `engine/deck.js` has the rules (`node tools/deck.mjs` is the test), `engine/hand.js` everything on the screen, `engine/show.js` a fighter doing a move on a menu, out of his own sheets. `img/street.webp` is Edgware Road behind it, cut from `back-edgware`. `art/cards` are the small stills for the stamp in a fight and the box after it (`python3 tools/cards.py`, after a change to somebody's sheets or moves).
 - It is kept in `fkcards`, apart from the ratings in `fkrate`. The first time it is opened, whatever had been unlocked there comes along.
 - `Deck` answers to the same names as `Rating`, and `Hand` to the same ones as `Locker`, so the rest of the game doesn't have to know which it is. A kit with `d: 1` in it comes from cards.
 
