@@ -238,8 +238,8 @@ function hear(e) {
   else if (e.k === 'block') { if (sim.m(sim.f[other(e.i)])?.throws) { thrown.bounce(other(e.i)); snd.play('clatter', .7, x, .03); } snd.play('block', 1, x); fx.burst('block', x, e.y, z, .8, 0); shake = .015; }
   else if (e.k === 'parry') { snd.play('snap', 1.1, x); fx.burst('parry', x, e.y, z, 1.2, 0); shake = .03; zoom = 1; note(e.i, 'PARRY'); }
   /* the guard slapped down (the punch itself is heard as a hit), and an arm felt coming and turned away */
-  else if (e.k === 'pry') { snd.play('block', 1.2, x); snd.play('snap', .8, x, .02); fx.burst('block', x, e.y, z, 1.1, 0); note(e.i, 'GUARD DOWN'); }
-  else if (e.k === 'stuck') { snd.play('snap', 1.2, x); snd.play('grab', .8, x, .02); fx.burst('parry', x, e.y, z, 1.3, 0); shake = .03; zoom = 1; note(e.i, 'CHI SAO'); }
+  else if (e.k === 'pry') { snd.play('block', 1.4, x); snd.play('smash', .8, x); snd.play('ooh', .8, x, .1); fx.burst('block', x, e.y, z, 2, 0); fx.burst('heavy', x, e.y, z, 1.5, sim.f[e.i].d * Math.PI / 2); shake = .1; zoom = 2; note(e.i, 'GUARD DOWN'); }
+  else if (e.k === 'stuck') { const w = POWERS[sim.f[e.i].id]; if (!sim.rumble || e.i === mine()) { say('CHI SAO', 800, 'low lime'); heat[e.i] = 42; night.material.color.set(w.colour).multiplyScalar(.05); } snd.duck(.6); snd.play('snap', 1.4, x); snd.play('grab', 1.2, x, .02); snd.play('beat', 1.4, x, .05); snd.play('ooh', 1, x, .2); fx.burst('parry', x, e.y, z, 2.4, 0); fx.floor(x, Z, 2); shake = .08; zoom = 3; crowdUp = 1; }
   else if (e.k === 'lift') { snd.play('bigswing', 1.35, x); snd.play('snap', .7, x, .03); fx.floor(x + sim.f[e.i].d * .3, z, .7); note(e.i, 'TOO LOW'); }
   else if (e.k === 'learnt') { snd.play('snap', 1.2, x); snd.play('swing', .7, x, .05); fx.burst('parry', x, e.y, z, 1.3, 0); shake = .03; zoom = 1; note(e.i, 'LEARNT THAT'); }
   else if (e.k === 'catch') { snd.play('snap', .9, x); snd.play('grab', 1, x); fx.burst('parry', x, e.y, z, 1.3, 0); for (let i = 0; i < 3; i++) if (sim.f[e.i].pow) fx.smoke(x + (i - 1) * .2, e.y - .1 + i * .1, z, 1.2); shake = .03; zoom = 1; note(e.i, 'CAUGHT YOU'); }

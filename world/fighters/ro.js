@@ -22,9 +22,9 @@ export default {
      trap, forward and punch: one hand slaps the guard down, the other is through it in the same beat. pry: how long before it opens a guard again. pried: how much of the blow is left when it had to
      stick, back and punch: both hands out, feeling for an arm. feel: the ticks in which a blow at his head or body is turned away, and reply comes out by itself. After that he is open for the rest of it */
   made: {
-    trap: { pics: [['jab', 0], ['block', 0], ['block', 0], ['rollC', 1], ['rollC', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 6, step: 1.8, tip: .766, hit: [3, 4], chain: 6, kind: 'mid', pry: 150, pried: .5 } },
-    stick: { pics: [['toss', 1], ['toss', 2], ['hook', 0], ['hook', 1], ['toss', 2], ['toss', 0], ['block', 6], ['block', 5], ['block', 6], ['jab', 0]], move: { fps: 12, feel: [3, 13] } },
-    reply: { pics: [['block', 0], ['toss', 5], ['rollA', 1], ['rollA', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 4, step: 1.8, tip: .75, hit: [2, 3], chain: 5, kind: 'mid' } },
+    trap: { pics: [['jab', 0], ['block', 0], ['block', 0], ['rollC', 1], ['rollC', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 4, step: 1.8, tip: .766, hit: [3, 4], chain: 6, kind: 'mid', pry: 150, pried: 1 } },
+    stick: { pics: [['toss', 1], ['toss', 2], ['hook', 0], ['hook', 1], ['toss', 2], ['toss', 0], ['block', 6], ['block', 5], ['block', 6], ['jab', 0]], move: { fps: 12, feel: [2, 20] } },
+    reply: { pics: [['block', 0], ['toss', 5], ['rollA', 1], ['rollA', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 7, step: 1.8, tip: .75, hit: [2, 3], chain: 5, kind: 'mid' } },
   },
   code: 'GLHLL',
   /* two endings, so two codes: the first arrow picks one */
