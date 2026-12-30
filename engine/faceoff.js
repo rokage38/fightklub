@@ -35,7 +35,7 @@ export class FaceOff {
     this.box.className = small ? 'small' : two ? 'two' : none ? 'none' : ''; this.box.hidden = false; document.body.classList.add('faceoff'); document.body.classList.toggle('fsmall', small);
     this.q('.ft b').textContent = mine < 0 ? 'KEEP IT' : 'STEAL IT'; this.q('.ft span').textContent = `${P.n} HITS ON THE LINE`; this.q('.fr').innerHTML = '';
     L.forEach((f, i) => {
-      const p = this.q(i ? '.fp.r' : '.fp.l'), t = this.q(i ? '.fs.r' : '.fs.l'), im = p.firstChild; if (!small) { im.src = `${G.base}${f.id}-big.webp`; im.dataset.id = f.id; p.style.setProperty('--k', G.colour(f.id)); }
+      const p = this.q(i ? '.fp.r' : '.fp.l'), t = this.q(i ? '.fs.r' : '.fs.l'), im = p.firstChild; if (!small && !this.plain) { im.src = `${G.base}${f.id}-big.webp`; im.dataset.id = f.id; p.style.setProperty('--k', G.colour(f.id)); }
       t.innerHTML = `<b>${G.names[f.id]}</b><div class="last">${f.picks ? `<em>LAST PICKS</em>${[...f.picks].map(icon).join('')}` : '<em>NO PICKS YET</em>'}</div><strong></strong>`; t.classList.toggle('you', !none && !two && f.i === me); t.dataset.i = f.i;
     });
     const H = this.q('.fh'); H.innerHTML = none ? '' : two ? L.map(f => this.hand(f.i, 1, me)).join('') : P.by === me || P.of === me ? this.hand(me, 0, me) : ''; for (const b of H.querySelectorAll('button')) b.onpointerdown = e => { e.preventDefault(); G.press(+b.parentNode.dataset.i, { H: 'L', G: 'G', B: 'C' }[b.dataset.k]); };
