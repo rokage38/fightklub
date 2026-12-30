@@ -30,6 +30,8 @@ export default {
     ev: [[50, 'breath'], [138, 'whip', .4], [162, 'blast', 1.2, 1.3], [196, 'crash', 3, 0], [230, 'cheer', 0]],
     shots: [[0, .9, [.7, 1.1, 3.7, 0], [.55, 1.2, 3.2, .01], [.6, 1.08], [.4, 1.2], 36], [128, .8, [.6, .8, 3.8, -.04], [1.4, .7, 4.4, 0], [.7, 1.1], [1.6, .8], 38]],
     drawn: {
+      /* Around the World, every cut on a beat: the singing comes in as his arm leaves (3.35), nothing while he sees to his glasses (8.04), and a new line of the song on the blow (12) */
+      song: { beats: [[0, 0], [170, 2.603], [286, 4.582], [326, 5.077], [410, 6.561], [494, 8.045], [664, 11.013], [720, 12.002], [762, 12.992], [846, 14.476], [902, 15.465], [1000, 16.949], [1040, 17.939], [1180, 19.917]] },
       len: 1180, mid: .5, calm: 0, vr: null,
       part: 'g', holes: {}, stand: { come: { pose: 'idle', from: 't', size: 700, y: .13, wash: 'rgba(20,24,50,.12)' }, blow: { pose: 'hit', size: 780, y: .3, pick: [0, .7], turn: [.05, -.2], wash: 'rgba(20,24,50,.12)' } },
       reel: { to: 1000, cuts: [
