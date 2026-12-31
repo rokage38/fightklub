@@ -254,6 +254,7 @@ function hear(e) {
   else if (e.k === 'faced' && CHARGE) { snd.play('rush', 1.2, x); snd.play('bigswing', 1.2, x, .3); snd.play('beat', 1.5, x, .55); later(sim, 850, () => snd.duck(1)); if (mode() !== 'watch' && (e.by === mine() || e.of === mine())) navigator.vibrate?.(40); crowdUp = 1; faceoff.reveal(sim, e, nobody(), mine()); }
   else if (e.k === 'faced') { snd.duck(1); snd.play(e.w ? 'smash' : 'block', 1.2, x, .1); snd.play(e.w ? 'taken' : 'swing', .9, x, .14); snd.play('ooh', 1, x, .3); if (e.w > 0) snd.play('cheer', 1, x, .4); crowdUp = 1; if (mode() !== 'watch' && (e.by === mine() || e.of === mine())) navigator.vibrate?.(60); faceoff.reveal(sim, e, nobody(), mine()); }
   else if (e.k === 'early') { snd.play('wrong', .8, x); note(e.i, 'TOO SOON'); }
+  else if (e.k === 'stalled') { snd.play('ooh', 1, x, .05); later(sim, 350, () => note(e.i, 'WIDE OPEN')); }
   else if (e.k === 'shoved') { snd.play('grab', 1, x); fx.floor(x, Z, 1); }
   else if (e.k === 'slip') { snd.play('swing', .8, x); fx.floor(x, Z, .7); note(e.i, 'SLIPPED OUT'); }
   else if (e.k === 'hold') { holding(e); }

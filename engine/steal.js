@@ -10,7 +10,7 @@
    What a fight carries for it: s.face, or f.lock on both of them in a Rumble: { by who called it, of whose chain it was, t, pick, wait, done, w, at }. f.guess: '' not used yet, 'c' he has just put his guard up for it, 'x' used. f.picks: his last three. f.hard: his next blow is the hard one */
 import { of } from './cast.js';
 import { doing } from './chains.js';
-export const FROM = 4, SAME = 4, SOON = 7, LATE = 5, LEN = 150, LEAST = 36, SHOW = 58, LEN8 = 84, SHOW8 = 34, HARD = 1.3, STUN = 34;
+export const FROM = 4, SAME = 4, SOON = 7, LATE = 5, LEN = 150, LEAST = 36, SHOW = 58, LEN8 = 84, SHOW8 = 34, HARD = 1.3, STUN = 34, OPEN = 84;
 const BEATS = { H: 'G', G: 'B', B: 'H' }, cl = (v, a, b) => v < a ? a : v > b ? b : v;
 const STATS = of('stats'), WEIGHT = of('weight'), MASS = of('mass'), POWER = of('power');
 /* how quick and how strong, out of five as the select screen says it. A power that is on counts, and two with the same number are told apart by how long their blows take and by how heavy they are */
@@ -70,7 +70,8 @@ function settle(s, P, [c, a]) {
   /* whoever called it starts from nothing. Whoever's chain it was goes on, with everything open to him again but no more health in it than there was */
   if (w === c) { a.combo = a.sum = a.own = a.hard = 0; a.ch = ''; c.combo = c.sum = c.own = c.hard = 0; c.ch = ''; a.guess = ''; s.gain(c, 12); } else { a.ch = ''; a.hard = 1; a.hitT = s.t; }
   s.go(w, 'idle'); reel(s, l, STUN + 6, 'bent');
-  if (k === 'B') { l.shove = w.x + w.d * cl(Math.abs(l.x - w.x), .72, .9) - l.x; w.inv = 8; s.stop = 8; return; }
+  /* his arms are knocked wide: well over a second in which he can do nothing, or guarding would win nothing (Ro, 31 Dec) */
+  if (k === 'B') { reel(s, l, OPEN, 'bent'); l.wide = 1; s.emit('stalled', { i: l.i, x: l.x }); l.shove = w.x + w.d * cl(Math.abs(l.x - w.x), .72, .9) - l.x; w.inv = 8; s.stop = 8; return; }
   if (k === 'G') { w.gw = 'u'; w.behind = 0; w.landed = 1; if (s.grab(w, l, 2)) return; }
   l.shove = w.x + w.d * cl(Math.abs(l.x - w.x), .7, .95) - l.x; const q = doing(w.id, 'bent', '', 'L', s.art[w.id].moves); s.blow(w, q.mv, q.str, { ...q.mod, to: 'turn' }); w.key = ` face${P.at} `; w.hitting = 1;
 }
