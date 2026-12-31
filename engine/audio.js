@@ -136,11 +136,11 @@ export function play(k, p = 1, x = 0, wait = 0) {
 export const surge = (id, x) => play(bank['pw-' + id]?.length ? 'pw-' + id : 'burst', 1, x);
 /* one of his lines, unless somebody is still talking. The music steps back while he says it */
 export const speaks = (id, when) => LINES[id]?.[when]?.length || 0;
-export function voice(id, when, wait = .14) {
+export function voice(id, when, x = 0, wait = .14) {
   const L = LINES[id]?.[when]; if (!ac || !on || !L) return; const t = ac.currentTime, turn = L.turn = ((L.turn ?? -1) + 1) % L.length, b = said[L[turn]]; if (!b || t < quiet) return; 
-  /* he starts just after the bang that goes with it. While he talks the music drops well back and the hits a little, each on a tap of its own, so a punch in the middle of it doesn't bring them up again */
-  const s = ac.createBufferSource(), at = t + wait, end = at + b.duration, w = gain(.1, room); s.buffer = b; s.connect(mouth); s.connect(w); s.start(at); quiet = end + .15;
-  for (const [g, to] of [[under, .42], [hits, .7], [crowd2, .6]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(to, at - .02, .035); g.gain.setTargetAtTime(1, end - .08, .16); }
+  /* he starts just after the bang that goes with it, and stands in the street like every other sound: about as loud as a punch, from his own side, with the street's echo on him. While he talks the music gives a little and the hits hardly, each on a tap of its own, so a punch in the middle of it doesn't bring them up again */
+  const s = ac.createBufferSource(), at = t + wait, end = at + b.duration, v = gain(1.4), w = gain(.3, room); let from = v; s.buffer = b; s.connect(v); if (ac.createStereoPanner) { from = ac.createStereoPanner(); from.pan.value = Math.max(-.4, Math.min(.4, (x || 0) / 8)); v.connect(from); } from.connect(mouth); from.connect(w); s.start(at); quiet = end + .15;
+  for (const [g, to] of [[under, .75], [hits, .92], [crowd2, .85]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(to, at - .02, .035); g.gain.setTargetAtTime(1, end - .08, .16); }
 }
 /* for tests: listen to what is really coming out */
 export const tap = () => { const a = ac.createAnalyser(); a.fftSize = 2048; main.connect(a); return [a, ac]; };
