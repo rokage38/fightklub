@@ -40,13 +40,14 @@ What you can change without a drawing:
 | `ending.third` | somebody or something else in the finisher, out of the same drawings: `[{ from, to, behind }]`, with what it does in `c` and where it is in `cx`, like `a` and `ax`. `crew: { c: 1 }` lets its walking go round and round. See `aram.js` and `hass.js` |
 | `ending.hack` | the finisher breaks the game itself: the loser is deleted, the bars fall off, the screen sticks, goes black and says who did it (`engine/hack.js`, what each number means is at the top). With a film in front of it the breaking starts when the film ends. See `aliab.js`; `python3 tools/hackfilm.py <folder of clips>` makes his film out of the five shots |
 | `ending.motor` | a car that pulls up behind them (`engine/motor.js`). See `aram.js` |
-| `call2`, `ending2` | a second finisher and its own six arrows. Both are shown, and the first arrow picks one, so the two must not start the same way. See `ro.js` |
+| `call2`, `ending2` | a second finisher and its own six arrows. Both are shown, and the first arrow picks one, so the two must not start the same way. Nobody has two at the moment: Ro's other one is put away in `ro.js` as `spare` |
 | `ending.open`, `ending.back`, `ending.front` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him and in front of him |
 | `ending.lift` | how much higher or lower each loser is held between two frames, for pictures that are drawn at different heights |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `bent` | `[move, picture]`: the picture to use for being doubled over or turned round by a blow. Pick one with both feet on the ground. Without it the pictures of the fall are used |
 | `catch` | what makes a well timed guard take hold of the arm and throw them: `cost`, seconds of power each catch uses up; `hurt`, how much of an ordinary throw it is worth |
+| `made.trap`, `made.stick`, `made.reply` | hands like Ro's. `trap` (forward and punch) goes through a guard once in `pry` ticks, for `pried` of its damage. `stick` (back and punch) turns a blow at the head or body away in the ticks between `feel`, and `reply` hits back by itself. Low blows, jumps, specials and grabs beat it, and any hit on him while his hands are out counts as a counter. `AFTER` in `engine/sim.js` keeps down what can follow either of them. See `ro.js` |
 | stretching | arms and legs that reach across the ring: `rubber=` the picture where the limb is home again, in `tools/draw/moves.py`. `pack.py` then notes how far each picture reaches (`tips`), the blow lands at whatever length meets the other one, and nothing can follow before it is home. From far out it hurts less (`THIN` in `engine/sim.js`). A move called `snare` is a throw from too far away: the hand goes out and brings them in. See `wishah.js` |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
@@ -129,7 +130,7 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 - In a Rumble only those two stand still (`f.lock`), and a blow from anybody else ends it. One against one the whole fight stops (`s.face`).
 - What the other one picked is never drawn before the event `faced`. Online that waits until it is certain.
 
-**`?charge` on the address** is the same face-off without cards: `engine/charge.js` draws the two of them charging at each other in slow motion, and what they pick grows out of that pose. No rule changes and nothing of a pick shows before the reveal is certain. The pictures (`art/charge`) are made by `tools/slowmo.py` out of the ones already there. To make it the normal game: `data-charge` on body in index.html.
+**`?charge` on the address** is the same face-off without cards: `engine/charge.js` draws the two of them charging at each other in slow motion, and what they pick grows out of that pose. No rule changes and nothing of a pick shows before the reveal is certain. The pictures (`art/charge`) are made by `tools/slowmo.py` out of the ones already there. To make it the normal game: `data-charge` on body in index.html. One against one it is a split screen: `img/reels/<id>-c.reel` (tools/charge-film.py, from the filmed clips) is the run and the wind-up, and a hit that gets through is the filmed punch. Whoever has no film is the drawn one in front of a painted world. Two who have both been filmed for it (`POSE`, `img/reels/<id>-p.reel`, tools/pose-film.py with the numbers in pose-film.json) hold one pose in slow motion, and both picks carry on from that same shot; the winner's half then takes the whole screen (`act()`, `Reel.add()`), and the film goes the moment the fight has the blow land.
 
 ## Training
 
