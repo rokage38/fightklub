@@ -192,3 +192,12 @@ The fight stays in the place its film ends in, and the next round is there too. 
 
 `engine/reel.js` cuts one fighter's filmed shots together with whoever they are fighting: the stare-down before the first bell, the special, and the winner walking out of the smoke. When a special lands (`scene()` in `engine/sim.js`) the fight stands still, the shots from `engine/scenes.js` play on the fight's own clock, and it goes on where the last shot left them: on the floor in a crater, or falling out of a wrecked car (`Wreck` in `engine/scenery.js`). A blocked special shows nothing, and the finishers are left alone. `img/reels/<id>-n|a|v.reel` holds the drawings (n: stare-down, a: what they do, v: what is done to them). No file, no shot: the fight goes on without it.
 For a new fighter: write their lines in `tools/draw/shots.py`, film one 15-second clip, find its cuts with `python3 tools/cuts.py <clip>`, put the times in `tools/reels.sh` and run `sh tools/reels.sh <folder with the clips> <id>`.
+
+## Off the bus (the platform fight, `?brawl`)
+
+A test link, not in the menus: `/?brawl` goes on to `brawl.html`. Use `/?brawl` rather than `brawl.html` itself, because a new build is only taken on by the front page. Knock them off the bus roof, three lives each; the more they are hit, the further they fly. 1 v 1, 3 or 4, the computer or two on one keyboard. No online play yet.
+
+- `engine/brawl/sim.js` is the rules (60 steps a second, no drawing, no clock, seeded), `brain.js` the computer, `draw.js` the picture (flat canvas, the normal sheets in `art/`), `main.js` the screens, keys, thumbs and pads.
+- Nobody holds a weapon: everybody fights with their own drawings. What drops in is his own power-up. `EVEN` in `sim.js` evens out who wins.
+- `node tools/brawl.mjs 40` checks every move of everybody and lets the computer fight itself (all cores, about 15 seconds).
+- Only Ro has drawings for running. The others lean into their walk.
