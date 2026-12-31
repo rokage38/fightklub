@@ -5,7 +5,9 @@ export class Brain {
   constructor(i, level = 1) { this.i = i; this.S = SHARP[level]; this.plan = NONE(); this.wait = 0; this.r = i * 977 + 31; this.held = 0; }
   rnd() { this.r = (this.r * 48271) % 2147483647; return this.r / 2147483647; }
   think(s) {
-    const f = s.f[this.i], u = NONE(), S = this.S, B = STAGE.bus; if (!f.lives || f.out) return u; if (this.held) { this.held--; return { ...this.plan, x: this.plan.x }; }
+    const f = s.f[this.i], u = NONE(), S = this.S, B = STAGE.bus; if (!f.lives || f.out) return u; /* a heavy one held back: longer when nobody is near, and all the way when his power is on */
+    if (f.st === 'hit' && f.m.hold && !f.m.gone && this.load > 0) { this.load--; const n = Math.min(...s.f.filter(q => q !== f && q.lives && !q.out).map(q => Math.hypot(q.x - f.x, q.y - f.y)), 9); if (!(f.m.ch === 1 && n < 4.4)) { this.last = { H: 1 }; const q = s.f.filter(q => q !== f && q.lives && !q.out).sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0]; return { ...u, H: 1, x: q ? Math.sign(q.x - f.x) * .5 : 0 }; } } if (f.st === 'special') return u;
+    if (this.held) { this.held--; return { ...this.plan, x: this.plan.x }; }
     /* off the bus: nothing else matters until he is back on it */
     const off = f.x < B.x0 ? 1 : f.x > B.x1 ? -1 : 0;
     if (!f.on && off && (f.y < 1.2 || Math.abs(f.x) > 9)) {
@@ -25,6 +27,7 @@ export class Brain {
     else if (gap < 1.4 && dy >= 1.3 && dy < 4) { if (f.on) u[this.rnd() < .5 && dy < 2 ? 'H' : 'jump'] = 1; else if (this.rnd() < .5) u.H = 1; else u.L = 1; }
     else if (gap < 1.2 && dy < -1.3) { if (f.on && f.on !== B) { u.y = -1; this.held = 6; } else if (!f.on && this.rnd() < S.hit * .6 && Math.abs(f.x) < B.x1) { u.y = -1; u.H = 1; } }
     else { u.x = way; if (gap < 3.4 && gap > 2.2 && f.on && this.rnd() < S.big * .4 && Math.abs(dy) < 1) u.H = 1; else if (dy > 1.6 && this.rnd() < .6 || this.rnd() < .08) u.jump = 1; else if (gap > 4 && !f.dodge && this.rnd() < .15) u.D = 1; }
+    this.load = u.H && f.on ? f.pw > 60 && this.rnd() < S.big + .2 ? 70 : this.rnd() < S.big * .4 ? 6 + this.rnd() * 40 | 0 : 0 : 0; if (f.pw > 80 && f.on && !u.H && gap > 1.6 && gap < 6 && Math.abs(dy) < 1.2 && this.rnd() < S.big * .5) { u.jump = u.L = u.D = 0; u.H = 1; u.x = way; u.y = 0; this.load = 70; }
     this.plan = u; return this.edge(f, { ...u });
   }
   /* he doesn't follow anybody over the edge */
