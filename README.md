@@ -130,7 +130,7 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 - In a Rumble only those two stand still (`f.lock`), and a blow from anybody else ends it. One against one the whole fight stops (`s.face`).
 - What the other one picked is never drawn before the event `faced`. Online that waits until it is certain.
 
-**`?charge` on the address** is the same face-off without cards: `engine/charge.js` draws the two of them charging at each other in slow motion, and what they pick grows out of that pose. No rule changes and nothing of a pick shows before the reveal is certain. The pictures (`art/charge`) are made by `tools/slowmo.py` out of the ones already there. To make it the normal game: `data-charge` on body in index.html.
+**`?charge` on the address** is the same face-off without cards: `engine/charge.js` draws the two of them charging at each other in slow motion, and what they pick grows out of that pose. No rule changes and nothing of a pick shows before the reveal is certain. The pictures (`art/charge`) are made by `tools/slowmo.py` out of the ones already there. To make it the normal game: `data-charge` on body in index.html. One against one it is a split screen: `img/reels/<id>-c.reel` (tools/charge-film.py, from the filmed clips) is the run and the wind-up, and a hit that gets through is the filmed punch. Whoever has no film is the drawn one in front of a painted world.
 
 ## Training
 
