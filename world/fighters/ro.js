@@ -27,8 +27,7 @@ export default {
     reply: { pics: [['block', 0], ['toss', 5], ['rollA', 1], ['rollA', 1], ['jab', 5], ['jab', 6], ['jab', 7]], move: { fps: 26, y: 1.42, dmg: 7, step: 1.8, tip: .75, hit: [2, 3], chain: 5, kind: 'mid' } },
   },
   code: 'GLHLL',
-  /* two endings, so two codes: the first arrow picks one */
-  call: 'LLDURU', call2: 'RRLRLR',
+  call: 'RRLRLR',
   grabs: { f: ['OPEN HAND', 'cross'], u: ['RISING FIST', 'upper'], d: ['SIT DOWN', 'knee'] },
   combos: {
     ...rolling, [L(11)]: ['cross', { end: 'push', shove: 1.3, x: even(11, 1), name: 'ROLLING PUNCH' }],
@@ -45,9 +44,10 @@ export default {
   /* which picture of 'down' has him on one knee */
   bent: ['down', 0],
   kneel: 23,
-  /* the other one throws a last punch and never finishes it: time stops, the arena turns into its own blueprint and comes apart, and one light touch sends them down through three floors.
+  /* put away since 31 December: ONE INCH is a film and this one never was. Nothing reads `spare`. To bring it back, call it ending2 and give him call2: 'LLDURU'.
+     The other one throws a last punch and never finishes it: time stops, the arena turns into its own blueprint and comes apart, and one light touch sends them down through three floors.
      A hand closes, everything is back where it was, and he bows. ruin: what engine/demolish.js does when. art/ro-fin: touch, fist and bow */
-  ending: {
+  spare: {
 name: 'DEMOLITION', len: 700, art: 'ro-fin', quake: [548, 562, .09],
     ruin: { x: 0, to: 550, r: [[40, 0], [96, 12, 1.6]], e: [[92, 0], [186, 1], [508, 1], [548, 0, 2.2]], ink: [[52, 0], [58, 1], [268, 1], [282, 0]], drop: [[288, 0], [330, 9, 2], [507, 9], [508, 0]], touch: [232, 1.05, 1.32], fall: [332, 458] }, pivot: .85, vr: [[290, 0], [314, -.35], [331, -.9], [332, -1.1], [371, -2.4], [408, -4.2], [446, -5.9], [458, -6.6], [459, 0], [700, 0]],
     a: [[0, 'idle', 0, 1], [188, 'touch', 0, .24], [262, 'touch', 9, .3], [282, 'idle', 0, 1], [462, 'fist', 0, .55], [560, 'fist', 12, 0], [592, 'bow', 0, .55]],
@@ -69,7 +69,7 @@ name: 'DEMOLITION', len: 700, art: 'ro-fin', quake: [548, 562, .09],
   },
   /* ONE INCH. The rolling punch, faster and faster, and it stops dead with his knuckles an inch off their nose. Silence. One lamp. An open hand closes, moves an inch, and nothing happens at all.
      He puts his hands together and bows, and then it arrives: they leave, and the car they meet is a write-off. art/ro-fin: fists, storm, reach, inch, close */
-  ending2: {
+  ending: {
     name: 'ONE INCH', len: 790, front: 5.4, art: 'ro-fin',
     /* everybody is drawn falling at a height of their own: this puts each of them in the dent in the car */
     lift: { from: 486, to: 560, pun: -.4, gus: -.34, yas: .16, aram: .09, hass: -.58, bk: -.34, ahmz: -.26, scribz: .16 }, pivot: .85,
