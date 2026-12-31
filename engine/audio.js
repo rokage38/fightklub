@@ -36,9 +36,9 @@ function deck(T, b, t, rate = 1) {
 }
 /* THE GAME IS THE DJ. From one fight song to the next: two of about the same speed are laid over each other, beat on beat, and the bass changes hands on the first beat of a bar. Two that are not: the old one is spun back on the beat, and the new one drops where the next beat would have been. how: what the last one was, for tests */
 let how = null; export const mixed = () => how;
-function mix(old, T, b) {
+function mix(old, T, b, hard = false) {
   const t = ac.currentTime + .06, beat = d => (d.T.to - d.T.from) / d.T.beats / d.rate, one = beat(old), own = (T.to - T.from) / T.beats, rate = own / one, next = n => old.t + Math.ceil((t - old.t) / (one * n)) * one * n;
-  if (Math.abs(rate - 1) < .04) {
+  if (!hard && Math.abs(rate - 1) < .04) {
     const a = next(4), z = a + one * 8, d = now = deck(T, b, a, rate); d.busy = z + one; how = { way: 'blend', from: old.name, to: want, at: a, over: z, one, rate };
     d.m.gain.setValueAtTime(0, a); d.m.gain.linearRampToValueAtTime(.85, a + one * 4); d.m.gain.setValueAtTime(1, z); d.thin.frequency.setValueAtTime(420, a); d.thin.frequency.setValueAtTime(12, z);
     old.thin.frequency.cancelScheduledValues(t); old.thin.frequency.setTargetAtTime(12, t, .02); old.thin.frequency.setValueAtTime(420, z); old.r?.gain.setTargetAtTime(0, t, .05); old.m.gain.setValueAtTime(1, z); old.m.gain.linearRampToValueAtTime(0, z + one * 4); old.s.stop(z + one * 4 + .1);
@@ -46,6 +46,18 @@ function mix(old, T, b) {
     const a = next(1), z = a + Math.max(one, .5), d = now = deck(T, b, z); d.busy = z; how = { way: 'spin', from: old.name, to: want, at: a, over: z, one, rate: 1 }; d.m.gain.setValueAtTime(1, Math.max(0, z - .003));
     old.m.gain.cancelScheduledValues(t); old.m.gain.setValueAtTime(1, t); old.m.gain.setValueAtTime(1, a - .006); old.m.gain.linearRampToValueAtTime(0, a); old.s.stop(a + .02); back(old, a, z - a);
   }
+}
+/* somebody has tapped the DJ: whatever is on is spun back at once, a finisher's song too, and this one drops */
+export async function spin(name) {
+  if (!ac || !TUNES[name]?.beats || hero || now?.busy > ac.currentTime) return false; if (!song[name] || song[name] === 1) await ahead(name); for (let i = 0; i < 60 && song[name] === 1; i++) await new Promise(ok => setTimeout(ok, 50)); const b = song[name]; if (!b || b === 1 || hero) return false; const T = TUNES[name], e = bed; owing = null; want = name;
+  if (e && e.t <= ac.currentTime) { const was = now, v = gain(1); mix({ name: e.T.file, T: { from: IN, to: e.T.to, beats: e.T.beats, g: e.v.gain.value }, b: e.b, t: e.t - e.p, rate: 1, m: v, thin: e.thin, s: { stop() {} } }, T, b, true); const a = how.at; bed = null; e.v.gain.cancelScheduledValues(0); e.v.gain.setValueAtTime(e.v.gain.value, ac.currentTime); e.v.gain.setValueAtTime(0, a); e.r.gain.setTargetAtTime(0, ac.currentTime, .03); for (const s of [e.s, e.n]) s.stop(a + .1); if (was) { was.m.gain.setTargetAtTime(0, ac.currentTime, .01); was.s.stop(ac.currentTime + .1); } stay.gain.cancelScheduledValues(0); stay.gain.setValueAtTime(0, ac.currentTime); stay.gain.setValueAtTime(1, a); return true; }
+  if (!now?.T.beats || now.name === name) return false; mix(now, T, b, true); return true;
+}
+/* for the DJ (monkey.js): where in the song it is, in beats, how far out the bass is, and whether a record is being pulled back this very moment */
+export function jam() {
+  if (!ac || !on) return null; const t = ac.currentTime, back = how?.way === 'spin' && t >= how.at && t < how.over; if (hero) return { song: 'own', beat: (t - hero.from) * 2, k: 0, back };
+  if (bed && t >= bed.t) return { song: 'own', beat: (t - bed.t + bed.p + IN - bed.T.on) / ((bed.T.to - IN) / bed.T.beats), k: bed.k, back, full: t < full };
+  if (!now?.T.beats) return null; return { song: now.name, beat: Math.max(0, t - now.t) / ((now.T.to - now.T.from) / now.T.beats / now.rate), k: now.k, back, full: t < full, mixing: how?.way === 'blend' && t >= how.at && t < how.over };
 }
 /* the record pulled back by hand: the last bit of it backwards, fast and then slower */
 function back(d, a, secs) {
@@ -80,7 +92,7 @@ function lay(t, secs) {
   const T = LOOPS[past.A.file], b = rounds[T?.file]; if (!b || b === 1) return false; lift(); const L = T.to - IN, one = L / T.beats, p = (((t - past.from + T.off - IN) % L) + L) % L, s = ac.createBufferSource(), v = gain(0), thin = ac.createBiquadFilter(), bus = gain(1, under);
   s.buffer = b; s.loop = true; s.loopStart = IN; s.loopEnd = T.to; thin.type = 'highpass'; thin.frequency.value = 12; thin.Q.value = .8; s.connect(v); v.connect(thin); thin.connect(bus); s.start(t, IN + p); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(LOUD, t + secs);
   const { n, f, r } = swell(one, bus); n.start(t, (((p + IN - T.on) % one) + one) % one);
-  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); bed = { A: past.A, T, s, n, v, thin, f, r, bus, t, k: 0, g: LOUD }; return true;
+  stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); bed = { A: past.A, T, b, p, s, n, v, thin, f, r, bus, t, k: 0, g: LOUD }; return true;
 }
 function lift(tc = .3) { if (!bed) return; const b = bed, t = ac.currentTime; bed = null; b.v.gain.cancelScheduledValues(t); b.v.gain.setTargetAtTime(0, t, tc); b.r.gain.setTargetAtTime(0, t, tc); for (const s of [b.s, b.n]) s.stop(Math.max(b.t, t) + tc * 6); if (!hero) { stay.gain.cancelScheduledValues(t); stay.gain.setTargetAtTime(1, t, .4); } }
 /* the next round: down to where a fight's music is. False if there is nothing to carry on with yet */

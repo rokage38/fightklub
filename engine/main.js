@@ -5,6 +5,7 @@ import { Wreck } from './scenery.js';
 import { buildCrowd } from './crowd.js';
 import { FX } from './fx.js';
 import * as snd from './audio.js';
+import { Monkey } from './monkey.js';
 import { Sim, Brain, NONE, NAMES, POWERS, ROLL } from './sim.js';
 import { SPECIAL } from './specials.js';
 import { Lights } from './lights.js';
@@ -334,6 +335,8 @@ let crowdUp = 0;
 /* how near an ending is, 0 to 1, for the song that is carrying on: it holds its breath. loose: somebody has just got away, and for a moment all of it is back */
 let loose = 0; const nearing = () => sim.phase === 'finish' ? 1 : sim.phase === 'fight' && time > loose ? cl((36 - Math.min(sim.f[0].hp, sim.f[1].hp)) / 30, 0, 1) : 0;
 /* ---- draw ---- */
+/* the DJ. A tap on him and he spins the record back and puts on the next one */
+const monkey = new Monkey(snd, async () => { shuffle(); if (await snd.spin(tuneOf()) && match) match.song = null; });
 /* he is drawn on his way from the last tick to this one, never past it, so he glides on a fast screen and in slow motion and stops dead where he stops */
 const glide = (a, b) => b === undefined || Math.abs(a - b) > .6 ? a : b + (a - b) * cl(acc, 0, 1);
 /* over backwards, tucked up: his crouching picture turned round its own middle */
@@ -423,7 +426,7 @@ export function frame(ms) {
   if (entering && sim && !(sim.hold > 0)) opening(); crowdUp *= Math.pow(.985, dt); let fr = Math.max(.4, slow);
   const act = acting(), shot = act || !sim?.show && (!film?.F.reel || cine.tail) && cine.step(dt); if (act || shot && film) { drama.update(dt, time, sim, film); return; }
   if (film) { const was = film.done; fr = film.step(dt); if (film.done && !was) { film.end = film.beat; scored(); } if (film.reeling) { cine.at(film.t); fx.update(dt); drama.update(dt, time, sim, film); return; } if (film.F.reel && cine.on) cine.stop(); drama.ends(film); if (film.camera(cam, dt, tall)) for (let i = 0; i < 12; i++) crowd.update(time, .6, cam, aim); aim.set(film.at(1), 1, Z); film.draw(cam); crowdUp = Math.max(crowdUp, .5); } else { camera(dt); if (sim) draw(dt); } drama.update(dt, time, sim, film); if (story.on) story.watch(sim, i => cards[i].mat);
-  thrown.update(dt * fr * (sim?.stop > 0 ? 0 : slow)); wreck.update(dt * fr, drama.wet); rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim && !ring.on) snd.tense(nearing()); if (sim) hud(); else lobby.pad(); ease(raw); show();
+  thrown.update(dt * fr * (sim?.stop > 0 ? 0 : slow)); wreck.update(dt * fr, drama.wet); rails.update(dt * fr * (sim?.stop > 0 ? .5 : 1)); stage.update(time, dt); monkey.update(!!sim && state === 'play' && !ring.on && !school.on && !film && opt.mode !== 'watch'); crowd.update(time, .3 + crowdUp * .7, cam, aim); fx.update(dt * fr); snd.hype(sim ? .3 + crowdUp * .6 : 0); if (sim && !ring.on) snd.tense(nearing()); if (sim) hud(); else lobby.pad(); ease(raw); show();
 }
 /* with the arena taken apart there is only what is left of it to draw */
 function show() { hack.before(film); render(); hack.after(film); }
