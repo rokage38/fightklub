@@ -36,7 +36,7 @@ export class ChargeOff extends FaceOff {
   /* and: scene, art, loadArt(path), Z, tall(), fx, snd, guarded(f) somebody ran on to his guard, landed(f) his blow is there */
   constructor(G) { super(G); this.plain = 1; this.run = {}; this.after = null; this.k = 0; this.sky = new Sky(G.scene); this.lines(); }
   /* the ones in this fight, and nobody else's: they are large */
-  load(ids, many) { if (!many) { this.G.cine.warm(ids.filter(id => REEL.has(id)), 'c'); if (ids.every(id => POSE.has(id))) this.G.cine.warm(ids, 'p'); } for (const id in this.run) if (!ids.includes(id)) { this.run[id].then(a => a?.tex?.forEach(t => t.dispose())); delete this.run[id]; } for (const id of ids) this.run[id] ||= this.G.loadArt(`charge/${id}`, many).then(a => { if (this.run[id]) this.run[id].art = a; return a; }, () => null); }
+  load(ids, many) { if (!many) { this.G.cine.warm(ids.filter(id => REEL.has(id)), 'c'); if (ids.every(id => POSE.has(id))) this.G.cine.warm(ids, 'ph'); } for (const id in this.run) if (!ids.includes(id)) { this.run[id].then(a => a?.tex?.forEach(t => t.dispose())); delete this.run[id]; } for (const id of ids) this.run[id] ||= this.G.loadArt(`charge/${id}`, many).then(a => { if (this.run[id]) this.run[id].art = a; return a; }, () => null); }
   /* ---- the picture ---- */
   now(s, f) { const P = s.face || f.lock; return P && (P.by === f.i || P.of === f.i) ? P : null; }
   /* 0 to 1, how far into the run, and then 0 to 1 how far into what was picked. Nothing of a pick is ever drawn before it is certain online too */
