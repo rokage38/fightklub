@@ -5,7 +5,7 @@ import { CAST as ALL, SHADOW } from './lobby.js';
 import { NAMES } from './sim.js';
 import { Clip } from './clip.js';
 import { kept, turn } from './lock.js';
-const KEY = 'fkstory', art = p => new URL(`../${p}`, import.meta.url).href, CAST = ALL.filter(id => id !== 'mo'), face = (id, seen) => id === 'mo' && !seen ? SHADOW : `<img src="${art(`art/${id}-face.webp`)}" alt="">`, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
+const KEY = 'fkstory', art = p => new URL(`../${p}`, import.meta.url).href, CAST = ALL.filter(id => ['ro', 'gus', 'yas', 'bk', 'aram', 'ahmz', 'hass', 'pun', 'scribz'].includes(id)), face = (id, seen) => id === 'mo' && !seen ? SHADOW : `<img src="${art(`art/${id}-face.webp`)}" alt="">`, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
 let ALLOUT, CHAPTERS, GAME1, MO, NEXT, VERDICT, TOLD, TRUE, open = false;
 /* the words are here */
 function take(book) { ({ ALLOUT, CHAPTERS, GAME1, MO, NEXT, VERDICT } = book); TOLD = Object.keys(MO); TRUE = Object.fromEntries(CHAPTERS.flatMap(c => [...c.before, ...c.after]).filter(q => q.ask && TOLD.includes(q.ask)).map(q => [q.ask, q.a.true ? 'a' : 'b'])); open = true; }
@@ -41,7 +41,8 @@ export class Story {
   }
   async open() { if (!open) { const b = await kept(); if (b) take(b); else { this.door(); return; } } this.G.$('#story').hidden = false; if (this.run) this.play(); else this.start(); }
   start() { this.kept.run = { n: 0, at: 'before', say: {}, lost: 0, here: 0 }; this.save(); this.play(); }
-  shut() { if (!this.on && !this.shown) return; this.talk = null; this.clip.off(1); this.G.$('#story').hidden = true; if (this.on) this.leave(); if (this.G.state === 'title') this.G.$('#tale').focus({ preventScroll: true }); }
+  /* backing out while a fight loads: it has to finish loading first, and then it is left at once (fight) */
+  shut() { if (!this.on && !this.shown) return; if (this.busy === 'LOADING') { this.backed = 1; this.button('GOING BACK', null, true); return; } this.talk = null; this.clip.off(1); this.G.$('#story').hidden = true; if (this.on) this.leave(); if (this.G.state === 'title') this.G.$('#tale').focus({ preventScroll: true }); }
   top(big, small) { const { $ } = this.G; $('#story h2').textContent = big; $('#story h3').textContent = small; }
   button(t, f, busy = false) { const b = this.G.$('#sgo'); b.textContent = t; b.hidden = !t; b.disabled = busy; if (f) this.press = f; if (t && !busy) b.focus({ preventScroll: true }); }
   extra(...l) { this.G.$('#sextra').replaceChildren(...l.map(([t, f]) => { const b = el('button', 'opt', t); b.onclick = () => { this.G.snd.play('ui'); f(); }; return b; })); }
@@ -100,16 +101,16 @@ export class Story {
   drive(still) { if (still) return; const d = this.G.$('#sdrive'); d.innerHTML = `<img src="${art('img/car-van.webp')}" alt=""><b>...</b>`; d.className = ''; void d.offsetWidth; d.className = 'go'; this.G.snd.play('rush', .5); }
   /* ---- the fight ---- */
   async fight() {
-    if (this.busy) return; const { G } = this, { opt, snd } = G, R = this.run, F = this.ch.fight; this.talk = null; snd.play('grab'); this.busy = 'LOADING'; if (!this.on) { this.on = true; this.was1 = { ...opt }; document.body.classList.add('tale'); } Object.assign(opt, { who: this.me, mode: 'cpu', lvl: R.here > 1 || this.heat.hot < 0 ? 'easy' : 'normal' }); G.travel(this.ch.place); this.button('LOADING', null, true); this.extra(); G.$('#smen').hidden = true; const seq = this.seq = {}; let ok = false;
-    G.names(F.names); if (F.crowd) { ok = await G.rumble(this.me, F.crowd, this.heat.first, p => { if (this.seq === seq) this.load(p); }, F.with).catch(e => { console.warn(e); return false; }); } else { opt.foe = this.foe; ok = await G.begin(); } this.busy = ''; if (this.seq !== seq) return;
+    if (this.busy) return; const { G } = this, { opt, snd } = G, R = this.run, F = this.ch.fight; this.talk = null; snd.play('grab'); this.busy = 'LOADING'; this.backed = 0; if (!this.on) { this.on = true; this.was1 = { ...opt }; document.body.classList.add('tale'); } Object.assign(opt, { who: this.me, mode: 'cpu', lvl: R.here > 1 || this.heat.hot < 0 ? 'easy' : 'normal' }); G.travel(this.ch.place); this.button('LOADING', null, true); this.extra(); G.$('#smen').hidden = true; const seq = this.seq = {}; let ok = false;
+    G.names(F.names); if (F.crowd) { ok = await G.rumble(this.me, F.crowd, this.heat.first, p => { if (this.seq === seq) this.load(p); }, F.with).catch(e => { console.warn(e); return false; }); } else { opt.foe = this.foe; ok = await G.begin(); } this.busy = ''; if (this.seq !== seq) return; if (this.backed) { this.backed = 0; G.clear(); this.shut(); return; }
     if (!ok) { this.button('TRY AGAIN', () => this.fight()); return; } G.$('#story').hidden = true; if (!F.crowd) this.face();
   }
-  load(p) { if (this.busy) this.button(`LOADING ${p}%`, null, true); }
+  load(p) { if (this.busy && !this.backed) this.button(`LOADING ${p}%`, null, true); }
   /* the start of a round: what you said has got there first. Mo is a shadow in it until the jacket comes off */
   set(sim) { const g = sim.f.find(f => f.id !== this.me) || sim.f[1], R = this.run; if (this.mo) { sim.cine = 0; sim.fin = [false, false]; g.hp = g.lag = R.hp ?? 100 - this.truths * 5; this.coat = g.hp <= 50; this.lit = this.coat ? 0 : .93; } else if (this.heat.hot > 0) g.pw = 100; else if (this.heat.hot < 0) g.hp = g.lag = 88; }
   /* every picture: Mo is a shadow, and half way down the jacket comes off and there he is */
   watch(sim, card) {
-    if (!this.mo || !sim || sim.rumble) return; const i = sim.f.findIndex(f => f.id !== this.me), g = sim.f[i]; if (this.coat) this.lit = Math.max(0, this.lit - .02); card(i).userData.shade?.value.set(.012, .012, .03, this.lit); this.left = g.hp; if (!this.coat) g.pw = 0;
+    if (!sim || sim.rumble || !this.mo) return; const i = sim.f.findIndex(f => f.id !== this.me), g = sim.f[i]; if (this.coat) this.lit = Math.max(0, this.lit - .02); card(i).userData.shade?.value.set(.012, .012, .03, this.lit); this.left = g.hp; if (!this.coat) g.pw = 0;
     if (!this.coat && g.hp <= 50 && g.hp > 0 && sim.phase === 'fight') { this.coat = true; this.run.seen = 1; this.save(); g.pw = 100; this.G.brain(i, this.level + .22); this.G.say('THE JACKET COMES OFF', 1700, 'low lime'); this.G.snd.play('drone', 1.4); this.G.snd.play('hey', 1.2); }
   }
   get called() { return this.mo ? 'MO' : ''; }
