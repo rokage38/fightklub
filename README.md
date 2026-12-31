@@ -73,7 +73,7 @@ One file in `world/arenas`, one entry in `PLACES`, and a 960 by 720 picture `img
 
 ## Music
 
-`snd/music-menu.mp3` and `snd/music-fight.mp3`, set in `MUSIC` at the bottom of `world/world.js`: which part loops, and how loud. The fights draw from the tunes in `FIGHTS` like a shuffled deck: all of them once before one comes round again, never the same one twice running. A new one for every round, unless somebody's own song goes on, and for a fight that was left early.
+`snd/music-*.mp3`, set in `MUSIC` at the bottom of `world/world.js`: which part loops, and how loud. The fights draw from the tunes in `FIGHTS` like a shuffled deck: all of them once before one comes round again, never the same one twice running. A new one for every round, unless somebody's own song goes on, and for a fight that was left early. Songs with `beats` are mixed (`mix` in `engine/audio.js`): under 4% apart in speed they are laid over each other on the beat, otherwise the old one is spun back and the new one drops on the next beat. As somebody gets low the bass goes out, and a big blow slams it back in for two bars (`tense`, `slam`).
 
 Somebody's own track for their ending: `sh tools/anthem.sh song.mp3 bk 63.5` cuts it, then add it to `ANTHEMS` there. Its drop lands on the big hit (`node tools/hits.mjs`). To put every blow on the beat, give the ending a `song` with `beats`, as in `world/fighters/yas.js`.
 

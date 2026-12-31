@@ -23,10 +23,35 @@ const song = {}; let want = null, now = null;
 export function ahead(name) { if (!ac || song[name] || !TUNES[name]) return Promise.resolve(); song[name] = 1; /* unpacked, a song is twenty megabytes, so the ones that are over are let go */ for (const k in song) if (k !== name && k !== 'menu' && k !== want && k !== now?.name && song[k] !== 1) delete song[k]; return get(TUNES[name].file).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).then(b => { song[name] = b; if (want === name) score(name); }).catch(e => { song[name] = 0; console.warn('No music', name, e); }); }
 /* which tune should be on: a name from TUNES, or anything else for none. It fades over, and starts from the top each time. A: whose song goes on instead, if somebody's does */
 export function score(name, A = null) {
-  owing = null; if (A && carry(A)) return; owing = A; lift();
-  want = TUNES[name] ? name : null; if (!ac || now?.name === want) return; if (now) { now.v.gain.setTargetAtTime(0, ac.currentTime, .22); now.s.stop(ac.currentTime + 1.6); now = null; } if (!want) return;
-  const T = TUNES[want]; if (!song[want]) { ahead(want); return; }
-  if (song[want] === 1) return; const s = ac.createBufferSource(), v = gain(0, tune); s.buffer = song[want]; s.loop = true; s.loopStart = T.from; s.loopEnd = T.to; s.connect(v); s.start(0, T.first ?? T.from); v.gain.setTargetAtTime(T.g, ac.currentTime, .12); now = { name: want, s, v };
+  owing = null; if (A && carry(A)) return; owing = A; const quiet = !ac || bed || hero || stay.gain.value < .5; lift();
+  want = TUNES[name] ? name : null; if (!ac || now?.name === want) return; const old = now, T = TUNES[want];
+  if (want && song[want] !== undefined && song[want] !== 1 && song[want] && old?.T.beats && T.beats && !quiet) { mix(old, T, song[want]); return; }
+  if (old) { old.m.gain.setTargetAtTime(0, ac.currentTime, .22); old.s.stop(ac.currentTime + 1.6); now = null; } if (!want) return;
+  if (!song[want]) { ahead(want); return; } if (song[want] === 1) return; now = deck(T, song[want], ac.currentTime); now.m.gain.setTargetAtTime(1, ac.currentTime, .12);
+}
+/* one turntable. t: when it starts, from the first beat of a bar. rate: how fast it turns. m: the fader, thin: takes the bass out, r: the air that swells on every beat */
+function deck(T, b, t, rate = 1) {
+  const s = ac.createBufferSource(), v = gain(T.g), m = gain(0, tune), thin = ac.createBiquadFilter(), d = { name: want, T, s, v, m, thin, g: T.g, k: 0, b, t, rate }; s.buffer = b; s.loop = true; s.loopStart = T.from; s.loopEnd = T.to; s.playbackRate.value = rate; thin.type = 'highpass'; thin.frequency.value = 12; thin.Q.value = .8; s.connect(v); v.connect(thin); thin.connect(m); s.start(t, T.from + (T.bar ? T.bar * (T.to - T.from) / T.beats : 0));
+  if (T.beats) { const a = swell((T.to - T.from) / T.beats / rate, m); a.n.start(t); Object.assign(d, a); s.onended = () => { try { a.n.stop(); } catch { /* it never began */ } }; } return d;
+}
+/* THE GAME IS THE DJ. From one fight song to the next: two of about the same speed are laid over each other, beat on beat, and the bass changes hands on the first beat of a bar. Two that are not: the old one is spun back on the beat, and the new one drops where the next beat would have been. how: what the last one was, for tests */
+let how = null; export const mixed = () => how;
+function mix(old, T, b) {
+  const t = ac.currentTime + .06, beat = d => (d.T.to - d.T.from) / d.T.beats / d.rate, one = beat(old), own = (T.to - T.from) / T.beats, rate = own / one, next = n => old.t + Math.ceil((t - old.t) / (one * n)) * one * n;
+  if (Math.abs(rate - 1) < .04) {
+    const a = next(4), z = a + one * 8, d = now = deck(T, b, a, rate); d.busy = z + one; how = { way: 'blend', from: old.name, to: want, at: a, over: z, one, rate };
+    d.m.gain.setValueAtTime(0, a); d.m.gain.linearRampToValueAtTime(.85, a + one * 4); d.m.gain.setValueAtTime(1, z); d.thin.frequency.setValueAtTime(420, a); d.thin.frequency.setValueAtTime(12, z);
+    old.thin.frequency.cancelScheduledValues(t); old.thin.frequency.setTargetAtTime(12, t, .02); old.thin.frequency.setValueAtTime(420, z); old.r?.gain.setTargetAtTime(0, t, .05); old.m.gain.setValueAtTime(1, z); old.m.gain.linearRampToValueAtTime(0, z + one * 4); old.s.stop(z + one * 4 + .1);
+  } else {
+    const a = next(1), z = a + Math.max(one, .5), d = now = deck(T, b, z); d.busy = z; how = { way: 'spin', from: old.name, to: want, at: a, over: z, one, rate: 1 }; d.m.gain.setValueAtTime(1, Math.max(0, z - .003));
+    old.m.gain.cancelScheduledValues(t); old.m.gain.setValueAtTime(1, t); old.m.gain.setValueAtTime(1, a - .006); old.m.gain.linearRampToValueAtTime(0, a); old.s.stop(a + .02); back(old, a, z - a);
+  }
+}
+/* the record pulled back by hand: the last bit of it backwards, fast and then slower */
+function back(d, a, secs) {
+  const { b, T } = d, L = T.to - T.from, end = T.from + ((((a - d.t) * d.rate + (T.bar || 0) * L / T.beats) % L) + L) % L, n = Math.round(b.sampleRate * 1.6), x = ac.createBuffer(b.numberOfChannels, n, b.sampleRate), e = Math.round(end * b.sampleRate), from = Math.round(T.from * b.sampleRate), len = Math.round(L * b.sampleRate);
+  for (let c = 0; c < b.numberOfChannels; c++) { const i = b.getChannelData(c), o = x.getChannelData(c); for (let k = 0; k < n; k++) o[k] = i[from + (((e - from - k) % len) + len) % len] || 0; }
+  const s = ac.createBufferSource(), v = gain(0, tune); s.buffer = x; s.connect(v); s.playbackRate.setValueAtTime(3.4, a); s.playbackRate.exponentialRampToValueAtTime(.5, a + secs); v.gain.setValueAtTime(0, a); v.gain.linearRampToValueAtTime(d.T.g * 1.1, a + .008); v.gain.setValueAtTime(d.T.g * 1.1, a + secs * .75); v.gain.linearRampToValueAtTime(0, a + secs); s.start(a); s.stop(a + secs + .02);
 }
 /* somebody's own track (anthems.js). It has a line of its own, so nothing else turns it down, and the arena's music makes way for it. lead: seconds from now until its drop should come. Without one that has arrived, nothing changes */
 const own = {}; let hero = null, lines, stay;
@@ -46,12 +71,15 @@ function looped(A) {
 }
 /* over into the loop while his own track fades out, which it does in its last three seconds */
 function hand() { lay(Math.max(ac.currentTime + .05, past.end - 3), 1.1); }
-let air = null; function lay(t, secs) {
+/* a breath of noise that swells on every beat, silent until an ending is near. one: a beat, in seconds */
+let air = null; function swell(one, to) {
+  if (!air) { air = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = air.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = ac.createBufferSource(), f = ac.createBiquadFilter(), r = gain(0, to), w = ac.createBuffer(1, Math.round(one * ac.sampleRate), ac.sampleRate), y = w.getChannelData(0), x = air.getChannelData(0); for (let i = 0; i < y.length; i++) { const u = i / y.length; y[i] = x[i % x.length] * u * u * Math.min(1, (1 - u) * 40); }
+  n.buffer = w; n.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .9; n.connect(f); f.connect(r); return { n, f, r };
+}
+function lay(t, secs) {
   const T = LOOPS[past.A.file], b = rounds[T?.file]; if (!b || b === 1) return false; lift(); const L = T.to - IN, one = L / T.beats, p = (((t - past.from + T.off - IN) % L) + L) % L, s = ac.createBufferSource(), v = gain(0), thin = ac.createBiquadFilter(), bus = gain(1, under);
   s.buffer = b; s.loop = true; s.loopStart = IN; s.loopEnd = T.to; thin.type = 'highpass'; thin.frequency.value = 12; thin.Q.value = .8; s.connect(v); v.connect(thin); thin.connect(bus); s.start(t, IN + p); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(LOUD, t + secs);
-  /* a breath of noise that swells on every beat, silent until an ending is near */
-  if (!air) { air = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = air.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = ac.createBufferSource(), f = ac.createBiquadFilter(), r = gain(0, bus), w = ac.createBuffer(1, Math.round(one * ac.sampleRate), ac.sampleRate), y = w.getChannelData(0), x = air.getChannelData(0); for (let i = 0; i < y.length; i++) { const u = i / y.length; y[i] = x[i % x.length] * u * u * Math.min(1, (1 - u) * 40); }
-  n.buffer = w; n.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .9; n.connect(f); f.connect(r); n.start(t, (((p + IN - T.on) % one) + one) % one);
+  const { n, f, r } = swell(one, bus); n.start(t, (((p + IN - T.on) % one) + one) % one);
   stay.gain.cancelScheduledValues(ac.currentTime); stay.gain.setTargetAtTime(0, ac.currentTime, .12); bed = { A: past.A, T, s, n, v, thin, f, r, bus, t, k: 0, g: LOUD }; return true;
 }
 function lift(tc = .3) { if (!bed) return; const b = bed, t = ac.currentTime; bed = null; b.v.gain.cancelScheduledValues(t); b.v.gain.setTargetAtTime(0, t, tc); b.r.gain.setTargetAtTime(0, t, tc); for (const s of [b.s, b.n]) s.stop(Math.max(b.t, t) + tc * 6); if (!hero) { stay.gain.cancelScheduledValues(t); stay.gain.setTargetAtTime(1, t, .4); } }
@@ -62,9 +90,11 @@ function carry(A) {
 }
 /* k: how near another ending is, 0 to 1. The bass goes out of the song little by little and the air swells on every beat, so that something is missing until it lands. Back to 0 and all of it is there again at once */
 export function tense(k) {
-  if (!bed || bed.g === LOUD || k !== 0 && k !== 1 && Math.abs(k - bed.k) < .04 || k === bed.k) return; const t = ac.currentTime, tc = k < bed.k ? .05 : .5; bed.k = k;
-  bed.thin.frequency.setTargetAtTime(12 * Math.pow(45, k), t, tc); bed.v.gain.setTargetAtTime(bed.g * (1 + .9 * k), t, tc); bed.r.gain.setTargetAtTime(.16 * k * k, t, tc); bed.f.frequency.setTargetAtTime(900 + 3600 * k, t, tc);
+  const d = bed || now; if (!d?.r || d === bed && d.g === LOUD) return; const t = ac.currentTime; if (t < (d.busy || 0)) return; if (t < full) k = 0; if (k !== 0 && k !== 1 && Math.abs(k - d.k) < .04 || k === d.k) return; const tc = k < d.k ? .05 : .5; d.k = k;
+  d.thin.frequency.setTargetAtTime(12 * Math.pow(45, k), t, tc); d.v.gain.setTargetAtTime(d.g * (1 + .9 * k), t, tc); d.r.gain.setTargetAtTime(.16 * k * k * (d === bed ? 1 : .8), t, tc); d.f.frequency.setTargetAtTime(900 + 3600 * k, t, tc);
 }
+/* a big blow while the bass is out: all of it slams back in, for two bars */
+let full = 0; export function slam() { const d = bed || now; if (!d?.r || d === bed && d.g === LOUD || d.k < .25) return false; full = 0; const one = d === bed ? (d.T.to - IN) / d.T.beats : (d.T.to - d.T.from) / d.T.beats / d.rate; full = ac.currentTime + one * 8; tense(0); play('boom', .8); return true; }
 /* for tests */
 export const carrying = () => bed && { file: bed.T.file, k: bed.k, g: bed.v.gain.value, hz: bed.thin.frequency.value, on: ac.currentTime >= bed.t };
 /* that track, turned down for a moment and up again */
@@ -80,7 +110,7 @@ let whole = null; export function film(file) { if (whole) { const w = whole; who
 export function lull(q) { if (hero) hero.v.gain.setTargetAtTime(hero.g * q, ac.currentTime, q < 1 ? .06 : .01); }
 /* how many seconds into its file somebody's track is, as it is heard. Before it has begun that is less than nothing */
 export const heard = () => hero && ac.state === 'running' ? ac.currentTime - (ac.outputLatency || 0) - hero.from : null;
-export const playing = () => now?.name || null;
+export const playing = () => now?.name || null, decked = () => now && { name: now.name, k: now.k, hz: now.thin.frequency.value, g: now.v.gain.value, m: now.m.gain.value, at: now.t, rate: now.rate };
 /* the crowd's murmur, from whenever both it and the speakers are ready */
 let humming = false;
 function murmur() { if (humming || !ac || !crowd || !clip.bed?.[0]) return; humming = true; const s = ac.createBufferSource(); s.buffer = clip.bed[0]; s.loop = true; s.connect(crowd); s.start(); }
