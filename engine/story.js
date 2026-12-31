@@ -70,7 +70,7 @@ export class Story {
   /* one line of it */
   /* over: on top of a film, where nobody is you */
   line(who, t, over) {
-    const was = this.was; if (over) this.was = ''; const own = !over && who === this.me, man = !own && (NAMES[who] || who === 'mo'), e = own ? el('div', 'msg own', '<p></p>') : man ? el('div', 'msg' + (this.was === who ? ' same' : ''), `${face(who, this.known)}<p></p>`) : el('div', 'note ' + who, '<p></p>'); e.querySelector('p').textContent = t; if (man && this.was !== who) e.querySelector('p').prepend(el('b', '', NAMES[who] || 'MO')); this.was = who; if (who === 'mo' && t === 'yh take it bro') e.id = 'sproof'; if (over) this.was = was; return e;
+    const was = this.was; if (over) this.was = ''; const own = !over && who === this.me || who === 'sent', man = !own && (NAMES[who] || who === 'mo'), e = own ? el('div', 'msg own', '<p></p>') : man ? el('div', 'msg' + (this.was === who ? ' same' : ''), `${face(who, this.known)}<p></p>`) : el('div', 'note ' + who, '<p></p>'); e.querySelector('p').textContent = t; if (man && this.was !== who) e.querySelector('p').prepend(el('b', '', NAMES[who] || 'MO')); this.was = who; if (who === 'mo' && t === 'yh take it bro') e.id = 'sproof'; if (over) this.was = was; return e;
   }
   /* one after another. A tap brings up the rest at once, as far as the next thing that is yours to say */
   async tell(said, then) {
