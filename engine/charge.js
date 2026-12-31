@@ -13,7 +13,7 @@ const APART = 1.2, NEAR = .5, BACK = 13, QUICK = 11;      // metres each of them
 /* POSE: filmed for this and nothing else (tools/pose-film.py): one pose, and out of it all three. There is no run before it: another drawing of the same face next to this one shows. SLOW: ticks the pose takes. OUT: ticks each of them has his own half for once both have picked. WIDE: how long the one who wins it takes to fill the screen. MEET: when it lands. OVERLAP: the film stays up this much longer at most, the fight itself ends it when the blow is there (on). CLOSE: drawn further away than the others */
 const OUT = 8, WIDE = 12, MEET = 24, OVERLAP = 24, SLOW = 126, CLOSE = { ro: 1.12 };
 /* CUT: ticks in the street before the screen splits. RUN: how long they run at you, WIND: how long the arm takes to go back; after that it only creeps, for as long as it takes. ARM: the filmed punch */
-const CUT = 20, RUN = 60, WIND = 74, ARM = 22, LONG = 1200, REEL = new Set(['ro', 'pun', 'gus', 'yas', 'aram', 'bk', 'hass', 'ahmz', 'scribz']), POSE = new Set(['ro', 'aram']), calm = matchMedia('(prefers-reduced-motion:reduce)');
+const CUT = 20, RUN = 60, WIND = 74, ARM = 22, LONG = 1200, REEL = new Set(['ro', 'pun', 'gus', 'yas', 'aram', 'bk', 'hass', 'ahmz', 'scribz']), POSE = new Set(['ro', 'aram', 'pun', 'gus', 'yas', 'bk', 'hass', 'ahmz', 'scribz', 'mo', 'wishah', 'aliab']), calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* behind the drawn ones: the colours of where each of them is from, torn sideways by how fast they come. on: 0 to 1. cut: where the two worlds meet, 0 left to 1 right */
 class Sky {
   constructor(scene) {
