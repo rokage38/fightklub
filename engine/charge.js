@@ -1,6 +1,6 @@
 /* The face-off without any cards (the rules are in steal.js, and nothing here changes one): the two of them are thrown apart and come at each other in slow motion, low, one arm back, in a pose that could still become a blow, a throw or a guard. Whatever is picked grows out of that very pose, and the fight carries on from the picture it ends on.
    One against one it is cut like a film: they jump apart in the street, then the screen is split and each of them comes running at you out of his own world, then one arm is back and it could still be anything. A hit that gets through is the filmed one. A throw, a guard and whoever has never been filmed are the drawn pictures, big, in front of that same world (Sky).
-   Only with ?charge on the address until it has been tried out.
+   The normal one since 31 December (data-charge on body in index.html). ?oldsteal on the address: the old one, with cards.
    The pictures (art/charge, tools/slowmo.py) are the ones that lie between the pictures he already has, so it really is slow and not a row of stills. Until they are here he stands behind his guard, as he did.
    It only reads the fight. Where the two of them stand in it does not move: how far apart they are drawn is made up here */
 import * as THREE from 'three';
