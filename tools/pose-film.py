@@ -1,6 +1,7 @@
 """The face-off as it was filmed for it (engine/charge.js): one pose that could be anything, and out of that very pose the hit, the throw and the guard: img/reels/<id>-p.reel, see engine/reel.js.
 python3 tools/pose-film.py <vsrife folder, as in slowmo.py> <folder with ro-hit.mp4 ro-throw.mp4 ro-guard.mp4 ...> [ids]
 All three clips start on the same still, so whichever is picked carries straight on from the pose. The pose is slowed down by RIFE, on the processor; what comes out of it is left as it was drawn, 24 a second.
+T, if it is there: the punch landing on him, from the drawing it lands on (ro-punched.mp4).
 CLIP: pose: which clip, how many of its drawings. H, G, B: the drawing it leaves the pose on, the one where it lands, the last one, and from where to where to leave some out.
 The numbers are in pose-film.json."""
 import sys,json,struct,io,subprocess,types
@@ -26,13 +27,13 @@ def between(a,b,n):
     for k in range(1,n):
         f,mk,_=M.flownet(torch.cat((A,B),1),k/n,[8,4,2,1]); f=f[3]; d=torch.device('cpu'); r.append((warp(A,f[:,:2],d)*mk+warp(B,f[:,2:4],d)*(1-mk))[0].numpy().transpose(1,2,0).clip(0,1)[:H])
     return r
-NAME=dict(H='hit',G='throw',B='guard')
+NAME=dict(H='hit',G='throw',B='guard',T='punched')
 for i in sys.argv[3:] or CLIP:
     c=CLIP[i]; shots,key,files={},{},[]; which,n=c['pose']
     F=frames(f'{D}/{i}-{which}.mp4',0,n-1); F=[f for j,f in enumerate(F) if not j or float(np.abs(f-F[j-1]).mean())>.003]; k=max(2,round(72/len(F))); L=[F[0]]     # a drawing held twice is only wanted once
     for a,b in zip(F,F[1:]): L+=between(a,b,k)+[b]
     parts={'pose':L}
-    for q in 'HGB':
+    for q in [q for q in 'HGBT' if q in c]:
         a,hit,b,*cut=c[q]; keep=[j for j in range(a,b+1) if not cut or not cut[0]<=j<=cut[1]]; F=frames(f'{D}/{i}-{NAME[q]}.mp4',a,b); parts[q]=[F[j-a] for j in keep]; key[q]=round(keep.index(hit)/len(keep),4)
     for s,L in parts.items():
         shots[s]=[len(files),len(L)]

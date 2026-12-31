@@ -10,8 +10,8 @@ import { FILMED, story } from './scenes.js';
 import { LEN, LEN8, SHOW, SHOW8 } from './steal.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, soft = k => k * k * (3 - 2 * k);
 const APART = 1.2, NEAR = .5, BACK = 13, QUICK = 11;      // metres each of them is moved out: at first, and when they are about to meet. Ticks: to get out there, and through what is left of the run once both have picked
-/* POSE: filmed for this and nothing else (tools/pose-film.py): one pose, and out of it all three. FAST: the run is shorter for them, the pose is what it is about. OUT: ticks each of them has his own half for once both have picked. WIDE: how long the one who wins it takes to fill the screen. MEET: when it lands. OVERLAP: the film stays up this much longer at most, the fight itself ends it when the blow is there (on). CLOSE: drawn further away than the others */
-const FAST = 34, OUT = 8, WIDE = 12, MEET = 24, OVERLAP = 24, CLOSE = { ro: 1.12 };
+/* POSE: filmed for this and nothing else (tools/pose-film.py): one pose, and out of it all three. There is no run before it: another drawing of the same face next to this one shows. SLOW: ticks the pose takes. OUT: ticks each of them has his own half for once both have picked. WIDE: how long the one who wins it takes to fill the screen. MEET: when it lands. OVERLAP: the film stays up this much longer at most, the fight itself ends it when the blow is there (on). CLOSE: drawn further away than the others */
+const OUT = 8, WIDE = 12, MEET = 24, OVERLAP = 24, SLOW = 126, CLOSE = { ro: 1.12 };
 /* CUT: ticks in the street before the screen splits. RUN: how long they run at you, WIND: how long the arm takes to go back; after that it only creeps, for as long as it takes. ARM: the filmed punch */
 const CUT = 20, RUN = 60, WIND = 74, ARM = 22, LONG = 1200, REEL = new Set(['ro', 'pun', 'gus', 'yas', 'aram', 'bk', 'hass', 'ahmz', 'scribz']), POSE = new Set(['ro', 'aram']), calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* behind the drawn ones: the colours of where each of them is from, torn sideways by how fast they come. on: 0 to 1. cut: where the two worlds meet, 0 left to 1 right */
@@ -36,7 +36,7 @@ export class ChargeOff extends FaceOff {
   /* and: scene, art, loadArt(path), Z, tall(), fx, snd, guarded(f) somebody ran on to his guard, landed(f) his blow is there */
   constructor(G) { super(G); this.plain = 1; this.run = {}; this.after = null; this.k = 0; this.sky = new Sky(G.scene); this.lines(); }
   /* the ones in this fight, and nobody else's: they are large */
-  load(ids, many) { if (!many) { this.G.cine.warm(ids.filter(id => REEL.has(id)), 'c'); if (ids.every(id => POSE.has(id))) this.G.cine.warm(ids, 'ph'); } for (const id in this.run) if (!ids.includes(id)) { this.run[id].then(a => a?.tex?.forEach(t => t.dispose())); delete this.run[id]; } for (const id of ids) this.run[id] ||= this.G.loadArt(`charge/${id}`, many).then(a => { if (this.run[id]) this.run[id].art = a; return a; }, () => null); }
+  load(ids, many) { if (!many) { if (ids.every(id => POSE.has(id))) this.G.cine.warm(ids, 'p'); else this.G.cine.warm(ids.filter(id => REEL.has(id)), 'c'); } for (const id in this.run) if (!ids.includes(id)) { this.run[id].then(a => a?.tex?.forEach(t => t.dispose())); delete this.run[id]; } for (const id of ids) this.run[id] ||= this.G.loadArt(`charge/${id}`, many).then(a => { if (this.run[id]) this.run[id].art = a; return a; }, () => null); }
   /* ---- the picture ---- */
   now(s, f) { const P = s.face || f.lock; return P && (P.by === f.i || P.of === f.i) ? P : null; }
   /* 0 to 1, how far into the run, and then 0 to 1 how far into what was picked. Nothing of a pick is ever drawn before it is certain online too */
@@ -62,7 +62,7 @@ export class ChargeOff extends FaceOff {
   /* ---- the film ---- */
   /* each on his own half. If only one of them was ever filmed the other half is left open, and there the drawn one is seen. Upright there is no such half, so it is both or nobody */
   film(s, P) {
-    const { cine } = this.G, L = this.sides.map(i => s.f[i].id), has = L.map(id => cine.has(id, 'c', 'run')); if (!has.some(Boolean) || !has.every(Boolean) && innerHeight >= innerWidth) return; const cuts = [], both = has[0] && has[1]; this.posed = both && L.every(id => cine.has(id, 'p', 'pose') && cine.has(id, 'p', 'B')); if (this.posed) { L.forEach((id, i) => cuts.push({ id, part: 'c', shot: 'run', for: FAST, side: i ? 'r' : 'l', flip: i, push: 0, ...i ? { with: 1 } : null, time: [[0, 0], [1, .6]], look: [[0, 1.02, .5, .46], [1, 1.16, .5, .4]] })); L.forEach((id, i) => cuts.push({ id, part: 'p', shot: 'pose', for: LONG, side: i ? 'r' : 'l', flip: i, push: 0, ...i ? { with: 1 } : null, time: [[0, 0], [96 / LONG, 1], [1, 1]], look: [[0, 1, .5, .5], [96 / LONG, 1.07, .5, .47], [3 * 96 / LONG, 1.12, .5, .46], [1, 1.14, .5, .46]].map(([u, z, ...q]) => [u, z * (CLOSE[id] || 1), ...q]) })); this.reel = cine.play(cuts) ? 1 : 0; return; }
+    const { cine } = this.G, L = this.sides.map(i => s.f[i].id), ready = L.every(id => cine.has(id, 'p', 'pose') && cine.has(id, 'p', 'B')), has = L.map(id => ready || cine.has(id, 'c', 'run')); if (!has.some(Boolean) || !has.every(Boolean) && innerHeight >= innerWidth) return; const cuts = [], both = has[0] && has[1]; this.posed = ready; if (this.posed) { L.forEach((id, i) => cuts.push({ id, part: 'p', shot: 'pose', for: LONG, side: i ? 'r' : 'l', flip: i, push: 0, ...i ? { with: 1 } : null, time: [[0, 0], [SLOW / LONG, 1], [1, 1]], look: [[0, 1, .5, .5], [SLOW / LONG, 1.07, .5, .47], [3 * SLOW / LONG, 1.12, .5, .46], [1, 1.14, .5, .46]].map(([u, z, ...q]) => [u, z * (CLOSE[id] || 1), ...q]) })); this.reel = cine.play(cuts) ? 1 : 0; return; }
     for (const [shot, n, o] of [['run', RUN, { time: [[0, 0], [1, 1]], look: [[0, 1.02, .5, .46], [1, 1.22, .5, .4]] }], ['wind', LONG, { time: [[0, 0], [WIND / LONG, 1], [1, 1]], look: [[0, 1.02, .5, .5], [WIND / LONG, 1.16, .5, .46], [3 * WIND / LONG, 1.26, .5, .44], [1, 1.3, .5, .44]] }]]) L.forEach((id, i) => { if (has[i]) cuts.push({ id, part: 'c', shot, for: n, side: i ? 'r' : 'l', flip: i, push: 0, ...i && both ? { with: 1 } : null, ...o }); });
     this.reel = cine.play(cuts) ? 1 : 0;
   }
@@ -72,12 +72,12 @@ export class ChargeOff extends FaceOff {
       const k = at(i), id = s.f[i].id, n = this.sides.indexOf(i), z = 1.08 * (CLOSE[id] || 1); if (!k) continue;
       const u = cine.key(id, 'p', k), won = i === win, face = won && k === 'H' ? this.face(s, i) : null, len = face ? Math.max(MEET + 10, all - 26) : all, more = won && !face && k !== 'B' ? OVERLAP : 0, T = len + more, at0 = t => Math.min(1, t / T);
       cuts.push({ id, part: 'p', shot: k, for: T, side: n ? 'r' : 'l', flip: n, push: 0, ...cuts.length ? { with: 1 } : null, ...won ? { open: WIDE, wait: OUT, heard: 'pose' + k } : null, time: [[0, 0], [at0(MEET), u], [at0(len + (more && 14)), 1], [1, 1]], look: [[0, z, .5, .47], [at0(MEET), 1.02, .5, .5], [1, 1.06, .5, .5]], quake: [[0, 0], [at0(MEET - 1), 0], [at0(MEET), won ? .02 : .008], [at0(MEET + 14), 0]], ...won ? { blur: [[0, 0], [at0(MEET - 5), 0], [at0(MEET), .02], [at0(MEET + 8), 0]] } : null });
-      if (face) cuts.push({ ...face, look: [[0, 1, .5, .3], [1, 1.05, .5, .3]], for: all - len + OVERLAP, at0: len });
+      if (face) cuts.push({ ...face, look: face.part === 'p' ? [[0, 1.04, .5, .5], [1, 1, .5, .5]] : [[0, 1, .5, .3], [1, 1.05, .5, .3]], for: all - len + OVERLAP, at0: len });
     }
     return !!cuts.length && cine.add(cuts);
   }
   /* the face of whoever takes it */
-  face(s, w) { const l = this.sides.find(i => i !== w), a = s.f[w].id, b = s.f[l].id; return FILMED.has(b) && story(a, b, 0, WORLDS[a]?.tint).find(c => c.shot === 'hit' && this.G.cine.has(c.id, c.part, c.shot)) || null; }
+  face(s, w) { const l = this.sides.find(i => i !== w), a = s.f[w].id, b = s.f[l].id; if (this.G.cine.has(b, 'p', 'T')) return { id: b, part: 'p', shot: 'T', flip: this.sides.indexOf(l), push: 0, heard: 'poseT', time: [[0, 0], [.66, 1], [1, 1]], quake: [[0, .03], [.4, 0]] }; return FILMED.has(b) && story(a, b, 0, WORLDS[a]?.tint).find(c => c.shot === 'hit' && this.G.cine.has(c.id, c.part, c.shot)) || null; }
   /* a hit got through: the arm, and the other one's face. for: from now until the fight has it land */
   strike(s, w, l, left) {
     const { cine } = this.G, a = s.f[w].id, b = s.f[l].id, L = !FILMED.has(b) || a === 'mo' || !FILMED.has(a) ? [] : story(a, b, 0, WORLDS[a]?.tint).filter(c => c.shot === 'fist' || c.shot === 'hit' && a !== 'gus'); if (!L.length || !L.every(c => cine.has(c.id, c.part, c.shot))) return this.cutaway();
