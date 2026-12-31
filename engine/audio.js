@@ -159,6 +159,7 @@ export function play(k, p = 1, x = 0, wait = 0) {
   const n = bank[k].length; let i = Math.random() * n | 0; if (n > 1 && i === lastTake[k]) i = (i + 1) % n; lastTake[k] = i;   // never the same take twice running
   const s = ac.createBufferSource(), v = gain(g * p); s.buffer = bank[k][i]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wob; let end = v;
   if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = Math.max(-.6, Math.min(.6, (x || 0) / 6)); v.connect(end); } s.connect(v); end.connect(sfx); if (wet) { const w = gain(wet, room); end.connect(w); } s.start(t);
+  if (k === 'drone') { v.gain.setValueAtTime(g * p, t + 1); v.gain.setTargetAtTime(0, t + 1, .35); s.stop(t + 3.2); }   // eight seconds of hum as recorded: only ever a short swell, never left on over what comes after
   if (BIG[own] && !hushed) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(BIG[own], t, .008); dip.gain.setTargetAtTime(1, t + .12, .16); }   // the beat steps back so the hit lands
 }
 /* a full bar going on: everybody has their own */
