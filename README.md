@@ -40,7 +40,7 @@ What you can change without a drawing:
 | `ending.third` | somebody or something else in the finisher, out of the same drawings: `[{ from, to, behind }]`, with what it does in `c` and where it is in `cx`, like `a` and `ax`. `crew: { c: 1 }` lets its walking go round and round. See `aram.js` and `hass.js` |
 | `ending.hack` | the finisher breaks the game itself: the loser is deleted, the bars fall off, the screen sticks, goes black and says who did it (`engine/hack.js`, what each number means is at the top). With a film in front of it the breaking starts when the film ends. See `aliab.js`; `python3 tools/hackfilm.py <folder of clips>` makes his film out of the five shots |
 | `ending.motor` | a car that pulls up behind them (`engine/motor.js`). See `aram.js` |
-| `call2`, `ending2` | a second finisher and its own six arrows. Both are shown, and the first arrow picks one, so the two must not start the same way. See `ro.js` |
+| `call2`, `ending2` | a second finisher and its own six arrows. Both are shown, and the first arrow picks one, so the two must not start the same way. Nobody has two at the moment: Ro's other one is put away in `ro.js` as `spare` |
 | `ending.open`, `ending.back`, `ending.front` | from which frame the rail behind the winner is out of the way, and how many metres he needs behind him and in front of him |
 | `ending.lift` | how much higher or lower each loser is held between two frames, for pictures that are drawn at different heights |
 | `ending.face` | who faces which way by frame, for when they walk round each other: `a` the winner, `v` the loser, `[frame, 1 or -1]` |
