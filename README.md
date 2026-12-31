@@ -47,6 +47,7 @@ What you can change without a drawing:
 | `toss.hoist` | the pictures of a throw in which the other one is held up with their feet off the floor |
 | `bent` | `[move, picture]`: the picture to use for being doubled over or turned round by a blow. Pick one with both feet on the ground. Without it the pictures of the fall are used |
 | `catch` | what makes a well timed guard take hold of the arm and throw them: `cost`, seconds of power each catch uses up; `hurt`, how much of an ordinary throw it is worth |
+| `made.trap`, `made.stick`, `made.reply` | hands like Ro's. `trap` (forward and punch) goes through a guard once in `pry` ticks, for `pried` of its damage. `stick` (back and punch) turns a blow at the head or body away in the ticks between `feel`, and `reply` hits back by itself. Low blows, jumps, specials and grabs beat it, and any hit on him while his hands are out counts as a counter. `AFTER` in `engine/sim.js` keeps down what can follow either of them. See `ro.js` |
 | stretching | arms and legs that reach across the ring: `rubber=` the picture where the limb is home again, in `tools/draw/moves.py`. `pack.py` then notes how far each picture reaches (`tips`), the blow lands at whatever length meets the other one, and nothing can follow before it is home. From far out it hurts less (`THIN` in `engine/sim.js`). A move called `snare` is a throw from too far away: the hand goes out and brings them in. See `wishah.js` |
 | `stands` | `'left'` or `'right'`, if lettering on their clothes only reads properly on one side |
 
