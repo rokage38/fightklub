@@ -51,7 +51,7 @@ export class Film {
     /* the one the whole ending was for: everything there is, one on top of the other */
     if (e === 'doom') { const { snd } = this.k, x = this.at(q); snd.deep('drop', y); snd.play('epic', 1.3 * y, x); snd.play('heavy', 1.3 * y, x); snd.play('slam', 1.2 * y, x, .02); snd.play('boom', 1.1 * y, x, .07); return; }
     if (e === 'hush') { this.k.snd.lull(q); return; }
-    if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end'); return; }
+    if (e === 'voice') { this.k.snd.voice(this.w.id, q || 'end', this.x); return; }
     const { fx, snd, say, Z, flash } = this.k, x = this.at(q), z = Z + .14, dir = this.d * Math.PI / 2;
     if (e === 'hit') { snd.play('light', 1, x); fx.burst('light', x, y, z, 1, dir); this.shake = .03; }
     else if (e === 'jab') { this.side = !this.side; snd.play('light', this.side ? 1.12 : .98, x); fx.burst('light', x, y + (this.side ? .04 : -.03), z, 1, dir); this.shake = .035; this.hold = 1.5; }

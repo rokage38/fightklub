@@ -214,10 +214,10 @@ function hear(e) {
   if ((sim.rumble || sim.duel) && ring.hear(e)) return;
   const x = e.x ?? sim.f[e.i ?? 0].x, z = Z + .12 + (sim.rumble ? sim.f[e.i]?.z || 0 : 0);
   if (e.k === 'go') { say('FIGHT', 700, 'hot'); }
-  else if (e.k === 'intro') { const L = sim.f.filter(f => snd.speaks(f.id, 'start')), f = L[match.n % 2 % L.length]; if (f) snd.voice(f.id, 'start'); }
+  else if (e.k === 'intro') { const L = sim.f.filter(f => snd.speaks(f.id, 'start')), f = L[match.n % 2 % L.length]; if (f) snd.voice(f.id, 'start', f.x); }
   else if (e.k === 'ready') { snd.play('ready', 1, x); }
   else if (e.k === 'land') { snd.play('step', 3, x); fx.floor(x, Z, .8); }
-  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; /* eight of them, and the screen would never stop flashing */ if (!sim.rumble || e.i === mine()) { $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; } snd.surge(f.id, x); snd.voice(f.id, 'power'); snd.play('cheer', 1, x, .1); if (!sim.rumble || e.i === mine()) say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; if (!sim.rumble) drama.look(f, f.d, W.colour); drama.ring(x, Z, 1); }
+  else if (e.k === 'power') { const f = sim.f[e.i], W = POWERS[f.id]; /* eight of them, and the screen would never stop flashing */ if (!sim.rumble || e.i === mine()) { $('#flash').className = ''; void $('#flash').offsetWidth; $('#flash').className = 'go'; } snd.surge(f.id, x); snd.voice(f.id, 'power', x); snd.play('cheer', 1, x, .1); if (!sim.rumble || e.i === mine()) say(W.name, 1000, 'low lime'); fx.floor(x, Z, 2.2); crowdUp = 1; zoom = 1; if (!sim.rumble) drama.look(f, f.d, W.colour); drama.ring(x, Z, 1); }
   /* his power has run out */
   else if (e.k === 'spent') { snd.play('lamp', .9, x); fx.floor(x, Z, 1.1); note(e.i, 'POWER OUT'); }
   /* the second half of a double blow */
@@ -265,7 +265,7 @@ function hear(e) {
   else if (e.k === 'roll') { snd.play('step', 2.4, x); fx.floor(x, Z, .7); }
   else if (e.k === 'rail') { snd.play('rail', 1.1, x); snd.play('slam', .7, x); snd.play('clatter', .6, x, .12); snd.play('ooh', 1, x, .1); rails.hit(e.d, e.m); fx.burst('wall', x + e.d * .25, .95, z, 1.5); fx.floor(x + e.d * .3, Z, 1.8); shake = .1 + .03 * e.m; zoom = 1.4; crowdUp = 1; }
   else if (e.k === 'shove') { snd.play('light', .8, x); snd.play('step', 1.8, x, .04); fx.floor(x, Z, 1); shake = .035; }
-  else if (e.k === 'grab') { snd.play('grab', 1, x); if (sim.toss) snd.voice(sim.f[sim.toss.by].id, 'grab'); }
+  else if (e.k === 'grab') { snd.play('grab', 1, x); if (sim.toss) snd.voice(sim.f[sim.toss.by].id, 'grab', x); }
   else if (e.k === 'slam' && owed) { smash(x, .2, z, owed); owed = 0; }
   else if (e.k === 'slam') { if (!ring.on) snd.slam(); if (e.floor) { fx.crack(x, Z, 1.1); fx.bits(x, .1, Z, 9, 1.8, fx.greyM, 2.6); snd.play('quake', .9, x); zoom = 1.6; } snd.play('slam', e.soft ? .75 : 1, x); snd.play('cheer', 1, x, .15); fx.floor(x, Z, e.soft ? 1.6 : 2.6); shake = e.soft ? .04 : .12; crowdUp = 1; }
   else if (e.k === 'thump') { snd.play(e.kick ? 'heavy' : 'slam', .8, x); snd.play('ooh', 1, x, .1); if (e.kick) fx.burst('heavy', x, e.y, z, 1.4, 0); else fx.floor(x, Z, 1.6); shake = .07; }
@@ -278,7 +278,7 @@ function hear(e) {
   }
   else if (e.k === 'coded') { landing(e); }
   else if (e.k === 'wait') { if (code) code.q.textContent = 'WAIT FOR THE RING'; }
-  else if (e.k === 'special') { const f = sim.f[e.i], near = sim.gap() < 1.5; if (sim.rumble || !cine.has(f.id, 'a', 'rush')) snd.play('rush', 1.2, x); snd.voice(f.id, 'special'); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); if (!sim.rumble || e.i === mine()) say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); /* in a Rumble there are seven others to keep an eye on, so nothing goes across the screen */ if (!sim.rumble) { if (!cine.play([{ id: f.id, part: 'a', shot: near ? 'stomp' : 'rush', for: 32, rate: 1.25, push: .1 }])) { drama.look(f, f.d, POWERS[f.id].colour); drama.rise(f); } cine.prime(cut(f.i, sim.shows[f.i] + 1)[0]); } }
+  else if (e.k === 'special') { const f = sim.f[e.i], near = sim.gap() < 1.5; if (sim.rumble || !cine.has(f.id, 'a', 'rush')) snd.play('rush', 1.2, x); snd.voice(f.id, 'special', x); snd.play('drone', 1.4, x); snd.play('hey', 1, x, .15); if (!sim.rumble || e.i === mine()) say(e.name, 1300, 'low lime'); fx.floor(x, Z, 2); crowdUp = 1; zoom = 3; night.material.color.set(POWERS[f.id].colour).multiplyScalar(.05); /* in a Rumble there are seven others to keep an eye on, so nothing goes across the screen */ if (!sim.rumble) { if (!cine.play([{ id: f.id, part: 'a', shot: near ? 'stomp' : 'rush', for: 32, rate: 1.25, push: .1 }])) { drama.look(f, f.d, POWERS[f.id].colour); drama.rise(f); } cine.prime(cut(f.i, sim.shows[f.i] + 1)[0]); } }
   /* back from the drawings: he comes down where the last of them left him */
   else if (e.k === 'landed') { cards.forEach(c => c.forget()); C.x = x; /* the drawings have just shown it and it has been heard: what is left is the hole or the dent, and the dust */ if (!e.car) { fx.crater(x, Z, 1.1, 1); fx.floor(x, Z, 1.6); crowdUp = 1; } else { wreck.at(x, Z - .5, e.d); fx.smoke(x - .3, .7, Z - .4, 1.6); fx.smoke(x + .4, .6, Z - .4, 1.3); crowdUp = 1; } }
   else if (e.k === 'fin') { beam.off(); snd.hush(0); const s = sim, a0 = asked, A = finArt(s.win), p = (net || ring.net) && A && unpack(A); if (ring.net && !ready(sim.f[s.win].id, s.foe(s.f[s.win]).id)) { /* his ending hasn't arrived on this device: a few seconds for it, and then it goes on without */ let n = 0; const go = () => { if (s !== sim || a0 !== asked) return; if (ready(s.f[s.win].id, s.foe(s.f[s.win]).id)) { const q = finArt(s.win), u = q && unpack(q); if (u) u.then(() => { if (s === sim && a0 === asked) roll1(); }); else roll1(); } else if (n++ < 20) setTimeout(go, 200); else { body.classList.remove('dial'); code = null; $('#ask').textContent = ''; say('K.O.', 1500, 'hot'); scored(); } }; go(); return; } if (p) p.then(() => { if (s === sim && a0 === asked) roll1(); }); else roll1(); }
