@@ -12,7 +12,7 @@ function take(book) { ({ ALLOUT, CHAPTERS, GAME1, MO, NEXT, VERDICT } = book); T
 
 export class Story {
   constructor(G) {
-    this.G = G; this.clip = new Clip(G.$('#story'), G.snd, (who, t) => this.line(who, t, 1)); this.on = false; this.busy = ''; try { this.kept = JSON.parse(localStorage[KEY] || '{}'); } catch { this.kept = {}; } if (this.kept.v !== 2) this.kept = { v: 2 }; const { $ } = G;
+    this.G = G; this.clip = new Clip(G.$('#story'), G.snd, (who, t) => this.line(who, t, 1)); this.on = false; this.busy = ''; try { this.kept = JSON.parse(localStorage[KEY] || '{}'); } catch { this.kept = {}; } if (this.kept.v !== 3) this.kept = { v: 3, done: this.kept.done }; const { $ } = G;
     $('#tale').onclick = () => { G.wake(); G.snd.play('scratch'); this.clip.prime(); this.open(); }; $('#sback').onclick = () => { G.snd.play('ui'); this.shut(); }; $('#sgo').onclick = () => this.press?.(); $('#schat').onclick = () => { this.quick = true; }; $('#story').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); if (this.clip.stop) this.clip.stop(); else this.shut(); } }; this.front(); kept().then(b => { if (b) { take(b); this.front(); } });
   }
   get shown() { return !this.G.$('#story').hidden; }
@@ -30,7 +30,7 @@ export class Story {
   get known() { return !!this.kept.done || this.run?.seen; }
   get mo() { return open && this.on && !!this.ch?.fight.mo; }
   /* how good the other one is: better each chapter, up or down with what you said, and not quite so good to somebody who keeps losing to them */
-  get level() { const R = this.run; return Math.max(.08, this.mo ? .36 + (this.run.hp <= 50 ? .2 : 0) + (TOLD.length - this.truths) * .03 : .12 + R.n * .055 + (this.heat.hot || 0) * .05 - R.here * .06); }
+  get level() { const R = this.run; return Math.max(.08, this.mo ? .36 + (this.run.hp <= 50 ? .2 : 0) + (TOLD.length - this.truths) * .03 : Math.min(.45, .12 + R.n * .042) + (this.heat.hot || 0) * .05 - R.here * .06); }
   save() { try { localStorage[KEY] = JSON.stringify(this.kept); } catch { /* not allowed here */ } this.front(); }
   /* how it says on the front page */
   front() { this.G.$('#tale small').textContent = !open ? 'LOCKED FOR NOW' : this.run ? `CARRY ON: CHAPTER ${this.run.n + 1} OF ${CHAPTERS.length}` : GAME1.name; }
@@ -127,7 +127,7 @@ export class Story {
   }
   /* what he will always remember, to send to the others */
   verdict() {
-    const R = this.run, n = this.truths, out = R.out?.length || 0, row = (a, b) => `<p><span>${a}</span><b>${b}</b></p>`; this.page('bill'); this.top(VERDICT[n], 'HOW MO REMEMBERS IT'); this.G.$('#schat').innerHTML = [['whose', 'Ro'], ['seen', 'Ahmz'], ['shopvan', 'Pun'], ['seat', 'Aram'], ['club', 'Scribz']].map(([k, w]) => row(w, R.say[k] === TRUE[k] ? 'TOLD HIM' : 'LIED')).join('') + row('It took', out ? `${out + 1} of you` : `${NAMES[R.who]}, alone`) + row('Fights lost', R.lost);
+    const R = this.run, n = this.truths, out = R.out?.length || 0, row = (a, b) => `<p><span>${a}</span><b>${b}</b></p>`; this.page('bill'); this.top(VERDICT[n], 'HOW MO REMEMBERS IT'); this.G.$('#schat').innerHTML = [['whose', 'Yas'], ['seen', 'Ahmz'], ['shopvan', 'Pun'], ['seat', 'Aram'], ['club', 'Scribz']].map(([k, w]) => row(w, R.say[k] === TRUE[k] ? 'TOLD HIM' : 'LIED')).join('') + row('It took', out ? `${out + 1} of you` : `${NAMES[R.who]}, alone`) + row('Fights lost', R.lost);
     this.kept.done = (this.kept.done || 0) + 1; delete this.kept.run; this.save(); this.G.snd.play('cheer', .8); this.button('TELL IT ANOTHER WAY', () => this.start()); this.extra(...(navigator.share ? [['Tell the others', () => navigator.share({ text: `${VERDICT[n]}. ${n} of 5 told Mo the truth and it took ${out + 1} of us. What did you say to him?`, url: location.origin + location.pathname }).catch(() => {})]] : []), ['Title screen', () => this.shut()]);
   }
   /* he has had enough half way through: the same as losing */
