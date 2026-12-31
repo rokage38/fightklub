@@ -13,6 +13,13 @@ for (const a of ids) {
   const D = set('ro', a, {}, {}); const E = run(D, 40, t => t === 4 ? { L: 1 } : {}, t => t === 6 ? { D: 1 } : {}); must(!E.some(e => e.k === 'hit'), `${a} dodges a jab`);
 }
 /* how much somebody has to have taken before the big one is the end of them, from the middle */
+/* held back, with his power on, and his special */
+for (const a of ids) {
+  const one = (hold, pw, u) => { const s = set(a, 'mo', { x: -.45, pw }, { x: .45, hurt: 60 }), E = run(s, 160, t => t >= 1 && t <= hold ? u : {}); return E.filter(e => e.k === 'hit' && e.i === 1).reduce((v, e) => Math.max(v, e.v), 0); };
+  for (const [w, u] of [['up', { H: 1 }], ['low', { H: 1, y: -1 }], ['far', { H: 1, x: 1 }]]) { const tap = one(1, 0, u), full = one(70, 0, u), pow = one(1, 400, u); must(tap && full > tap * 1.25, `${a} ${w} held back is harder: ${tap} ${full}`); must(pow > tap * 1.15, `${a} ${w} with his power is harder: ${tap} ${pow}`); }
+  for (const sd of [-1, 1]) for (const b of ids) { const s = set(a, b, { x: sd * 3.4, d: sd, pw: 400 }, { x: sd * 5.4, hurt: 40 }), E = run(s, 230, t => t >= 1 && t < 90 ? { H: 1 } : {}, t => ({ jump: t % 9 === 0 && t > 95 ? 1 : 0 })), H = E.filter(e => e.k === 'hit' && e.i === 1); must(H.length === WHO[a].special.by.length && H.at(-1).last, `${a} special on ${b}, side ${sd}: ${H.length} blows`); must(s.f[0].st === 'free' && s.f[0].on && !s.f[0].pw && s.f[0].lives === 3, `${a} is back from his special`); }
+  { const s = set(a, 'ro', { x: -4, d: -1, pw: 400 }, { x: 5 }); run(s, 170, t => t >= 1 && t < 70 ? { H: 1 } : {}); must(s.f[0].st === 'free' && s.f[0].on && s.f[0].pw > 0 && s.f[0].lives === 3, `${a} misses with his special and keeps some power`); }
+}
 for (const [k, u] of [['far', { H: 1, x: 1 }], ['up', { H: 1 }]]) { const R = {}; for (const b of ids) { let h = 0; for (; h < 400; h += 10) { const s = set('ro', b, { x: -.5 }, { x: .4, hurt: h }); run(s, 260, t => t === 1 ? u : {}, (t, s) => { const f = s.f[1], w = f.x < 0 ? 1 : -1; return f.on || f.st === 'stun' ? {} : { x: w, jump: (f.vy < -3 && f.jumps || f.wall) && t % 4 === 0 ? 1 : 0, H: !f.jumps && f.vy < -4 && t % 4 === 0 ? 1 : 0 }; }); if (s.f[1].lives < 3) break; } R[b] = h; } console.log('Ro', k, 'is the end at', JSON.stringify(R)); }
 }
 const many = +process.argv[2] || 6, W = Object.fromEntries(ids.map(i => [i, [0, 0]])); let mine = 0, time = 0, own = 0, ko = 0, stuck = 0, c = 0; const sides = {};

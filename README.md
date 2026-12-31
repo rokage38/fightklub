@@ -199,5 +199,6 @@ A test link, not in the menus: `/?brawl` goes on to `brawl.html`. Use `/?brawl` 
 
 - `engine/brawl/sim.js` is the rules (60 steps a second, no drawing, no clock, seeded), `brain.js` the computer, `draw.js` the picture (flat canvas, the normal sheets in `art/`), `main.js` the screens, keys, thumbs and pads.
 - Nobody holds a weapon: everybody fights with their own drawings. What drops in is his own power-up. `EVEN` in `sim.js` evens out who wins.
+- A heavy on the ground can be held back (`FULL`): harder the longer. With his power on every heavy is bigger, and one held all the way and let go is his own special from the other game (`SPECIAL`, blow by blow out of `world/world.js`), which uses the power up.
 - `node tools/brawl.mjs 40` checks every move of everybody and lets the computer fight itself (all cores, about 15 seconds).
 - Only Ro has drawings for running. The others lean into their walk.
