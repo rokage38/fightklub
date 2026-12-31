@@ -126,7 +126,7 @@ All of this is on in the game (`sim.plus` is 1). `tools/next.mjs` tests it. TRAI
 
 - Two blows that land within four steps of each other both land, and nobody steals anything. The stronger one staggers the other for longer, the faster one is up first (`stats` and `weight` in `world/fighters`).
 - After three hits STEAL IT comes up over the head of whoever is in the chain. SPACE (ENTER for player two, STEAL on a phone), or a fresh tap away, as a hit lands: the fight stops and both pick in secret. Hit beats throw, throw beats guard, guard beats hit. One go in a chain, and too soon is a go.
-- Whoever called it wins: a chain of their own, from one. They lose: the next hit is `HARD`. The same twice: two hits go to the faster one, two throws to the stronger one, two guards push them apart.
+- Whoever called it wins: a chain of their own, from one. They lose: the next hit is `HARD`. The same twice: two hits go to the faster one, two throws to the stronger one, two guards push them apart. A guard that wins leaves the other WIDE OPEN for a second and a half (`OPEN`): they can do nothing in it, not even break out.
 - In a Rumble only those two stand still (`f.lock`), and a blow from anybody else ends it. One against one the whole fight stops (`s.face`).
 - What the other one picked is never drawn before the event `faced`. Online that waits until it is certain.
 
