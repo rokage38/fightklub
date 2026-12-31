@@ -10,8 +10,10 @@ import { FILMED, story } from './scenes.js';
 import { LEN, LEN8, SHOW, SHOW8 } from './steal.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, soft = k => k * k * (3 - 2 * k);
 const APART = 1.2, NEAR = .5, BACK = 13, QUICK = 11;      // metres each of them is moved out: at first, and when they are about to meet. Ticks: to get out there, and through what is left of the run once both have picked
+/* POSE: filmed for this and nothing else (tools/pose-film.py): one pose, and out of it all three. FAST: the run is shorter for them, the pose is what it is about. OUT: ticks each of them has his own half for once both have picked. WIDE: how long the one who wins it takes to fill the screen. MEET: when it lands. OVERLAP: the film stays up this much longer at most, the fight itself ends it when the blow is there (on). CLOSE: drawn further away than the others */
+const FAST = 34, OUT = 8, WIDE = 12, MEET = 24, OVERLAP = 24, CLOSE = { ro: 1.12 };
 /* CUT: ticks in the street before the screen splits. RUN: how long they run at you, WIND: how long the arm takes to go back; after that it only creeps, for as long as it takes. ARM: the filmed punch */
-const CUT = 20, RUN = 60, WIND = 74, ARM = 22, LONG = 1200, REEL = new Set(['ro', 'pun', 'gus', 'yas', 'aram', 'bk', 'hass', 'ahmz', 'scribz']), calm = matchMedia('(prefers-reduced-motion:reduce)');
+const CUT = 20, RUN = 60, WIND = 74, ARM = 22, LONG = 1200, REEL = new Set(['ro', 'pun', 'gus', 'yas', 'aram', 'bk', 'hass', 'ahmz', 'scribz']), POSE = new Set(['ro', 'aram']), calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* behind the drawn ones: the colours of where each of them is from, torn sideways by how fast they come. on: 0 to 1. cut: where the two worlds meet, 0 left to 1 right */
 class Sky {
   constructor(scene) {
@@ -34,7 +36,7 @@ export class ChargeOff extends FaceOff {
   /* and: scene, art, loadArt(path), Z, tall(), fx, snd, guarded(f) somebody ran on to his guard, landed(f) his blow is there */
   constructor(G) { super(G); this.plain = 1; this.run = {}; this.after = null; this.k = 0; this.sky = new Sky(G.scene); this.lines(); }
   /* the ones in this fight, and nobody else's: they are large */
-  load(ids, many) { if (!many) this.G.cine.warm(ids.filter(id => REEL.has(id)), 'c'); for (const id in this.run) if (!ids.includes(id)) { this.run[id].then(a => a?.tex?.forEach(t => t.dispose())); delete this.run[id]; } for (const id of ids) this.run[id] ||= this.G.loadArt(`charge/${id}`, many).then(a => { if (this.run[id]) this.run[id].art = a; return a; }, () => null); }
+  load(ids, many) { if (!many) { this.G.cine.warm(ids.filter(id => REEL.has(id)), 'c'); if (ids.every(id => POSE.has(id))) this.G.cine.warm(ids, 'ph'); } for (const id in this.run) if (!ids.includes(id)) { this.run[id].then(a => a?.tex?.forEach(t => t.dispose())); delete this.run[id]; } for (const id of ids) this.run[id] ||= this.G.loadArt(`charge/${id}`, many).then(a => { if (this.run[id]) this.run[id].art = a; return a; }, () => null); }
   /* ---- the picture ---- */
   now(s, f) { const P = s.face || f.lock; return P && (P.by === f.i || P.of === f.i) ? P : null; }
   /* 0 to 1, how far into the run, and then 0 to 1 how far into what was picked. Nothing of a pick is ever drawn before it is certain online too */
@@ -60,10 +62,22 @@ export class ChargeOff extends FaceOff {
   /* ---- the film ---- */
   /* each on his own half. If only one of them was ever filmed the other half is left open, and there the drawn one is seen. Upright there is no such half, so it is both or nobody */
   film(s, P) {
-    const { cine } = this.G, L = this.sides.map(i => s.f[i].id), has = L.map(id => cine.has(id, 'c', 'run')); if (!has.some(Boolean) || !has.every(Boolean) && innerHeight >= innerWidth) return; const cuts = [], both = has[0] && has[1];
+    const { cine } = this.G, L = this.sides.map(i => s.f[i].id), has = L.map(id => cine.has(id, 'c', 'run')); if (!has.some(Boolean) || !has.every(Boolean) && innerHeight >= innerWidth) return; const cuts = [], both = has[0] && has[1]; this.posed = both && L.every(id => cine.has(id, 'p', 'pose') && cine.has(id, 'p', 'B')); if (this.posed) { L.forEach((id, i) => cuts.push({ id, part: 'c', shot: 'run', for: FAST, side: i ? 'r' : 'l', flip: i, push: 0, ...i ? { with: 1 } : null, time: [[0, 0], [1, .6]], look: [[0, 1.02, .5, .46], [1, 1.16, .5, .4]] })); L.forEach((id, i) => cuts.push({ id, part: 'p', shot: 'pose', for: LONG, side: i ? 'r' : 'l', flip: i, push: 0, ...i ? { with: 1 } : null, time: [[0, 0], [96 / LONG, 1], [1, 1]], look: [[0, 1, .5, .5], [96 / LONG, 1.07, .5, .47], [3 * 96 / LONG, 1.12, .5, .46], [1, 1.14, .5, .46]].map(([u, z, ...q]) => [u, z * (CLOSE[id] || 1), ...q]) })); this.reel = cine.play(cuts) ? 1 : 0; return; }
     for (const [shot, n, o] of [['run', RUN, { time: [[0, 0], [1, 1]], look: [[0, 1.02, .5, .46], [1, 1.22, .5, .4]] }], ['wind', LONG, { time: [[0, 0], [WIND / LONG, 1], [1, 1]], look: [[0, 1.02, .5, .5], [WIND / LONG, 1.16, .5, .46], [3 * WIND / LONG, 1.26, .5, .44], [1, 1.3, .5, .44]] }]]) L.forEach((id, i) => { if (has[i]) cuts.push({ id, part: 'c', shot, for: n, side: i ? 'r' : 'l', flip: i, push: 0, ...i && both ? { with: 1 } : null, ...o }); });
     this.reel = cine.play(cuts) ? 1 : 0;
   }
+  /* both have picked, and both do it, out of the pose they are in, each on his own half and landing at the same moment. Then the one who wins it takes the whole screen, still in the same shot. left: ticks until the fight has it land */
+  act(s, S, left) {
+    const { cine } = this.G, at = i => S.pick[i === S.e.by ? 0 : 1], cuts = [], win = S.w, all = Math.round(left); for (const i of [...this.sides].sort((a, b) => (a === win) - (b === win))) {
+      const k = at(i), id = s.f[i].id, n = this.sides.indexOf(i), z = 1.08 * (CLOSE[id] || 1); if (!k) continue;
+      const u = cine.key(id, 'p', k), won = i === win, face = won && k === 'H' ? this.face(s, i) : null, len = face ? Math.max(MEET + 10, all - 26) : all, more = won && !face && k !== 'B' ? OVERLAP : 0, T = len + more, at0 = t => Math.min(1, t / T);
+      cuts.push({ id, part: 'p', shot: k, for: T, side: n ? 'r' : 'l', flip: n, push: 0, ...cuts.length ? { with: 1 } : null, ...won ? { open: WIDE, wait: OUT, heard: 'pose' + k } : null, time: [[0, 0], [at0(MEET), u], [at0(len + (more && 14)), 1], [1, 1]], look: [[0, z, .5, .47], [at0(MEET), 1.02, .5, .5], [1, 1.06, .5, .5]], quake: [[0, 0], [at0(MEET - 1), 0], [at0(MEET), won ? .02 : .008], [at0(MEET + 14), 0]], ...won ? { blur: [[0, 0], [at0(MEET - 5), 0], [at0(MEET), .02], [at0(MEET + 8), 0]] } : null });
+      if (face) cuts.push({ ...face, look: [[0, 1, .5, .3], [1, 1.05, .5, .3]], for: all - len + OVERLAP, at0: len });
+    }
+    return !!cuts.length && cine.add(cuts);
+  }
+  /* the face of whoever takes it */
+  face(s, w) { const l = this.sides.find(i => i !== w), a = s.f[w].id, b = s.f[l].id; return FILMED.has(b) && story(a, b, 0, WORLDS[a]?.tint).find(c => c.shot === 'hit' && this.G.cine.has(c.id, c.part, c.shot)) || null; }
   /* a hit got through: the arm, and the other one's face. for: from now until the fight has it land */
   strike(s, w, l, left) {
     const { cine } = this.G, a = s.f[w].id, b = s.f[l].id, L = !FILMED.has(b) || a === 'mo' || !FILMED.has(a) ? [] : story(a, b, 0, WORLDS[a]?.tint).filter(c => c.shot === 'fist' || c.shot === 'hit' && a !== 'gus'); if (!L.length || !L.every(c => cine.has(c.id, c.part, c.shot))) return this.cutaway();
@@ -93,7 +107,7 @@ export class ChargeOff extends FaceOff {
   reveal(s, e, none, me) {
     if (!this.P || this.P.by !== e.by) return; const at = i => e.pick[i === e.by ? 0 : 1], w = e.w > 0 ? e.by : e.w < 0 ? e.of : -1; this.said = { at: this.P.at, t: Math.max(this.P.t, this.P.done), pick: e.pick, w, k: w < 0 ? '' : at(w), e, none, me };
     this.q('.fr').innerHTML = this.sides.map((i, n) => `<div class="pk ${n ? 'r' : 'l'}">${at(i) ? icon(at(i)) + `<b>${WORD[at(i)]}</b>` : '<b>NOTHING</b>'}</div>`).join(''); this.box.classList.add('shown');
-    if (!s.rumble) { const S = this.said, len = this.P.done + SHOW - S.t; if (S.k === 'H') this.strike(s, S.w, S.w === e.by ? e.of : e.by, len + this.lead(s, s.f[S.w])); else this.cutaway(); }
+    if (!s.rumble) { const S = this.said, len = this.P.done + SHOW - S.t; if (this.reel === 1 && this.posed && this.act(s, S, len + (S.k === 'H' ? this.lead(s, s.f[S.w]) : 0))) this.reel = 2; else if (S.k === 'H') this.strike(s, S.w, S.w === e.by ? e.of : e.by, len + this.lead(s, s.f[S.w])); else this.cutaway(); }
   }
   /* ticks from the end of it until his blow lands */
   lead(s, f) { const m = this.G.art[f.id].moves.cross; return m.hit[0] * (m.q?.[0] || 60 / m.fps); }
@@ -101,7 +115,7 @@ export class ChargeOff extends FaceOff {
     const S = this.said, s = this.s; if (S && !S.told && s) { S.told = 1; if (S.w >= 0) this.after = { i: S.w, k: S.k, t: s.t }; const { G } = this, name = i => G.names[s.f[i].id], l = S.w === S.e.by ? S.e.of : S.e.by, x = S.w < 0 ? '' : S.e.pick[l === S.e.by ? 0 : 1], good = S.w < 0 ? '' : S.none || this.two || S.w === S.me ? 'good' : 'bad';
       const why = S.w < 0 ? !S.k && !S.pick[0] ? 'NOBODY PICKED' : S.pick[0] === 'B' ? 'BOTH GUARD' : 'DEAD EVEN' : S.e.same ? S.k === 'H' ? `BOTH HIT. ${name(S.w)} IS FASTER` : `BOTH THROW. ${name(S.w)} IS STRONGER` : x ? `${WORD[S.k]} BEATS ${WORD[x]}` : `${name(l)} DIDN'T PICK`;
       this.told ||= (() => { const d = document.createElement('div'); d.id = 'fv'; G.$('#hud').before(d); return d; })(); this.told.innerHTML = `<h2 class="${good}">${S.w < 0 ? 'PUSHED APART' : S.w === S.e.by ? 'STOLEN' : 'KEPT IT'}</h2><p>${why}</p>`; this.told.className = 'go'; this.told.t = s.t; if (S.k === 'B') G.guarded(s.f[S.w]); }
-    if (this.reel === 1 || S?.k !== 'H') this.cutaway(); super.shut();
+    if (this.reel === 1 || !S || S.w < 0 || S.k === 'B' || S.k === 'G' && this.reel !== 2) this.cutaway(); super.shut();
   }
   draw(s, me, o) { this.s = s; if (this.f !== s.f) { this.f = s.f; if (!s.rumble || !this.G.coarse) this.load(s.f.map(f => f.id), !!s.rumble); } super.draw(s, me, o); if (this.told?.className && !(s.t - this.told.t < 72 && s.t >= this.told.t)) this.told.className = ''; }
   still() { this.cutaway(); this.said = this.after = this.s = null; this.k = 0; this.sky.u.on.value = 0; this.sky.m.visible = false; this.st.visible = false; if (this.told) this.told.className = ''; super.still(); }
